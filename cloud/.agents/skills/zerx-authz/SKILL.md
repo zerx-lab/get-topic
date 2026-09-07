@@ -33,7 +33,7 @@ claims.Roles 任一 ==admin    → 放行(绕过 Casbin)
   - RateLimit **故意置于 OperationLog 外层**:被限流的请求不落库(避免高压下 DB 放大),返回 `CodeResourceExhausted`。
   - OperationLog 拦截器**兼 panic 兜底**,已替代 `connect.WithRecover`(无单独 recover)。
 
-## public(免认证,共 8 项)
+## public(免认证,共 10 项)
 ```
 AuthServiceLoginProcedure
 AuthServiceRegisterProcedure
@@ -43,6 +43,8 @@ AuthServiceRequestPasswordResetProcedure
 AuthServiceConfirmPasswordResetProcedure
 SiteSettingsServiceGetSiteSettingsProcedure
 PluginServiceListPublicPagesProcedure
+ExamRoomServiceCheckExamRoomProcedure   # 插件校验考场 code
+QuestionServiceSubmitReportProcedure    # 插件提交题目;handler 内凭考场 code 鉴权
 ```
 
 ## selfServe(已登录即放行,共 12 项)

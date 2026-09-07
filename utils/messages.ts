@@ -3,6 +3,7 @@ import type { PageAnalysis } from './agent';
 import type { AiConfig, AiRequest, AiResult, AiTestResult } from './ai';
 import type { PageSnapshot } from './page-snapshot';
 import type { Screenshot } from './screenshot';
+import type { CloudConfig } from './settings';
 
 /** 一次检测的完整产物：AI 分析结果 + 截图；后续提交云端的单位。 */
 export interface PageReport {
@@ -19,7 +20,9 @@ export type Message =
   | { type: 'ai:complete'; request: AiRequest }
   | { type: 'agent:analyze'; snapshot: PageSnapshot }
   | { type: 'tab:capture' }
-  | { type: 'settings:open' };
+  | { type: 'settings:open' }
+  | { type: 'cloud:submit'; report: PageReport }
+  | { type: 'cloud:check'; cloud: CloudConfig };
 
 export interface MessageResults {
   'ai:test': AiTestResult;
@@ -28,6 +31,8 @@ export interface MessageResults {
   /** 发送方所在标签页的可视区域截图 data URL。 */
   'tab:capture': string;
   'settings:open': void;
+  'cloud:submit': { reportId: string; questionIds: string[] };
+  'cloud:check': { name: string };
 }
 
 /** 发往页面 content script 的消息。 */

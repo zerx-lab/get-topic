@@ -2,9 +2,12 @@ import {
   BookIcon,
   ClockIcon,
   CircleIcon,
+  DoorOpenIcon,
   FolderIcon,
   GlobeIcon,
+  GraduationCapIcon,
   LayoutDashboardIcon,
+  ListChecksIcon,
   ListTreeIcon,
   LogInIcon,
   type LucideIcon,
@@ -40,6 +43,9 @@ export const iconByName: Record<string, LucideIcon> = {
   TriangleAlertIcon,
   ClockIcon,
   UserIcon,
+  GraduationCapIcon,
+  DoorOpenIcon,
+  ListChecksIcon,
 };
 
 export function menuIcon(name: string): LucideIcon {

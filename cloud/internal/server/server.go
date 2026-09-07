@@ -104,6 +104,8 @@ func New(cfg *config.Config, db *gorm.DB, logger *slog.Logger, scheduler *jobs.S
 		zerxv1connect.AuthServiceConfirmPasswordResetProcedure:    true,
 		zerxv1connect.SiteSettingsServiceGetSiteSettingsProcedure: true,
 		zerxv1connect.PluginServiceListPublicPagesProcedure:       true,
+		zerxv1connect.ExamRoomServiceCheckExamRoomProcedure:       true,
+		zerxv1connect.QuestionServiceSubmitReportProcedure:        true,
 	}
 
 	// selfServe: any authenticated caller is allowed (no Casbin check).
@@ -182,6 +184,11 @@ func New(cfg *config.Config, db *gorm.DB, logger *slog.Logger, scheduler *jobs.S
 	reg(zerxv1connect.NewLogServiceHandler(service.NewLogService(db), opts))
 	reg(zerxv1connect.NewSiteSettingsServiceHandler(service.NewSiteSettingsService(db, paramCache, mediaResolver), opts))
 	reg(zerxv1connect.NewDashboardServiceHandler(service.NewDashboardService(db), opts))
+	reg(zerxv1connect.NewExamRoomServiceHandler(service.NewExamRoomService(db), opts))
+	// reportOpts widens the read limit for SubmitReport's inlined screenshot
+	// bytes (default cfg.Server.MaxRequestBytes is sized for JSON-ish bodies).
+	reportOpts := connect.WithOptions(opts, connect.WithReadMaxBytes(reportUploadMaxBytes))
+	reg(zerxv1connect.NewQuestionServiceHandler(service.NewQuestionService(db, store, mediaResolver), reportOpts))
 	pluginRoot := cfg.Plugin.ProjectRoot
 	if pluginRoot == "" {
 		if wd, werr := os.Getwd(); werr == nil {
@@ -260,6 +267,10 @@ func New(cfg *config.Config, db *gorm.DB, logger *slog.Logger, scheduler *jobs.S
 
 // pluginUploadMaxBytes caps the plugin install request body (source-only zip).
 const pluginUploadMaxBytes = 25 << 20 // 25 MB
+
+// reportUploadMaxBytes caps a plugin SubmitReport body (it inlines one JPEG
+// screenshot alongside the extracted questions).
+const reportUploadMaxBytes = 16 << 20 // 16 MB
 
 // modulePath reads the Go module path from go.mod at root (for plugin all.go
 // import lines), falling back to the canonical module if unreadable. Keeping it

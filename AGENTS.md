@@ -11,7 +11,7 @@
 - **考场(Exam Room)是云端核心概念**:
   - 考场必须先在云端后台创建;插件侧**必填**考场标识,未填则插件不可用、题目不可提交。
   - 每道题必属于且仅属于一个考场;云端提交接口须校验考场存在且可用,否则拒绝。
-- **现状**:插件已有配置、AI 与页面分析基础层:`utils/settings.ts`(`storage.defineItem('local:gettopic:settings')`,含校验/归一化)、`utils/ai/`(Claude Messages / OpenAI Chat / OpenAI Responses 三种格式的 `prepare`/`parse` provider + `complete`/`testConnection`)、`utils/page-snapshot.ts`(DOM → 精简 HTML)、`utils/agent/`(判定答题页 + 抽题的 prompt / zod schema / `analyzePage`)、`utils/messages.ts`(background 消息 `ai:test` / `ai:complete` / `agent:analyze` / `settings:open`,tab 消息 `page:analyze`)、`entrypoints/options/`(设置页)、`entrypoints/popup/`(状态视图 + 「分析当前页面」)。**开发模式**:只要 AI 配置完整即可分析页面,云端/考场未配置不阻断;结果打印到页面控制台,云端提交尚未实现;云端**尚无考场 / 题目相关 proto、model、service、页面**。`utils/agent/types.ts` 的题目结构是插件侧临时定义,proto 定型后须对齐。
+- **现状**:插件已有配置、AI 与页面分析基础层,并已实现云端提交:`utils/settings.ts`(`storage.defineItem('local:gettopic:settings')`,含校验/归一化)、`utils/ai/`(Claude Messages / OpenAI Chat / OpenAI Responses 三种格式的 `prepare`/`parse` provider + `complete`/`testConnection`)、`utils/page-snapshot.ts`(DOM → 精简 HTML)、`utils/agent/`(判定答题页 + 抽题的 prompt / zod schema / `analyzePage`)、`utils/cloud.ts`(`toSubmitReportRequest` 纯函数映射 + connect-web `submitReport`/`checkExamRoom`,错误转中文 `CloudError`)、`utils/messages.ts`(background 消息 `ai:test` / `ai:complete` / `agent:analyze` / `settings:open` / `cloud:submit` / `cloud:check`,tab 消息 `page:analyze`)、`entrypoints/options/`(设置页,含「测试考场」)、`entrypoints/popup/`(状态视图 + 「分析当前页面」)。**开发模式**:只要 AI 配置完整即可分析页面;答题页抽到题目后 content script 自动经 background 提交云端,失败不阻断检测结果、仅在悬浮按钮 hint 与控制台提示。`utils/agent/types.ts` 的题目结构是插件侧临时定义,与 `cloud/proto/zerx/v1/exam.proto` 手动对齐。
 
 ## Architecture & Data Flow
 
@@ -85,8 +85,9 @@ flowchart LR
 |---|---|
 |`wxt.config.ts`|扩展配置与 manifest(permissions / host_permissions)|
 |`entrypoints/background.ts`、`content.ts`|插件两大运行时入口|
-|`entrypoints/content.ts`|`<all_urls>` 注入;右下角 Shadow DOM 悬浮按钮(未检测/检测中/检测完成/失败),点击或收 `page:analyze` → 隐藏按钮并发 `tab:capture` 截图 → `serializePage` → 发 `agent:analyze` → 返回 `PageReport { url, title, analysis, screenshot }`,结果 `console.table` + 截图缩略图到页面控制台;同一时间只跑一次|
+|`entrypoints/content.ts`|`<all_urls>` 注入;右下角 Shadow DOM 悬浮按钮(未检测/检测中/提交中/检测完成/失败),点击或收 `page:analyze` → 隐藏按钮并发 `tab:capture` 截图 → `serializePage` → 发 `agent:analyze` → 答题页有题时发 `cloud:submit` 提交,失败仅 hint 提示不阻断 → 返回 `PageReport { url, title, analysis, screenshot }`,结果 `console.table` + 截图缩略图到页面控制台;同一时间只跑一次|
 |`utils/screenshot.ts`|`Screenshot`(JPEG data URL + 物理尺寸 + 时间)与 `screenshotBytes`;截图由 background `tabs.captureVisibleTab(sender.tab.windowId)` 完成,只截可视区域,失败不阻断抽题|
+|`utils/cloud.ts`|`toSubmitReportRequest(examCode, report)` 纯函数 1:1 映射到 `SubmitReportRequest`;`submitReport`/`checkExamRoom` 用 connect-web(`useBinaryFormat`)调用云端 `/api`;`CloudError` 把 `ConnectError` 转中文|
 |`utils/analyze-active-tab.ts`|`analyzeActiveTab()`:对激活标签页发 `page:analyze`;popup 按钮与快捷键 `analyze-page`(默认 `Alt+Shift+G`,`wxt.config.ts` `commands`)共用|
 |`utils/agent/index.ts`|`ANALYZE_SYSTEM_PROMPT`、`parsePageAnalysis`(容忍代码块/前后文)、`analyzePage`|
 |`utils/page-snapshot.ts`|`serializePage(doc, { maxChars, isVisible })`:跳过脚本/媒体/不可见节点,属性白名单,默认 80k 字符截断|
@@ -98,7 +99,7 @@ flowchart LR
 |`cloud/AGENTS.md`|云端开发指南、命令、易错点、skill 索引|
 |`cloud/proto/zerx/v1/common.proto`|分页等共享消息;新 proto 参照同目录文件风格|
 |`cloud/internal/server/server.go`|`public` / `selfServe` map、拦截器链、路由注册|
-|`cloud/internal/database/migrate.go`、`seed.go`|迁移清单(`0001`–`0009`,追加不改历史)、菜单种子|
+|`cloud/internal/database/migrate.go`、`seed.go`|迁移清单(`0001`–`0010`,追加不改历史)、菜单种子|
 |`cloud/.env.example`|全部云端 env;插件对接需关注 `CORS_ALLOWED_ORIGINS`、`SERVER_ADDR`|
 
 ## Runtime/Tooling Preferences

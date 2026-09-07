@@ -19,6 +19,7 @@ import { Route as AuthedApisRouteImport } from './routes/_authed/apis'
 import { Route as AuthedDashboardRouteImport } from './routes/_authed/dashboard'
 import { Route as AuthedDictsRouteImport } from './routes/_authed/dicts'
 import { Route as AuthedErrorLogsRouteImport } from './routes/_authed/error-logs'
+import { Route as AuthedExamRoomsRouteImport } from './routes/_authed/exam-rooms'
 import { Route as AuthedFilesRouteImport } from './routes/_authed/files'
 import { Route as AuthedJobsRouteImport } from './routes/_authed/jobs'
 import { Route as AuthedLoginLogsRouteImport } from './routes/_authed/login-logs'
@@ -27,6 +28,7 @@ import { Route as AuthedOperationLogsRouteImport } from './routes/_authed/operat
 import { Route as AuthedParamsRouteImport } from './routes/_authed/params'
 import { Route as AuthedPluginsRouteImport } from './routes/_authed/plugins'
 import { Route as AuthedProfileRouteImport } from './routes/_authed/profile'
+import { Route as AuthedQuestionsRouteImport } from './routes/_authed/questions'
 import { Route as AuthedRolesRouteImport } from './routes/_authed/roles'
 import { Route as AuthedSessionsRouteImport } from './routes/_authed/sessions'
 import { Route as AuthedSiteSettingsRouteImport } from './routes/_authed/site-settings'
@@ -83,6 +85,11 @@ const AuthedErrorLogsRoute = AuthedErrorLogsRouteImport.update({
   path: '/error-logs',
   getParentRoute: () => AuthedRouteRoute,
 } as any)
+const AuthedExamRoomsRoute = AuthedExamRoomsRouteImport.update({
+  id: '/exam-rooms',
+  path: '/exam-rooms',
+  getParentRoute: () => AuthedRouteRoute,
+} as any)
 const AuthedFilesRoute = AuthedFilesRouteImport.update({
   id: '/files',
   path: '/files',
@@ -121,6 +128,11 @@ const AuthedPluginsRoute = AuthedPluginsRouteImport.update({
 const AuthedProfileRoute = AuthedProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
+  getParentRoute: () => AuthedRouteRoute,
+} as any)
+const AuthedQuestionsRoute = AuthedQuestionsRouteImport.update({
+  id: '/questions',
+  path: '/questions',
   getParentRoute: () => AuthedRouteRoute,
 } as any)
 const AuthedRolesRoute = AuthedRolesRouteImport.update({
@@ -164,6 +176,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AuthedDashboardRoute
   '/dicts': typeof AuthedDictsRoute
   '/error-logs': typeof AuthedErrorLogsRoute
+  '/exam-rooms': typeof AuthedExamRoomsRoute
   '/files': typeof AuthedFilesRoute
   '/jobs': typeof AuthedJobsRoute
   '/login-logs': typeof AuthedLoginLogsRoute
@@ -172,6 +185,7 @@ export interface FileRoutesByFullPath {
   '/params': typeof AuthedParamsRoute
   '/plugins': typeof AuthedPluginsRoute
   '/profile': typeof AuthedProfileRoute
+  '/questions': typeof AuthedQuestionsRoute
   '/roles': typeof AuthedRolesRoute
   '/sessions': typeof AuthedSessionsRoute
   '/site-settings': typeof AuthedSiteSettingsRoute
@@ -189,6 +203,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AuthedDashboardRoute
   '/dicts': typeof AuthedDictsRoute
   '/error-logs': typeof AuthedErrorLogsRoute
+  '/exam-rooms': typeof AuthedExamRoomsRoute
   '/files': typeof AuthedFilesRoute
   '/jobs': typeof AuthedJobsRoute
   '/login-logs': typeof AuthedLoginLogsRoute
@@ -197,6 +212,7 @@ export interface FileRoutesByTo {
   '/params': typeof AuthedParamsRoute
   '/plugins': typeof AuthedPluginsRoute
   '/profile': typeof AuthedProfileRoute
+  '/questions': typeof AuthedQuestionsRoute
   '/roles': typeof AuthedRolesRoute
   '/sessions': typeof AuthedSessionsRoute
   '/site-settings': typeof AuthedSiteSettingsRoute
@@ -216,6 +232,7 @@ export interface FileRoutesById {
   '/_authed/dashboard': typeof AuthedDashboardRoute
   '/_authed/dicts': typeof AuthedDictsRoute
   '/_authed/error-logs': typeof AuthedErrorLogsRoute
+  '/_authed/exam-rooms': typeof AuthedExamRoomsRoute
   '/_authed/files': typeof AuthedFilesRoute
   '/_authed/jobs': typeof AuthedJobsRoute
   '/_authed/login-logs': typeof AuthedLoginLogsRoute
@@ -224,6 +241,7 @@ export interface FileRoutesById {
   '/_authed/params': typeof AuthedParamsRoute
   '/_authed/plugins': typeof AuthedPluginsRoute
   '/_authed/profile': typeof AuthedProfileRoute
+  '/_authed/questions': typeof AuthedQuestionsRoute
   '/_authed/roles': typeof AuthedRolesRoute
   '/_authed/sessions': typeof AuthedSessionsRoute
   '/_authed/site-settings': typeof AuthedSiteSettingsRoute
@@ -243,6 +261,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/dicts'
     | '/error-logs'
+    | '/exam-rooms'
     | '/files'
     | '/jobs'
     | '/login-logs'
@@ -251,6 +270,7 @@ export interface FileRouteTypes {
     | '/params'
     | '/plugins'
     | '/profile'
+    | '/questions'
     | '/roles'
     | '/sessions'
     | '/site-settings'
@@ -268,6 +288,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/dicts'
     | '/error-logs'
+    | '/exam-rooms'
     | '/files'
     | '/jobs'
     | '/login-logs'
@@ -276,6 +297,7 @@ export interface FileRouteTypes {
     | '/params'
     | '/plugins'
     | '/profile'
+    | '/questions'
     | '/roles'
     | '/sessions'
     | '/site-settings'
@@ -294,6 +316,7 @@ export interface FileRouteTypes {
     | '/_authed/dashboard'
     | '/_authed/dicts'
     | '/_authed/error-logs'
+    | '/_authed/exam-rooms'
     | '/_authed/files'
     | '/_authed/jobs'
     | '/_authed/login-logs'
@@ -302,6 +325,7 @@ export interface FileRouteTypes {
     | '/_authed/params'
     | '/_authed/plugins'
     | '/_authed/profile'
+    | '/_authed/questions'
     | '/_authed/roles'
     | '/_authed/sessions'
     | '/_authed/site-settings'
@@ -392,6 +416,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedErrorLogsRouteImport
       parentRoute: typeof AuthedRouteRoute
     }
+    '/_authed/exam-rooms': {
+      id: '/_authed/exam-rooms'
+      path: '/exam-rooms'
+      fullPath: '/exam-rooms'
+      preLoaderRoute: typeof AuthedExamRoomsRouteImport
+      parentRoute: typeof AuthedRouteRoute
+    }
     '/_authed/files': {
       id: '/_authed/files'
       path: '/files'
@@ -448,6 +479,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedProfileRouteImport
       parentRoute: typeof AuthedRouteRoute
     }
+    '/_authed/questions': {
+      id: '/_authed/questions'
+      path: '/questions'
+      fullPath: '/questions'
+      preLoaderRoute: typeof AuthedQuestionsRouteImport
+      parentRoute: typeof AuthedRouteRoute
+    }
     '/_authed/roles': {
       id: '/_authed/roles'
       path: '/roles'
@@ -498,6 +536,7 @@ interface AuthedRouteRouteChildren {
   AuthedDashboardRoute: typeof AuthedDashboardRoute
   AuthedDictsRoute: typeof AuthedDictsRoute
   AuthedErrorLogsRoute: typeof AuthedErrorLogsRoute
+  AuthedExamRoomsRoute: typeof AuthedExamRoomsRoute
   AuthedFilesRoute: typeof AuthedFilesRoute
   AuthedJobsRoute: typeof AuthedJobsRoute
   AuthedLoginLogsRoute: typeof AuthedLoginLogsRoute
@@ -506,6 +545,7 @@ interface AuthedRouteRouteChildren {
   AuthedParamsRoute: typeof AuthedParamsRoute
   AuthedPluginsRoute: typeof AuthedPluginsRoute
   AuthedProfileRoute: typeof AuthedProfileRoute
+  AuthedQuestionsRoute: typeof AuthedQuestionsRoute
   AuthedRolesRoute: typeof AuthedRolesRoute
   AuthedSessionsRoute: typeof AuthedSessionsRoute
   AuthedSiteSettingsRoute: typeof AuthedSiteSettingsRoute
@@ -518,6 +558,7 @@ const AuthedRouteRouteChildren: AuthedRouteRouteChildren = {
   AuthedDashboardRoute: AuthedDashboardRoute,
   AuthedDictsRoute: AuthedDictsRoute,
   AuthedErrorLogsRoute: AuthedErrorLogsRoute,
+  AuthedExamRoomsRoute: AuthedExamRoomsRoute,
   AuthedFilesRoute: AuthedFilesRoute,
   AuthedJobsRoute: AuthedJobsRoute,
   AuthedLoginLogsRoute: AuthedLoginLogsRoute,
@@ -526,6 +567,7 @@ const AuthedRouteRouteChildren: AuthedRouteRouteChildren = {
   AuthedParamsRoute: AuthedParamsRoute,
   AuthedPluginsRoute: AuthedPluginsRoute,
   AuthedProfileRoute: AuthedProfileRoute,
+  AuthedQuestionsRoute: AuthedQuestionsRoute,
   AuthedRolesRoute: AuthedRolesRoute,
   AuthedSessionsRoute: AuthedSessionsRoute,
   AuthedSiteSettingsRoute: AuthedSiteSettingsRoute,

@@ -4,7 +4,11 @@
 package service
 
 import (
+	"encoding/json"
 	"time"
+
+	"google.golang.org/protobuf/encoding/protojson"
+	"google.golang.org/protobuf/types/known/structpb"
 
 	zerxv1 "github.com/zerx-lab/get-topic/gen/go/zerx/v1"
 	"github.com/zerx-lab/get-topic/internal/media"
@@ -217,4 +221,100 @@ func normalizePage(page, pageSize int32) (p, ps, offset int) {
 	}
 
 	return p, ps, (p - 1) * ps
+}
+
+// toProtoExamRoom maps an exam room row to its proto representation. count is
+// the room's (non-deleted) question count, batched by the caller.
+func toProtoExamRoom(r model.ExamRoom, count int64) *zerxv1.ExamRoom {
+	return &zerxv1.ExamRoom{
+		Id:            r.ID,
+		Name:          r.Name,
+		Code:          r.Code,
+		Description:   r.Description,
+		Status:        r.Status,
+		QuestionCount: count,
+		CreatedAt:     r.CreatedAt.Format(time.RFC3339),
+		UpdatedAt:     r.UpdatedAt.Format(time.RFC3339),
+	}
+}
+
+// toProtoReport maps a report row to its proto representation. f is the
+// screenshot's file row (nil when the report has no screenshot); count is the
+// report's question count, batched by the caller.
+func toProtoReport(r model.Report, f *model.File, count int64, m *media.Media) *zerxv1.Report {
+	out := &zerxv1.Report{
+		Id:            r.ID,
+		ExamRoomId:    r.ExamRoomID,
+		Url:           r.URL,
+		Title:         r.Title,
+		IsQuizPage:    r.IsQuizPage,
+		Reason:        r.Reason,
+		QuestionCount: count,
+		CreatedAt:     r.CreatedAt.Format(time.RFC3339),
+	}
+	if r.AnalysisTitle != nil {
+		out.AnalysisTitle = r.AnalysisTitle
+	}
+	if f != nil {
+		out.Screenshot = &zerxv1.Screenshot{
+			Url:        m.ResolveFile(f.Key, f.Visibility),
+			MimeType:   f.ContentType,
+			Width:      int32(r.ScreenshotWidth),
+			Height:     int32(r.ScreenshotHeight),
+			CapturedAt: r.ScreenshotCapturedAt,
+		}
+	}
+
+	return out
+}
+
+// questionOptionJSON is the JSON shape stored in Question.Options
+// ([]questionOptionJSON marshaled as an array of {label,text} objects).
+type questionOptionJSON struct {
+	Label string `json:"label"`
+	Text  string `json:"text"`
+}
+
+// toProtoQuestion maps a question row to its proto representation, filling
+// the denormalized exam_room_name/page_url/page_title the caller looked up.
+func toProtoQuestion(q model.Question, roomName, pageURL, pageTitle string) *zerxv1.Question {
+	out := &zerxv1.Question{
+		Id:           q.ID,
+		ExamRoomId:   q.ExamRoomID,
+		ReportId:     q.ReportID,
+		Type:         q.Type,
+		Stem:         q.Stem,
+		ExamRoomName: roomName,
+		PageUrl:      pageURL,
+		PageTitle:    pageTitle,
+		CreatedAt:    q.CreatedAt.Format(time.RFC3339),
+	}
+	if q.Index != nil {
+		out.Index = q.Index
+	}
+	if q.Score != nil {
+		out.Score = q.Score
+	}
+	if q.Answer != nil {
+		out.Answer = q.Answer
+	}
+
+	var rows []questionOptionJSON
+	if q.Options != "" {
+		_ = json.Unmarshal([]byte(q.Options), &rows)
+	}
+	out.Options = make([]*zerxv1.QuestionOption, 0, len(rows))
+	for _, row := range rows {
+		out.Options = append(out.Options, &zerxv1.QuestionOption{Label: row.Label, Text: row.Text})
+	}
+
+	extra := &structpb.Struct{}
+	if q.Extra != "" {
+		if err := protojson.Unmarshal([]byte(q.Extra), extra); err != nil {
+			extra = &structpb.Struct{}
+		}
+	}
+	out.Extra = extra
+
+	return out
 }

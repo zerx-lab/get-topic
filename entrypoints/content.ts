@@ -165,13 +165,38 @@ export default defineContentScript({
         const analysis = await sendMessage({ type: 'agent:analyze', snapshot });
         logAnalysis(analysis);
         logScreenshot(screenshot);
-        badge.set(
-          'done',
-          analysis.isQuizPage ? `答题页面 · ${analysis.questions.length} 题` : '非答题页面',
-          '· 点击重新检测',
-          `${analysis.reason}\n题目详情与截图见控制台`,
-        );
-        return { url: snapshot.url, title: snapshot.title, analysis, screenshot };
+        const report: PageReport = { url: snapshot.url, title: snapshot.title, analysis, screenshot };
+
+        if (analysis.isQuizPage && analysis.questions.length > 0) {
+          badge.set('running', '提交中…', '', '正在提交到云端考场');
+          try {
+            const { reportId, questionIds } = await sendMessage({ type: 'cloud:submit', report });
+            console.log('[GetTopic] 已提交云端', { reportId, questionIds });
+            badge.set(
+              'done',
+              `答题页面 · ${analysis.questions.length} 题 · 已提交`,
+              '· 点击重新检测',
+              `${analysis.reason}\n题目详情与截图见控制台`,
+            );
+          } catch (error) {
+            const message = error instanceof Error ? error.message : String(error);
+            console.warn('[GetTopic] 未提交：', message);
+            badge.set(
+              'done',
+              `答题页面 · ${analysis.questions.length} 题`,
+              '· 点击重新检测',
+              `${analysis.reason}\n未提交：${message}\n题目详情与截图见控制台`,
+            );
+          }
+        } else {
+          badge.set(
+            'done',
+            analysis.isQuizPage ? `答题页面 · ${analysis.questions.length} 题` : '非答题页面',
+            '· 点击重新检测',
+            `${analysis.reason}\n题目详情与截图见控制台`,
+          );
+        }
+        return report;
       })()
         .catch((error: unknown) => {
           const message = error instanceof Error ? error.message : String(error);

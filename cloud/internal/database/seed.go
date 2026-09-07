@@ -41,6 +41,13 @@ var seedMenuTree = []seedMenuNode{
 	{node: seedMenu{menu: model.Menu{Path: "/dashboard", Name: "dashboard", Title: "nav.dashboard", Icon: "LayoutDashboardIcon", Sort: 1}, userVisible: true}},
 	{node: seedMenu{menu: model.Menu{Path: "/profile", Name: "profile", Title: "nav.profile", Icon: "UserIcon", Sort: 99, Hidden: true}, userVisible: true}},
 	{
+		node: seedMenu{menu: model.Menu{Path: "", Name: "exam", Title: "nav.exam", Icon: "GraduationCapIcon", Sort: 5}},
+		children: []seedMenuNode{
+			{node: seedMenu{menu: model.Menu{Path: "/exam-rooms", Name: "exam_rooms", Title: "nav.examRooms", Icon: "DoorOpenIcon", Sort: 1}, buttons: crudButtons("examRoom", "考场")}},
+			{node: seedMenu{menu: model.Menu{Path: "/questions", Name: "questions", Title: "nav.questions", Icon: "ListChecksIcon", Sort: 2}, buttons: []model.MenuButton{{Code: "question:delete", Name: "题目删除"}}}},
+		},
+	},
+	{
 		node: seedMenu{menu: model.Menu{Path: "", Name: "system", Title: "nav.system", Icon: "SettingsIcon", Sort: 10}},
 		children: []seedMenuNode{
 			{node: seedMenu{menu: model.Menu{Path: "/users", Name: "users", Title: "nav.users", Icon: "UsersIcon", Sort: 1}, buttons: append(crudButtons("user", "用户"), model.MenuButton{Code: "user:reset", Name: "用户重置密码"}, model.MenuButton{Code: "user:export", Name: "用户导出"}, model.MenuButton{Code: "user:import", Name: "用户导入"})}},

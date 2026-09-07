@@ -215,7 +215,7 @@ func TestSeedPlacesPluginMenuAfterDashboard(t *testing.T) {
 			visible = append(visible, menus[i].Name)
 		}
 	}
-	want := []string{"dashboard", "plg_demo", "system", "audit"}
+	want := []string{"dashboard", "plg_demo", "exam", "system", "audit"}
 	if len(visible) != len(want) {
 		t.Fatalf("visible top menus = %v, want %v", visible, want)
 	}

@@ -2,9 +2,10 @@ import { browser } from 'wxt/browser';
 import { analyzePage } from '@/utils/agent';
 import { analyzeActiveTab } from '@/utils/analyze-active-tab';
 import { complete, testConnection, type AiConfig } from '@/utils/ai';
+import { checkExamRoom, submitReport } from '@/utils/cloud';
 import { respondWith, type Message, type MessageResponse, type MessageResults } from '@/utils/messages';
 import { SCREENSHOT_QUALITY } from '@/utils/screenshot';
-import { settingsItem, validateSettings } from '@/utils/settings';
+import { settingsItem, validateSettings, type CloudConfig } from '@/utils/settings';
 
 /** 读取已保存的 AI 配置；缺项时拒绝，云端/考场是否配置不影响 AI 能力。 */
 async function loadAiConfig(): Promise<AiConfig> {
@@ -14,6 +15,20 @@ async function loadAiConfig(): Promise<AiConfig> {
     throw new Error('AI 尚未配置完整，请先在设置页填写');
   }
   return settings.ai;
+}
+
+/** 读取已保存的云端配置；地址/考场缺失时拒绝，提交前必须两者齐备。 */
+async function loadCloudConfig(): Promise<CloudConfig> {
+  const { cloud } = await settingsItem.getValue();
+  let validUrl = false;
+  try {
+    validUrl = ['http:', 'https:'].includes(new URL(cloud.baseUrl).protocol);
+  } catch {
+    validUrl = false;
+  }
+  if (!cloud.baseUrl.trim() || !validUrl) throw new Error('云端地址未配置');
+  if (!cloud.examRoomId.trim()) throw new Error('考场标识未配置');
+  return cloud;
 }
 
 async function handle<M extends Message>(
@@ -43,6 +58,10 @@ async function handle(message: Message, sender: Browser.runtime.MessageSender): 
     case 'settings:open':
       await browser.runtime.openOptionsPage();
       return;
+    case 'cloud:submit':
+      return submitReport(await loadCloudConfig(), message.report);
+    case 'cloud:check':
+      return checkExamRoom(message.cloud);
   }
 }
 

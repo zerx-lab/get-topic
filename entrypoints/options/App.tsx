@@ -58,6 +58,12 @@ type TestState =
   | { status: 'ok'; result: AiTestResult }
   | { status: 'error'; message: string };
 
+type ExamTestState =
+  | { status: 'idle' }
+  | { status: 'loading' }
+  | { status: 'ok'; name: string }
+  | { status: 'error'; message: string };
+
 function App() {
   const { loaded, draft, issues, visibleIssues, dirty, saving, touch, update, save, reset } =
       useSettings();
@@ -98,7 +104,13 @@ function App() {
       </header>
 
       <main className="mx-auto max-w-3xl space-y-6 px-6 py-8">
-        <CloudSection draft={draft} issues={visibleIssues} touch={touch} update={update} />
+        <CloudSection
+          draft={draft}
+          issues={visibleIssues}
+          touch={touch}
+          update={update}
+          canTest={!issues['cloud.baseUrl'] && !issues['cloud.examRoomId']}
+        />
         <AiSection
           draft={draft}
           issues={visibleIssues}
@@ -173,7 +185,31 @@ interface SectionProps {
   update: (patch: (prev: Settings) => Settings) => void;
 }
 
-function CloudSection({ draft, issues, touch, update }: SectionProps) {
+function CloudSection({
+  draft,
+  issues,
+  touch,
+  update,
+  canTest,
+}: SectionProps & { canTest: boolean }) {
+  const [test, setTest] = useState<ExamTestState>({ status: 'idle' });
+
+  const runTest = async () => {
+    setTest({ status: 'loading' });
+    try {
+      const result = await sendMessage({
+        type: 'cloud:check',
+        cloud: normalizeSettings(draft).cloud,
+      });
+      setTest({ status: 'ok', name: result.name });
+    } catch (error) {
+      setTest({
+        status: 'error',
+        message: error instanceof Error ? error.message : String(error),
+      });
+    }
+  };
+
   return (
     <Card
       icon={<Cloud className="size-4" />}
@@ -194,9 +230,10 @@ function CloudSection({ draft, issues, touch, update }: SectionProps) {
           value={draft.cloud.baseUrl}
           invalid={!!issues['cloud.baseUrl']}
           onBlur={() => touch('cloud.baseUrl')}
-          onChange={(e) =>
-            update((p) => ({ ...p, cloud: { ...p.cloud, baseUrl: e.target.value } }))
-          }
+          onChange={(e) => {
+            update((p) => ({ ...p, cloud: { ...p.cloud, baseUrl: e.target.value } }));
+            setTest({ status: 'idle' });
+          }}
         />
       </Field>
       <Field
@@ -212,13 +249,55 @@ function CloudSection({ draft, issues, touch, update }: SectionProps) {
           value={draft.cloud.examRoomId}
           invalid={!!issues['cloud.examRoomId']}
           onBlur={() => touch('cloud.examRoomId')}
-          onChange={(e) =>
-            update((p) => ({ ...p, cloud: { ...p.cloud, examRoomId: e.target.value } }))
-          }
+          onChange={(e) => {
+            update((p) => ({ ...p, cloud: { ...p.cloud, examRoomId: e.target.value } }));
+            setTest({ status: 'idle' });
+          }}
         />
       </Field>
+      <div className="flex flex-wrap items-center gap-3 rounded-lg bg-muted px-4 py-3">
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={runTest}
+          loading={test.status === 'loading'}
+          disabled={!canTest}
+        >
+          {test.status !== 'loading' && <PlugZap className="size-4" />} 测试考场
+        </Button>
+        <ExamTestResult state={test} />
+      </div>
     </Card>
   );
+}
+
+function ExamTestResult({ state }: { state: ExamTestState }) {
+  let body: ReactNode;
+  switch (state.status) {
+    case 'idle':
+      body = <span className="text-muted-foreground">校验考场是否存在且已启用。</span>;
+      break;
+    case 'loading':
+      body = <span className="text-muted-foreground">正在请求…</span>;
+      break;
+    case 'ok':
+      body = (
+        <span className="inline-flex items-center gap-1.5 text-success">
+          <Check className="size-4" />
+          考场可用 · {state.name}
+        </span>
+      );
+      break;
+    case 'error':
+      body = (
+        <span className="inline-flex items-start gap-1.5 text-destructive">
+          <CircleAlert className="mt-0.5 size-4 shrink-0" />
+          <span className="break-all">{state.message}</span>
+        </span>
+      );
+      break;
+  }
+  return <p className="min-w-0 flex-1 text-xs">{body}</p>;
 }
 
 function AiSection({
