@@ -1,0 +1,86 @@
+import { AiError, complete, type AiConfig } from '../ai';
+import type { PageSnapshot } from '../page-snapshot';
+import { PageAnalysis } from './types';
+
+export * from './types';
+
+export const ANALYZE_SYSTEM_PROMPT = `你是网页题目抽取助手。输入是一个网页的精简 HTML（已去掉脚本、样式与不可见元素）。
+
+任务：
+1. 判断该页面是否为答题页面：考试、测验、练习、作业、题库浏览等展示题干并带有选项或作答区域的页面。
+2. 若是，抽取页面中当前展示的全部题目；页面只展示一道题就只输出一道，不要臆造未展示的题目。
+
+输出严格为一个 JSON 对象，结构如下：
+{
+  "isQuizPage": boolean,
+  "reason": "一句话说明判断依据",
+  "title": "试卷或测验名称，没有则为 null",
+  "questions": [
+    {
+      "index": 题号数字，无法确定为 null,
+      "type": "single" | "multiple" | "judge" | "fill" | "short" | "unknown",
+      "stem": "题干原文",
+      "options": [{ "label": "A", "text": "选项原文" }],
+      "score": 分值数字，没有为 null,
+      "answer": "页面已展示的答案，没有为 null"
+    }
+  ]
+}
+
+规则：
+- 题干与选项保留原文，不翻译、不改写、不补充；去掉多余空白。
+- 选项 label 使用页面上的标号（A/B/C/1/2/3…）；页面没有标号时按顺序生成 A、B、C…。
+- 判断题 type 为 "judge"，选项通常为对/错、正确/错误、是/否。
+- 答题卡、题号导航、进度条、按钮等不是题目。
+- 不是答题页面时 questions 为空数组。
+- 只输出 JSON，不要输出任何解释、Markdown 代码块或其他文字。`;
+
+/** 去掉模型可能包裹的 Markdown 代码块，再取首尾花括号之间的内容。 */
+export function extractJsonObject(text: string): string {
+  const unfenced = text.replace(/^\s*```(?:json)?\s*/i, '').replace(/\s*```\s*$/, '');
+  const start = unfenced.indexOf('{');
+  const end = unfenced.lastIndexOf('}');
+  if (start === -1 || end === -1 || end < start) {
+    throw new AiError('模型输出中没有 JSON 对象');
+  }
+  return unfenced.slice(start, end + 1);
+}
+
+export function parsePageAnalysis(text: string): PageAnalysis {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(extractJsonObject(text));
+  } catch (error) {
+    if (error instanceof AiError) throw error;
+    throw new AiError('模型输出不是合法 JSON');
+  }
+  const parsed = PageAnalysis.safeParse(raw);
+  if (!parsed.success) {
+    throw new AiError(`模型输出结构不符：${parsed.error.issues[0]?.message ?? '未知'}`);
+  }
+  return parsed.data;
+}
+
+export function buildAnalyzeUserMessage(snapshot: PageSnapshot): string {
+  const note = snapshot.truncated ? '\n（HTML 过长已截断，只分析已给出的部分）' : '';
+  return `URL: ${snapshot.url}\n标题: ${snapshot.title}${note}\n\nHTML:\n${snapshot.html}`;
+}
+
+/** 判断是否答题页面并抽取题目；一次模型调用完成。 */
+export async function analyzePage(
+  config: AiConfig,
+  snapshot: PageSnapshot,
+  signal?: AbortSignal,
+): Promise<PageAnalysis> {
+  const result = await complete(
+    config,
+    {
+      system: ANALYZE_SYSTEM_PROMPT,
+      messages: [{ role: 'user', content: buildAnalyzeUserMessage(snapshot) }],
+      temperature: 0,
+      json: true,
+    },
+    signal,
+  );
+  return parsePageAnalysis(result.text);
+}

@@ -1,0 +1,62 @@
+version: "3"
+
+vars:
+  GOBIN: "{{.ROOT_DIR}}/.bin"
+  BIN: 'bin/gettopic{{if eq OS "windows"}}.exe{{end}}'
+  MODULE: github.com/zerx-lab/get-topic
+  # Injected via -ldflags -X main.version (shown by `gettopic version` and startup logs).
+  VERSION:
+    sh: git describe --tags --always --dirty 2>/dev/null || echo dev
+
+tasks:
+  tools:
+    desc: Install gorm cli (Go) into .bin; verify system buf
+    env:
+      GOBIN: "{{.GOBIN}}"
+    cmds:
+      - cmd: 'command -v buf >/dev/null 2>&1 || (echo "ERROR: buf not found. Install from https://buf.build/docs/installation" && exit 1)'
+        silent: true
+      - go install gorm.io/cli/gorm@latest
+
+  dev:
+    desc: Run the server directly (no hot reload; restart manually to pick up changes)
+    cmds:
+      - go run ./cmd/server
+
+  build:
+    desc: Build the native server binary (CGO-free; embeds the SPA)
+    env:
+      CGO_ENABLED: "0"
+    cmds:
+      - go build -trimpath -ldflags "-s -w -X main.version={{.VERSION}}" -o {{.BIN}} ./cmd/server
+
+  build:linux:
+    desc: Build a static linux/amd64 binary (netgo,osusergo; no glibc)
+    env:
+      CGO_ENABLED: "0"
+      GOOS: linux
+      GOARCH: amd64
+    cmds:
+      - go build -trimpath -tags netgo,osusergo -ldflags "-s -w -X main.version={{.VERSION}}" -o bin/gettopic-linux-amd64 ./cmd/server
+
+  lint:
+    desc: Run golangci-lint and nilaway (generated code excluded)
+    cmds:
+      - go tool golangci-lint run
+      # web/node_modules excluded: npm packages (flatted) ship Go sources that ./... picks up.
+      - go tool nilaway -include-pkgs={{.MODULE}} -exclude-pkgs={{.MODULE}}/gen,{{.MODULE}}/internal/query,{{.MODULE}}/web ./...
+
+  test:
+    desc: Run Go tests
+    cmds:
+      - go test ./...
+
+  new-plugin:
+    desc: 'Scaffold a plugin (proto+impl+web+all.go). Usage: task new-plugin -- <name> [field:type,...]'
+    cmds:
+      - go run ./cmd/gettopic plugin new {{.CLI_ARGS}}
+
+  plugin-pack:
+    desc: 'Pack an installed plugin into a distributable <name>.zip. Usage: task plugin-pack -- <name>'
+    cmds:
+      - go run ./cmd/gettopic plugin pack {{.CLI_ARGS}}

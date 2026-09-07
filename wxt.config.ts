@@ -1,0 +1,17 @@
+import tailwindcss from '@tailwindcss/vite';
+import { defineConfig } from 'wxt';
+
+// See https://wxt.dev/api/config.html
+export default defineConfig({
+  modules: ['@wxt-dev/module-react'],
+  vite: () => ({
+    plugins: [tailwindcss()],
+  }),
+  manifest: {
+    name: 'GetTopic',
+    description: '识别答题页面并通过 AI 抽取题目，提交到 GetTopic 云端考场',
+    permissions: ['storage'],
+    // AI 服务与云端地址均由用户配置，无法在构建期枚举。
+    host_permissions: ['<all_urls>'],
+  },
+});

@@ -1,0 +1,96 @@
+@import "tailwindcss";
+/* 云端前端有独立的 Tailwind 构建，不参与插件的类名扫描。 */
+@source not "../cloud";
+
+/* 与 cloud/web/src/styles.css 同源的语义色板；扩展页无主题开关，跟随系统深色模式。 */
+:root {
+  --radius: 0.5rem;
+
+  --background: #f2f2f6;
+  --foreground: #1f2329;
+  --card: #ffffff;
+  --card-foreground: #1f2329;
+  --primary: #1677ff;
+  --primary-foreground: #ffffff;
+  --secondary: #f3f4f6;
+  --secondary-foreground: #343a43;
+  --muted: #f7f8fa;
+  --muted-foreground: #646a73;
+  --accent: #eceef1;
+  --accent-foreground: #1f2329;
+  --destructive: #c9363e;
+  --success: #3fa266;
+  --warning: #d98b1f;
+  --border: #e5e6eb;
+  --input: #d9dce3;
+  --ring: rgba(22, 119, 255, 0.42);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #111318;
+    --foreground: #e7eaf0;
+    --card: #181b21;
+    --card-foreground: #e7eaf0;
+    --primary: #4c8dff;
+    --primary-foreground: #ffffff;
+    --secondary: #242932;
+    --secondary-foreground: #e7eaf0;
+    --muted: #20242b;
+    --muted-foreground: #9aa3af;
+    --accent: #252b34;
+    --accent-foreground: #e7eaf0;
+    --destructive: #ef6870;
+    --success: #5fc283;
+    --warning: #f1b467;
+    --border: #303640;
+    --input: #3b4350;
+    --ring: rgba(76, 141, 255, 0.45);
+  }
+}
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    font-size: 14px;
+  }
+  body {
+    @apply bg-background text-foreground;
+    margin: 0;
+    font-family:
+      -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+      "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+}

@@ -1,0 +1,36 @@
+version: "3"
+
+tasks:
+  install:
+    desc: Install frontend dependencies (frozen when a lockfile exists)
+    dir: "{{.ROOT_DIR}}/web"
+    cmds:
+      - cmd: "[ -f bun.lock ] && bun install --frozen-lockfile || bun install"
+
+  dev:
+    desc: Run the Vite dev server
+    dir: "{{.ROOT_DIR}}/web"
+    cmds:
+      - bun run dev
+
+  build:
+    desc: Build the SPA into internal/web/dist
+    dir: "{{.ROOT_DIR}}/web"
+    cmds:
+      - bun run build
+      # Restore the embed placeholder vite's emptyOutDir removes, so a fresh
+      # checkout (no SPA built) still compiles via //go:embed all:dist.
+      - cmd: ": > {{.ROOT_DIR}}/internal/web/dist/.gitkeep"
+
+  lint:
+    desc: ESLint + TypeScript typecheck
+    dir: "{{.ROOT_DIR}}/web"
+    cmds:
+      - bun run lint
+      - bun run typecheck
+
+  test:
+    desc: Frontend unit tests (vitest)
+    dir: "{{.ROOT_DIR}}/web"
+    cmds:
+      - bun run test
