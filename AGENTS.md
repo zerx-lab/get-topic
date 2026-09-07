@@ -85,7 +85,9 @@ flowchart LR
 |---|---|
 |`wxt.config.ts`|扩展配置与 manifest(permissions / host_permissions)|
 |`entrypoints/background.ts`、`content.ts`|插件两大运行时入口|
-|`entrypoints/content.ts`|`<all_urls>` 注入;收 `page:analyze` → `serializePage` → 发 `agent:analyze` → 结果 `console.table` 到页面控制台|
+|`entrypoints/content.ts`|`<all_urls>` 注入;右下角 Shadow DOM 悬浮按钮(未检测/检测中/检测完成/失败),点击或收 `page:analyze` → 隐藏按钮并发 `tab:capture` 截图 → `serializePage` → 发 `agent:analyze` → 返回 `PageReport { url, title, analysis, screenshot }`,结果 `console.table` + 截图缩略图到页面控制台;同一时间只跑一次|
+|`utils/screenshot.ts`|`Screenshot`(JPEG data URL + 物理尺寸 + 时间)与 `screenshotBytes`;截图由 background `tabs.captureVisibleTab(sender.tab.windowId)` 完成,只截可视区域,失败不阻断抽题|
+|`utils/analyze-active-tab.ts`|`analyzeActiveTab()`:对激活标签页发 `page:analyze`;popup 按钮与快捷键 `analyze-page`(默认 `Alt+Shift+G`,`wxt.config.ts` `commands`)共用|
 |`utils/agent/index.ts`|`ANALYZE_SYSTEM_PROMPT`、`parsePageAnalysis`(容忍代码块/前后文)、`analyzePage`|
 |`utils/page-snapshot.ts`|`serializePage(doc, { maxChars, isVisible })`:跳过脚本/媒体/不可见节点,属性白名单,默认 80k 字符截断|
 |`entrypoints/options/App.tsx`|设置页(云端地址、考场标识、AI 格式/地址/密钥/模型、测试连接)|

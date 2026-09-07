@@ -2,18 +2,31 @@ import { browser } from 'wxt/browser';
 import type { PageAnalysis } from './agent';
 import type { AiConfig, AiRequest, AiResult, AiTestResult } from './ai';
 import type { PageSnapshot } from './page-snapshot';
+import type { Screenshot } from './screenshot';
+
+/** 一次检测的完整产物：AI 分析结果 + 截图；后续提交云端的单位。 */
+export interface PageReport {
+  url: string;
+  title: string;
+  analysis: PageAnalysis;
+  /** 截图失败（如页面不在前台）时为 null，不阻断题目抽取。 */
+  screenshot: Screenshot | null;
+}
 
 /** 发往 background 的消息；`type` 为判别字段。 */
 export type Message =
   | { type: 'ai:test'; config: AiConfig }
   | { type: 'ai:complete'; request: AiRequest }
   | { type: 'agent:analyze'; snapshot: PageSnapshot }
+  | { type: 'tab:capture' }
   | { type: 'settings:open' };
 
 export interface MessageResults {
   'ai:test': AiTestResult;
   'ai:complete': AiResult;
   'agent:analyze': PageAnalysis;
+  /** 发送方所在标签页的可视区域截图 data URL。 */
+  'tab:capture': string;
   'settings:open': void;
 }
 
@@ -21,7 +34,7 @@ export interface MessageResults {
 export type TabMessage = { type: 'page:analyze' };
 
 export interface TabMessageResults {
-  'page:analyze': PageAnalysis;
+  'page:analyze': PageReport;
 }
 
 export type MessageResponse<T> =

@@ -1027,6 +1027,181 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/zerx.v1.DictItem'
+  /zerx.v1.ExamRoomService/CheckExamRoom:
+    post:
+      tags:
+        - zerx.v1.ExamRoomService
+      summary: CheckExamRoom
+      operationId: zerx.v1.ExamRoomService.CheckExamRoom
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+        - name: Connect-Timeout-Ms
+          in: header
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/zerx.v1.CheckExamRoomRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/zerx.v1.CheckExamRoomResponse'
+  /zerx.v1.ExamRoomService/CreateExamRoom:
+    post:
+      tags:
+        - zerx.v1.ExamRoomService
+      summary: CreateExamRoom
+      operationId: zerx.v1.ExamRoomService.CreateExamRoom
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+        - name: Connect-Timeout-Ms
+          in: header
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/zerx.v1.CreateExamRoomRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/zerx.v1.ExamRoom'
+  /zerx.v1.ExamRoomService/DeleteExamRoom:
+    post:
+      tags:
+        - zerx.v1.ExamRoomService
+      summary: DeleteExamRoom
+      operationId: zerx.v1.ExamRoomService.DeleteExamRoom
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+        - name: Connect-Timeout-Ms
+          in: header
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/zerx.v1.DeleteExamRoomRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/zerx.v1.DeleteExamRoomResponse'
+  /zerx.v1.ExamRoomService/ListExamRooms:
+    post:
+      tags:
+        - zerx.v1.ExamRoomService
+      summary: ListExamRooms
+      operationId: zerx.v1.ExamRoomService.ListExamRooms
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+        - name: Connect-Timeout-Ms
+          in: header
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/zerx.v1.ListExamRoomsRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/zerx.v1.ListExamRoomsResponse'
+  /zerx.v1.ExamRoomService/UpdateExamRoom:
+    post:
+      tags:
+        - zerx.v1.ExamRoomService
+      summary: UpdateExamRoom
+      operationId: zerx.v1.ExamRoomService.UpdateExamRoom
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+        - name: Connect-Timeout-Ms
+          in: header
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/zerx.v1.UpdateExamRoomRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/zerx.v1.ExamRoom'
   /zerx.v1.FileService/DeleteFile:
     post:
       tags:
@@ -1975,6 +2150,146 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/zerx.v1.UninstallPluginResponse'
+  /zerx.v1.QuestionService/DeleteQuestion:
+    post:
+      tags:
+        - zerx.v1.QuestionService
+      summary: DeleteQuestion
+      operationId: zerx.v1.QuestionService.DeleteQuestion
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+        - name: Connect-Timeout-Ms
+          in: header
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/zerx.v1.DeleteQuestionRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/zerx.v1.DeleteQuestionResponse'
+  /zerx.v1.QuestionService/GetQuestion:
+    post:
+      tags:
+        - zerx.v1.QuestionService
+      summary: GetQuestion
+      operationId: zerx.v1.QuestionService.GetQuestion
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+        - name: Connect-Timeout-Ms
+          in: header
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/zerx.v1.GetQuestionRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/zerx.v1.GetQuestionResponse'
+  /zerx.v1.QuestionService/ListQuestions:
+    post:
+      tags:
+        - zerx.v1.QuestionService
+      summary: ListQuestions
+      operationId: zerx.v1.QuestionService.ListQuestions
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+        - name: Connect-Timeout-Ms
+          in: header
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/zerx.v1.ListQuestionsRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/zerx.v1.ListQuestionsResponse'
+  /zerx.v1.QuestionService/SubmitReport:
+    post:
+      tags:
+        - zerx.v1.QuestionService
+      summary: SubmitReport
+      operationId: zerx.v1.QuestionService.SubmitReport
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+        - name: Connect-Timeout-Ms
+          in: header
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/zerx.v1.SubmitReportRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/zerx.v1.SubmitReportResponse'
   /zerx.v1.RoleService/CreateRole:
     post:
       tags:
@@ -3028,6 +3343,71 @@ components:
           description: Deserialized error detail payload. The 'type' field indicates the schema. This field is for easier debugging and should not be relied upon for application logic.
       additionalProperties: true
       description: Contains an arbitrary serialized message along with a @type that describes the type of the serialized message, with an additional debug field for ConnectRPC error details.
+    google.protobuf.ListValue:
+      type: object
+      properties:
+        values:
+          type: array
+          items:
+            $ref: '#/components/schemas/google.protobuf.Value'
+          title: values
+          description: Repeated field of dynamically typed values.
+      title: ListValue
+      additionalProperties: false
+      description: |-
+        `ListValue` is a wrapper around a repeated field of values.
+
+         The JSON representation for `ListValue` is JSON array.
+    google.protobuf.NullValue:
+      type: string
+      title: NullValue
+      enum:
+        - NULL_VALUE
+      description: |-
+        `NullValue` is a singleton enumeration to represent the null value for the
+         `Value` type union.
+
+         The JSON representation for `NullValue` is JSON `null`.
+    google.protobuf.Struct:
+      type: object
+      additionalProperties:
+        $ref: '#/components/schemas/google.protobuf.Value'
+      description: |-
+        `Struct` represents a structured data value, consisting of fields
+         which map to dynamically typed values. In some languages, `Struct`
+         might be supported by a native representation. For example, in
+         scripting languages like JS a struct is represented as an
+         object. The details of that representation are described together
+         with the proto support for the language.
+
+         The JSON representation for `Struct` is JSON object.
+    google.protobuf.Struct.FieldsEntry:
+      type: object
+      properties:
+        key:
+          type: string
+          title: key
+        value:
+          title: value
+          $ref: '#/components/schemas/google.protobuf.Value'
+      title: FieldsEntry
+      additionalProperties: false
+    google.protobuf.Value:
+      oneOf:
+        - type: "null"
+        - type: number
+        - type: string
+        - type: boolean
+        - type: array
+        - type: object
+          additionalProperties: true
+      description: |-
+        `Value` represents a dynamically typed value which can be either
+         null, a number, a string, a boolean, a recursive struct value, or a
+         list of values. A producer of value is expected to set one of these
+         variants. Absence of any variant indicates an error.
+
+         The JSON representation for `Value` is JSON value.
     zerx.v1.ActivateTotpRequest:
       type: object
       properties:
@@ -3092,6 +3472,23 @@ components:
     zerx.v1.ChangePasswordResponse:
       type: object
       title: ChangePasswordResponse
+      additionalProperties: false
+    zerx.v1.CheckExamRoomRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          title: code
+          minLength: 1
+      title: CheckExamRoomRequest
+      additionalProperties: false
+    zerx.v1.CheckExamRoomResponse:
+      type: object
+      properties:
+        name:
+          type: string
+          title: name
+      title: CheckExamRoomResponse
       additionalProperties: false
     zerx.v1.CleanLogsRequest:
       type: object
@@ -3187,6 +3584,23 @@ components:
           type: boolean
           title: status
       title: CreateDictRequest
+      additionalProperties: false
+    zerx.v1.CreateExamRoomRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          title: name
+          maxLength: 100
+          minLength: 1
+        description:
+          type: string
+          title: description
+          maxLength: 500
+        status:
+          type: boolean
+          title: status
+      title: CreateExamRoomRequest
       additionalProperties: false
     zerx.v1.CreateJobRequest:
       type: object
@@ -3419,6 +3833,22 @@ components:
       type: object
       title: DeleteDictResponse
       additionalProperties: false
+    zerx.v1.DeleteExamRoomRequest:
+      type: object
+      properties:
+        id:
+          exclusiveMinimum: 0
+          type:
+            - integer
+            - string
+          title: id
+          format: int64
+      title: DeleteExamRoomRequest
+      additionalProperties: false
+    zerx.v1.DeleteExamRoomResponse:
+      type: object
+      title: DeleteExamRoomResponse
+      additionalProperties: false
     zerx.v1.DeleteFileRequest:
       type: object
       properties:
@@ -3514,6 +3944,22 @@ components:
     zerx.v1.DeleteProductResponse:
       type: object
       title: DeleteProductResponse
+      additionalProperties: false
+    zerx.v1.DeleteQuestionRequest:
+      type: object
+      properties:
+        id:
+          exclusiveMinimum: 0
+          type:
+            - integer
+            - string
+          title: id
+          format: int64
+      title: DeleteQuestionRequest
+      additionalProperties: false
+    zerx.v1.DeleteQuestionResponse:
+      type: object
+      title: DeleteQuestionResponse
       additionalProperties: false
     zerx.v1.DeleteRoleRequest:
       type: object
@@ -3631,6 +4077,43 @@ components:
     zerx.v1.DisableUserTotpResponse:
       type: object
       title: DisableUserTotpResponse
+      additionalProperties: false
+    zerx.v1.ExamRoom:
+      type: object
+      properties:
+        id:
+          type:
+            - integer
+            - string
+          title: id
+          format: int64
+        name:
+          type: string
+          title: name
+        code:
+          type: string
+          title: code
+          description: Opaque credential the plugin stores as "考场标识". Generated server-side.
+        description:
+          type: string
+          title: description
+        status:
+          type: boolean
+          title: status
+          description: Disabled rooms reject submissions.
+        questionCount:
+          type:
+            - integer
+            - string
+          title: question_count
+          format: int64
+        createdAt:
+          type: string
+          title: created_at
+        updatedAt:
+          type: string
+          title: updated_at
+      title: ExamRoom
       additionalProperties: false
     zerx.v1.File:
       type: object
@@ -3781,6 +4264,32 @@ components:
           title: id
           format: int64
       title: GetProductRequest
+      additionalProperties: false
+    zerx.v1.GetQuestionRequest:
+      type: object
+      properties:
+        id:
+          exclusiveMinimum: 0
+          type:
+            - integer
+            - string
+          title: id
+          format: int64
+      title: GetQuestionRequest
+      additionalProperties: false
+    zerx.v1.GetQuestionResponse:
+      type: object
+      properties:
+        question:
+          title: question
+          $ref: '#/components/schemas/zerx.v1.Question'
+        report:
+          title: report
+          $ref: '#/components/schemas/zerx.v1.Report'
+        examRoom:
+          title: exam_room
+          $ref: '#/components/schemas/zerx.v1.ExamRoom'
+      title: GetQuestionResponse
       additionalProperties: false
     zerx.v1.GetRolePermissionsRequest:
       type: object
@@ -4092,6 +4601,33 @@ components:
           format: int64
       title: ListErrorLogsResponse
       additionalProperties: false
+    zerx.v1.ListExamRoomsRequest:
+      type: object
+      properties:
+        page:
+          title: page
+          $ref: '#/components/schemas/zerx.v1.PageRequest'
+        keyword:
+          type: string
+          title: keyword
+      title: ListExamRoomsRequest
+      additionalProperties: false
+    zerx.v1.ListExamRoomsResponse:
+      type: object
+      properties:
+        examRooms:
+          type: array
+          items:
+            $ref: '#/components/schemas/zerx.v1.ExamRoom'
+          title: exam_rooms
+        total:
+          type:
+            - integer
+            - string
+          title: total
+          format: int64
+      title: ListExamRoomsResponse
+      additionalProperties: false
     zerx.v1.ListFilesRequest:
       type: object
       properties:
@@ -4363,6 +4899,53 @@ components:
             $ref: '#/components/schemas/zerx.v1.PluginPublicPage'
           title: pages
       title: ListPublicPagesResponse
+      additionalProperties: false
+    zerx.v1.ListQuestionsRequest:
+      type: object
+      properties:
+        page:
+          title: page
+          $ref: '#/components/schemas/zerx.v1.PageRequest'
+        examRoomId:
+          type:
+            - integer
+            - string
+          title: exam_room_id
+          format: int64
+          description: 0 = all rooms.
+        keyword:
+          type: string
+          title: keyword
+          description: Matches stem / answer.
+        type:
+          type: string
+          title: type
+          enum:
+            - ""
+            - single
+            - multiple
+            - judge
+            - fill
+            - short
+            - unknown
+          description: Empty = all types.
+      title: ListQuestionsRequest
+      additionalProperties: false
+    zerx.v1.ListQuestionsResponse:
+      type: object
+      properties:
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/zerx.v1.Question'
+          title: questions
+        total:
+          type:
+            - integer
+            - string
+          title: total
+          format: int64
+      title: ListQuestionsResponse
       additionalProperties: false
     zerx.v1.ListRolesRequest:
       type: object
@@ -4659,6 +5242,29 @@ components:
           title: detail
       title: OperationLog
       additionalProperties: false
+    zerx.v1.PageAnalysisInput:
+      type: object
+      properties:
+        isQuizPage:
+          type: boolean
+          title: is_quiz_page
+        reason:
+          type: string
+          title: reason
+        title:
+          type:
+            - string
+            - "null"
+          title: title
+          description: Exam / quiz name; unset when the page shows none.
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/zerx.v1.QuestionInput'
+          title: questions
+          minItems: 1
+      title: PageAnalysisInput
+      additionalProperties: false
     zerx.v1.PageRequest:
       type: object
       properties:
@@ -4771,6 +5377,133 @@ components:
       title: PluginPublicPage
       additionalProperties: false
       description: "PluginPublicPage is an anonymous-accessible front-end page a plugin serves at\r\n /pub/<path>, rendered by the component glob id."
+    zerx.v1.Question:
+      type: object
+      properties:
+        id:
+          type:
+            - integer
+            - string
+          title: id
+          format: int64
+        examRoomId:
+          type:
+            - integer
+            - string
+          title: exam_room_id
+          format: int64
+        reportId:
+          type:
+            - integer
+            - string
+          title: report_id
+          format: int64
+        index:
+          type:
+            - integer
+            - "null"
+          title: index
+          format: int32
+        type:
+          type: string
+          title: type
+        stem:
+          type: string
+          title: stem
+        options:
+          type: array
+          items:
+            $ref: '#/components/schemas/zerx.v1.QuestionOption'
+          title: options
+        score:
+          type:
+            - number
+            - "null"
+          title: score
+          format: double
+        answer:
+          type:
+            - string
+            - "null"
+          title: answer
+        extra:
+          title: extra
+          $ref: '#/components/schemas/google.protobuf.Struct'
+        examRoomName:
+          type: string
+          title: exam_room_name
+          description: Denormalised context for the overview list.
+        pageUrl:
+          type: string
+          title: page_url
+        pageTitle:
+          type: string
+          title: page_title
+        createdAt:
+          type: string
+          title: created_at
+      title: Question
+      additionalProperties: false
+    zerx.v1.QuestionInput:
+      type: object
+      properties:
+        index:
+          type:
+            - integer
+            - "null"
+          title: index
+          format: int32
+          description: Question number as shown on the page; unset when undeterminable.
+        type:
+          type: string
+          title: type
+          enum:
+            - single
+            - multiple
+            - judge
+            - fill
+            - short
+            - unknown
+        stem:
+          type: string
+          title: stem
+          minLength: 1
+        options:
+          type: array
+          items:
+            $ref: '#/components/schemas/zerx.v1.QuestionOption'
+          title: options
+        score:
+          type:
+            - number
+            - "null"
+          title: score
+          format: double
+        answer:
+          type:
+            - string
+            - "null"
+          title: answer
+          description: Answer already displayed on the page; unset when absent.
+        extra:
+          title: extra
+          description: |-
+            Free-form page-specific info (title / topic / difficulty / explanation /
+             images ...). Values: string | number | bool | null | string[].
+          $ref: '#/components/schemas/google.protobuf.Struct'
+      title: QuestionInput
+      additionalProperties: false
+    zerx.v1.QuestionOption:
+      type: object
+      properties:
+        label:
+          type: string
+          title: label
+        text:
+          type: string
+          title: text
+      title: QuestionOption
+      additionalProperties: false
     zerx.v1.RefreshRequest:
       type: object
       properties:
@@ -4846,6 +5579,55 @@ components:
       type: object
       title: ReorderMenusResponse
       additionalProperties: false
+    zerx.v1.Report:
+      type: object
+      properties:
+        id:
+          type:
+            - integer
+            - string
+          title: id
+          format: int64
+        examRoomId:
+          type:
+            - integer
+            - string
+          title: exam_room_id
+          format: int64
+        url:
+          type: string
+          title: url
+        title:
+          type: string
+          title: title
+        isQuizPage:
+          type: boolean
+          title: is_quiz_page
+        reason:
+          type: string
+          title: reason
+        analysisTitle:
+          type:
+            - string
+            - "null"
+          title: analysis_title
+        screenshot:
+          oneOf:
+            - $ref: '#/components/schemas/zerx.v1.Screenshot'
+            - type: "null"
+          title: screenshot
+        questionCount:
+          type:
+            - integer
+            - string
+          title: question_count
+          format: int64
+        createdAt:
+          type: string
+          title: created_at
+      title: Report
+      additionalProperties: false
+      description: Report is one submitted page (PageReport minus the questions).
     zerx.v1.RequestPasswordResetRequest:
       type: object
       properties:
@@ -4937,6 +5719,59 @@ components:
     zerx.v1.RunJobNowResponse:
       type: object
       title: RunJobNowResponse
+      additionalProperties: false
+    zerx.v1.Screenshot:
+      type: object
+      properties:
+        url:
+          type: string
+          title: url
+          description: Signed / public URL resolved at read time; empty when no screenshot.
+        mimeType:
+          type: string
+          title: mime_type
+        width:
+          type: integer
+          title: width
+          format: int32
+        height:
+          type: integer
+          title: height
+          format: int32
+        capturedAt:
+          type: string
+          title: captured_at
+      title: Screenshot
+      additionalProperties: false
+    zerx.v1.ScreenshotInput:
+      type: object
+      properties:
+        data:
+          type: string
+          title: data
+          minLength: 1
+          format: byte
+          description: Raw image bytes (the plugin decodes its data URL before sending).
+        mimeType:
+          type: string
+          title: mime_type
+          enum:
+            - image/jpeg
+        width:
+          exclusiveMinimum: 0
+          type: integer
+          title: width
+          format: int32
+          description: Physical pixels (viewport x devicePixelRatio).
+        height:
+          exclusiveMinimum: 0
+          type: integer
+          title: height
+          format: int32
+        capturedAt:
+          type: string
+          title: captured_at
+      title: ScreenshotInput
       additionalProperties: false
     zerx.v1.Session:
       type: object
@@ -5096,6 +5931,52 @@ components:
           description: Role assigned to self-registered users after bootstrap. Empty means "user".
       title: SiteSettings
       additionalProperties: false
+    zerx.v1.SubmitReportRequest:
+      type: object
+      properties:
+        examCode:
+          type: string
+          title: exam_code
+          minLength: 1
+        url:
+          type: string
+          title: url
+          minLength: 1
+        title:
+          type: string
+          title: title
+        analysis:
+          title: analysis
+          $ref: '#/components/schemas/zerx.v1.PageAnalysisInput'
+        screenshot:
+          oneOf:
+            - $ref: '#/components/schemas/zerx.v1.ScreenshotInput'
+            - type: "null"
+          title: screenshot
+          description: Unset when capture failed on the plugin side.
+      title: SubmitReportRequest
+      required:
+        - analysis
+      additionalProperties: false
+    zerx.v1.SubmitReportResponse:
+      type: object
+      properties:
+        reportId:
+          type:
+            - integer
+            - string
+          title: report_id
+          format: int64
+        questionIds:
+          type: array
+          items:
+            type:
+              - integer
+              - string
+            format: int64
+          title: question_ids
+      title: SubmitReportResponse
+      additionalProperties: false
     zerx.v1.SyncApisRequest:
       type: object
       title: SyncApisRequest
@@ -5240,6 +6121,30 @@ components:
           type: boolean
           title: status
       title: UpdateDictRequest
+      additionalProperties: false
+    zerx.v1.UpdateExamRoomRequest:
+      type: object
+      properties:
+        id:
+          exclusiveMinimum: 0
+          type:
+            - integer
+            - string
+          title: id
+          format: int64
+        name:
+          type: string
+          title: name
+          maxLength: 100
+          minLength: 1
+        description:
+          type: string
+          title: description
+          maxLength: 500
+        status:
+          type: boolean
+          title: status
+      title: UpdateExamRoomRequest
       additionalProperties: false
     zerx.v1.UpdateJobRequest:
       type: object
@@ -5506,6 +6411,16 @@ tags:
     description: "DashboardService exposes aggregate statistics for the admin dashboard.\r\n Authorization is enforced by the Casbin interceptor (admin bypasses)."
   - name: zerx.v1.DictService
     description: DictService manages lookup dictionaries. GetDictByType is self-serve.
+  - name: zerx.v1.ExamRoomService
+    description: |-
+      ExamRoomService manages exam rooms. Every submitted question belongs to
+       exactly one room; the plugin identifies the room by its `code`.
+       CheckExamRoom is public (the plugin verifies the code before submitting).
+  - name: zerx.v1.QuestionService
+    description: |-
+      QuestionService receives page reports from the browser plugin and exposes
+       the stored questions to the admin UI. SubmitReport is public and is
+       authorised by the exam room code carried in the request.
   - name: zerx.v1.FileService
     description: "FileService lists and deletes uploaded files. Uploading itself is a plain\r\n multipart HTTP endpoint at /api/upload (not a connectRPC method)."
   - name: zerx.v1.JobService

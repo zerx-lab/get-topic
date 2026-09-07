@@ -11,7 +11,12 @@ export default defineConfig({
     name: 'GetTopic',
     description: '识别答题页面并通过 AI 抽取题目，提交到 GetTopic 云端考场',
     permissions: ['storage'],
-    // AI 服务与云端地址均由用户配置，无法在构建期枚举。
     host_permissions: ['<all_urls>'],
+    commands: {
+      'analyze-page': {
+        suggested_key: { default: 'Alt+Shift+G' },
+        description: '检测当前页面并抽取题目',
+      },
+    },
   },
 });

@@ -11,7 +11,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file zerx/v1/common.proto.
  */
 export const file_zerx_v1_common: GenFile = /*@__PURE__*/
-  fileDesc("ChR6ZXJ4L3YxL2NvbW1vbi5wcm90bxIHemVyeC52MSJCCgtQYWdlUmVxdWVzdBIVCgRwYWdlGAEgASgFQge6SAQaAigAEhwKCXBhZ2Vfc2l6ZRgCIAEoBUIJukgGGgQYZCgAIh0KDFBhZ2VSZXNwb25zZRINCgV0b3RhbBgBIAEoA0IwWi5naXRodWIuY29tL3plcngtbGFiL3praXQvZ2VuL2dvL3plcngvdjE7emVyeHYxYgZwcm90bzM", [file_buf_validate_validate]);
+  fileDesc("ChR6ZXJ4L3YxL2NvbW1vbi5wcm90bxIHemVyeC52MSJCCgtQYWdlUmVxdWVzdBIVCgRwYWdlGAEgASgFQge6SAQaAigAEhwKCXBhZ2Vfc2l6ZRgCIAEoBUIJukgGGgQYZCgAIh0KDFBhZ2VSZXNwb25zZRINCgV0b3RhbBgBIAEoA0I1WjNnaXRodWIuY29tL3plcngtbGFiL2dldC10b3BpYy9nZW4vZ28vemVyeC92MTt6ZXJ4djFiBnByb3RvMw", [file_buf_validate_validate]);
 
 /**
  * PageRequest is a reusable pagination request fragment.

@@ -1,33 +1,18 @@
 import { useEffect, useState } from 'react';
-import { browser } from 'wxt/browser';
 import { Check, CircleAlert, ScanSearch, Settings2, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import type { PageAnalysis } from '@/utils/agent';
+import { screenshotBytes } from '@/utils/screenshot';
 import { AI_PROVIDERS } from '@/utils/ai';
+import { analyzeActiveTab } from '@/utils/analyze-active-tab';
 import { cn } from '@/utils/cn';
-import { sendMessage, sendTabMessage } from '@/utils/messages';
+import { sendMessage, type PageReport } from '@/utils/messages';
 import { settingsItem, validateSettings, type Settings } from '@/utils/settings';
 
 type AnalyzeState =
   | { status: 'idle' }
   | { status: 'loading' }
-  | { status: 'done'; analysis: PageAnalysis }
+  | { status: 'done'; report: PageReport }
   | { status: 'error'; message: string };
-
-async function analyzeActiveTab(): Promise<PageAnalysis> {
-  const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
-  if (!tab?.id) throw new Error('没有可分析的标签页');
-  try {
-    return await sendTabMessage(tab.id, { type: 'page:analyze' });
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    // 扩展安装/更新前已打开的页面没有 content script。
-    if (/Receiving end does not exist/i.test(message)) {
-      throw new Error('当前页面未注入脚本，请刷新页面后重试');
-    }
-    throw error;
-  }
-}
 
 function App() {
   const [settings, setSettings] = useState<Settings | null>(null);
@@ -51,7 +36,7 @@ function App() {
   const runAnalyze = async () => {
     setAnalyze({ status: 'loading' });
     try {
-      setAnalyze({ status: 'done', analysis: await analyzeActiveTab() });
+      setAnalyze({ status: 'done', report: await analyzeActiveTab() });
     } catch (error) {
       setAnalyze({
         status: 'error',
@@ -127,13 +112,13 @@ function AnalyzeResult({ state }: { state: AnalyzeState }) {
     case 'idle':
       return (
         <p className="text-[11px] text-muted-foreground">
-          判断是否为答题页面并抽取题目，结果输出到页面控制台。
+          也可按 Alt+Shift+G 或点击页面右下角悬浮按钮；结果输出到页面控制台。
         </p>
       );
     case 'loading':
       return <p className="text-[11px] text-muted-foreground">采集页面并请求 AI，请稍候…</p>;
     case 'done': {
-      const { analysis } = state;
+      const { analysis, screenshot } = state.report;
       return (
         <div
           className={cn(
@@ -149,9 +134,12 @@ function AnalyzeResult({ state }: { state: AnalyzeState }) {
               : '非答题页面'}
           </p>
           <p className="mt-0.5 opacity-80">{analysis.reason}</p>
-          {analysis.isQuizPage && (
-            <p className="mt-0.5 opacity-80">题目详情已输出到页面控制台（F12 → Console）。</p>
-          )}
+          <p className="mt-0.5 opacity-80">
+            {screenshot
+              ? `已截图 ${screenshot.width}×${screenshot.height}，${(screenshotBytes(screenshot.dataUrl) / 1024).toFixed(0)} KB`
+              : '截图失败'}
+            ；详情见页面控制台（F12 → Console）。
+          </p>
         </div>
       );
     }

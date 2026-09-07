@@ -1,0 +1,238 @@
+syntax = "proto3";
+
+package zerx.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/struct.proto";
+import "zerx/v1/common.proto";
+
+option go_package = "github.com/zerx-lab/get-topic/gen/go/zerx/v1;zerxv1";
+
+// ExamRoomService manages exam rooms. Every submitted question belongs to
+// exactly one room; the plugin identifies the room by its `code`.
+// CheckExamRoom is public (the plugin verifies the code before submitting).
+service ExamRoomService {
+  rpc ListExamRooms(ListExamRoomsRequest) returns (ListExamRoomsResponse);
+  rpc CreateExamRoom(CreateExamRoomRequest) returns (ExamRoom);
+  rpc UpdateExamRoom(UpdateExamRoomRequest) returns (ExamRoom);
+  rpc DeleteExamRoom(DeleteExamRoomRequest) returns (DeleteExamRoomResponse);
+  rpc CheckExamRoom(CheckExamRoomRequest) returns (CheckExamRoomResponse);
+}
+
+// QuestionService receives page reports from the browser plugin and exposes
+// the stored questions to the admin UI. SubmitReport is public and is
+// authorised by the exam room code carried in the request.
+service QuestionService {
+  rpc SubmitReport(SubmitReportRequest) returns (SubmitReportResponse);
+  rpc ListQuestions(ListQuestionsRequest) returns (ListQuestionsResponse);
+  rpc GetQuestion(GetQuestionRequest) returns (GetQuestionResponse);
+  rpc DeleteQuestion(DeleteQuestionRequest) returns (DeleteQuestionResponse);
+}
+
+message ExamRoom {
+  uint64 id = 1;
+  string name = 2;
+  // Opaque credential the plugin stores as "考场标识". Generated server-side.
+  string code = 3;
+  string description = 4;
+  // Disabled rooms reject submissions.
+  bool status = 5;
+  int64 question_count = 6;
+  string created_at = 7;
+  string updated_at = 8;
+}
+
+message ListExamRoomsRequest {
+  zerx.v1.PageRequest page = 1;
+  string keyword = 2;
+}
+
+message ListExamRoomsResponse {
+  repeated ExamRoom exam_rooms = 1;
+  int64 total = 2;
+}
+
+message CreateExamRoomRequest {
+  string name = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  string description = 2 [(buf.validate.field).string.max_len = 500];
+  bool status = 3;
+}
+
+message UpdateExamRoomRequest {
+  uint64 id = 1 [(buf.validate.field).uint64.gt = 0];
+  string name = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  string description = 3 [(buf.validate.field).string.max_len = 500];
+  bool status = 4;
+}
+
+message DeleteExamRoomRequest {
+  uint64 id = 1 [(buf.validate.field).uint64.gt = 0];
+}
+
+message DeleteExamRoomResponse {}
+
+message CheckExamRoomRequest {
+  string code = 1 [(buf.validate.field).string.min_len = 1];
+}
+
+message CheckExamRoomResponse {
+  string name = 1;
+}
+
+// ---------------------------------------------------------------------------
+// Plugin payload. Mirrors utils/agent/types.ts (PageAnalysis / Question) and
+// utils/messages.ts (PageReport) 1:1 — the plugin must not invent fields, and
+// the cloud must not drop any.
+// ---------------------------------------------------------------------------
+
+message QuestionOption {
+  string label = 1;
+  string text = 2;
+}
+
+message QuestionInput {
+  // Question number as shown on the page; unset when undeterminable.
+  optional int32 index = 1;
+  string type = 2 [(buf.validate.field).string = {
+    in: [
+      "single",
+      "multiple",
+      "judge",
+      "fill",
+      "short",
+      "unknown"
+    ]
+  }];
+  string stem = 3 [(buf.validate.field).string.min_len = 1];
+  repeated QuestionOption options = 4;
+  optional double score = 5;
+  // Answer already displayed on the page; unset when absent.
+  optional string answer = 6;
+  // Free-form page-specific info (title / topic / difficulty / explanation /
+  // images ...). Values: string | number | bool | null | string[].
+  google.protobuf.Struct extra = 7;
+}
+
+message PageAnalysisInput {
+  bool is_quiz_page = 1;
+  string reason = 2;
+  // Exam / quiz name; unset when the page shows none.
+  optional string title = 3;
+  repeated QuestionInput questions = 4 [(buf.validate.field).repeated.min_items = 1];
+}
+
+message ScreenshotInput {
+  // Raw image bytes (the plugin decodes its data URL before sending).
+  bytes data = 1 [(buf.validate.field).bytes.min_len = 1];
+  string mime_type = 2 [(buf.validate.field).string = {in: ["image/jpeg"]}];
+  // Physical pixels (viewport x devicePixelRatio).
+  int32 width = 3 [(buf.validate.field).int32.gt = 0];
+  int32 height = 4 [(buf.validate.field).int32.gt = 0];
+  string captured_at = 5;
+}
+
+message SubmitReportRequest {
+  string exam_code = 1 [(buf.validate.field).string.min_len = 1];
+  string url = 2 [(buf.validate.field).string.min_len = 1];
+  string title = 3;
+  PageAnalysisInput analysis = 4 [(buf.validate.field).required = true];
+  // Unset when capture failed on the plugin side.
+  optional ScreenshotInput screenshot = 5;
+}
+
+message SubmitReportResponse {
+  uint64 report_id = 1;
+  repeated uint64 question_ids = 2;
+}
+
+// ---------------------------------------------------------------------------
+// Stored shapes returned to the admin UI.
+// ---------------------------------------------------------------------------
+
+message Screenshot {
+  // Signed / public URL resolved at read time; empty when no screenshot.
+  string url = 1;
+  string mime_type = 2;
+  int32 width = 3;
+  int32 height = 4;
+  string captured_at = 5;
+}
+
+// Report is one submitted page (PageReport minus the questions).
+message Report {
+  uint64 id = 1;
+  uint64 exam_room_id = 2;
+  string url = 3;
+  string title = 4;
+  bool is_quiz_page = 5;
+  string reason = 6;
+  optional string analysis_title = 7;
+  optional Screenshot screenshot = 8;
+  int64 question_count = 9;
+  string created_at = 10;
+}
+
+message Question {
+  uint64 id = 1;
+  uint64 exam_room_id = 2;
+  uint64 report_id = 3;
+  optional int32 index = 4;
+  string type = 5;
+  string stem = 6;
+  repeated QuestionOption options = 7;
+  optional double score = 8;
+  optional string answer = 9;
+  google.protobuf.Struct extra = 10;
+  // Denormalised context for the overview list.
+  string exam_room_name = 11;
+  string page_url = 12;
+  string page_title = 13;
+  string created_at = 14;
+}
+
+message ListQuestionsRequest {
+  zerx.v1.PageRequest page = 1;
+  // 0 = all rooms.
+  uint64 exam_room_id = 2;
+  // Matches stem / answer.
+  string keyword = 3;
+  // Empty = all types.
+  string type = 4 [(buf.validate.field).string = {
+    in: [
+      "",
+      "single",
+      "multiple",
+      "judge",
+      "fill",
+      "short",
+      "unknown"
+    ]
+  }];
+}
+
+message ListQuestionsResponse {
+  repeated Question questions = 1;
+  int64 total = 2;
+}
+
+message GetQuestionRequest {
+  uint64 id = 1 [(buf.validate.field).uint64.gt = 0];
+}
+
+message GetQuestionResponse {
+  Question question = 1;
+  Report report = 2;
+  ExamRoom exam_room = 3;
+}
+
+message DeleteQuestionRequest {
+  uint64 id = 1 [(buf.validate.field).uint64.gt = 0];
+}
+
+message DeleteQuestionResponse {}

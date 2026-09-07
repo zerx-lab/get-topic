@@ -16,6 +16,9 @@
     "postinstall": "wxt prepare"
   },
   "dependencies": {
+    "@bufbuild/protobuf": "^2.14.1",
+    "@connectrpc/connect": "^2.1.2",
+    "@connectrpc/connect-web": "^2.1.2",
     "@tailwindcss/vite": "^4.3.3",
     "lucide-react": "^1.41.0",
     "react": "^19.2.4",

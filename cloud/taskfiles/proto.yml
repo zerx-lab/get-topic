@@ -13,6 +13,8 @@ tasks:
       - buf generate
       # TS: messages + connect-query hooks, including the protovalidate descriptor
       - buf generate --template buf.gen.web.yaml --include-imports
+      # TS: exam contract for the browser plugin (repo root utils/gen)
+      - buf generate --template buf.gen.plugin.yaml
       # Copy the OpenAPI spec into the server package for go:embed
       - cmd: cp gen/openapi/openapi.yaml internal/server/openapi.yaml
         platforms: [linux, darwin]

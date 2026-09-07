@@ -4,7 +4,7 @@ import { extractJsonObject, parsePageAnalysis } from './index';
 
 describe('parsePageAnalysis', () => {
   it('accepts fenced JSON and fills defaults', () => {
-    const text = '```json\n{"isQuizPage": true, "questions": [{"stem": "1+1=?", "type": "single", "options": [{"label":"A","text":"2"}]}]}\n```';
+    const text = '```json\n{"isQuizPage": true, "questions": [{"stem": "1+1=?", "type": "single", "options": [{"label":"A","text":"2"}], "extra": {"title": "算术", "tags": ["加法"], "difficulty": 1}}]}\n```';
     const analysis = parsePageAnalysis(text);
     expect(analysis.isQuizPage).toBe(true);
     expect(analysis.title).toBeNull();
@@ -15,7 +15,13 @@ describe('parsePageAnalysis', () => {
       options: [{ label: 'A', text: '2' }],
       score: null,
       answer: null,
+      extra: { title: '算术', tags: ['加法'], difficulty: 1 },
     });
+  });
+
+  it('defaults extra to an empty object', () => {
+    const analysis = parsePageAnalysis('{"isQuizPage": true, "questions": [{"stem": "x"}]}');
+    expect(analysis.questions[0]?.extra).toEqual({});
   });
 
   it('tolerates prose around the object and unknown question types', () => {

@@ -12,6 +12,12 @@ export const QuestionOption = z.object({
   text: z.string(),
 });
 
+/** 页面展示的、核心字段之外的题目信息；键由模型按含义命名，值为原文或数字。 */
+export const QuestionExtra = z.record(
+  z.string(),
+  z.union([z.string(), z.number(), z.boolean(), z.null(), z.array(z.string())]),
+);
+
 export const Question = z.object({
   /** 页面上的题号；无法确定为 null。 */
   index: z.number().nullable().default(null),
@@ -21,6 +27,8 @@ export const Question = z.object({
   score: z.number().nullable().default(null),
   /** 页面已展示的答案（如解析页）；未展示为 null。 */
   answer: z.string().nullable().default(null),
+  /** 页面有什么就放什么：标题、知识点、难度、解析、提示、图片地址……不同页面字段集合不同。 */
+  extra: QuestionExtra.default({}),
 });
 
 export const PageAnalysis = z.object({

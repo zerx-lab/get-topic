@@ -1,0 +1,16 @@
+version: v2
+# TypeScript messages for the browser plugin (repo root utils/gen). Only the
+# exam contract and its imports; no connect-query hooks (the plugin uses a
+# plain connect client from a service worker).
+clean: true
+inputs:
+  - directory: proto
+    paths:
+      - proto/zerx/v1/exam.proto
+plugins:
+  - local: ["bun", "./web/node_modules/@bufbuild/protoc-gen-es/bin/protoc-gen-es"]
+    out: ../utils/gen
+    include_imports: true
+    opt:
+      - target=ts
+      - import_extension=none
