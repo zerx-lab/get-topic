@@ -5350,6 +5350,16 @@ components:
             - short
             - unknown
           description: Empty = all types.
+        sort:
+          type: string
+          title: sort
+          enum:
+            - ""
+            - latest
+            - index
+          description: |-
+            Row order: "" / "latest" = newest first (id DESC); "index" = by question
+             number ascending (unset numbers last), then id ASC.
       title: ListQuestionsRequest
       additionalProperties: false
     zerx.v1.ListQuestionsResponse:

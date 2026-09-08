@@ -9,7 +9,7 @@ describe('parsePageAnalysis', () => {
     expect(analysis.isQuizPage).toBe(true);
     expect(analysis.title).toBeNull();
     expect(analysis.questions[0]).toEqual({
-      index: null,
+      index: 1,
       type: 'single',
       stem: '1+1=?',
       options: [{ label: 'A', text: '2', ref: null }],
@@ -23,6 +23,13 @@ describe('parsePageAnalysis', () => {
   it('defaults extra to an empty object', () => {
     const analysis = parsePageAnalysis('{"isQuizPage": true, "questions": [{"stem": "x"}]}');
     expect(analysis.questions[0]?.extra).toEqual({});
+  });
+
+  it('falls back to page order for questions without a number, keeping model-provided ones', () => {
+    const analysis = parsePageAnalysis(
+      '{"isQuizPage": true, "questions": [{"stem": "a"}, {"stem": "b", "index": 7}, {"stem": "c", "index": null}]}',
+    );
+    expect(analysis.questions.map((q) => q.index)).toEqual([1, 7, 3]);
   });
 
   it('tolerates prose around the object and unknown question types', () => {

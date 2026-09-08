@@ -104,6 +104,7 @@ function QuestionsPage() {
   const [keyword, setKeyword] = useState("");
   const [examRoomFilter, setExamRoomFilter] = useState<bigint>(0n);
   const [typeFilter, setTypeFilter] = useState("");
+  const [sort, setSort] = useState<"latest" | "index">("latest");
   const [detailId, setDetailId] = useState<bigint | null>(null);
   const [selected, setSelected] = useState<ReadonlySet<bigint>>(() => new Set());
 
@@ -118,6 +119,7 @@ function QuestionsPage() {
     examRoomId: examRoomFilter,
     keyword,
     type: typeFilter,
+    sort,
   });
 
   const questions = useMemo(() => data?.questions ?? [], [data]);
@@ -293,6 +295,22 @@ function QuestionsPage() {
                   {questionTypeLabel(t, type)}
                 </SelectItem>
               ))}
+            </SelectContent>
+          </Select>
+
+          <Select
+            value={sort}
+            onValueChange={(v) => {
+              setSort(v as typeof sort);
+              setPage(1);
+            }}
+          >
+            <SelectTrigger className="w-36">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="latest">{t("questions.sortLatest")}</SelectItem>
+              <SelectItem value="index">{t("questions.sortIndex")}</SelectItem>
             </SelectContent>
           </Select>
 

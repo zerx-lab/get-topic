@@ -291,6 +291,8 @@ export const en = {
     searchPlaceholder: "Search stem or answer",
     allRooms: "All rooms",
     allTypes: "All types",
+    sortLatest: "Newest first",
+    sortIndex: "By question no.",
     index: "No.",
     stem: "Stem",
     optionsCount: "Options",

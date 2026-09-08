@@ -1423,7 +1423,10 @@ type ListQuestionsRequest struct {
 	// Matches stem / answer.
 	Keyword string `protobuf:"bytes,3,opt,name=keyword,proto3" json:"keyword,omitempty"`
 	// Empty = all types.
-	Type          string `protobuf:"bytes,4,opt,name=type,proto3" json:"type,omitempty"`
+	Type string `protobuf:"bytes,4,opt,name=type,proto3" json:"type,omitempty"`
+	// Row order: "" / "latest" = newest first (id DESC); "index" = by question
+	// number ascending (unset numbers last), then id ASC.
+	Sort          string `protobuf:"bytes,5,opt,name=sort,proto3" json:"sort,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1482,6 +1485,13 @@ func (x *ListQuestionsRequest) GetKeyword() string {
 func (x *ListQuestionsRequest) GetType() string {
 	if x != nil {
 		return x.Type
+	}
+	return ""
+}
+
+func (x *ListQuestionsRequest) GetSort() string {
+	if x != nil {
+		return x.Sort
 	}
 	return ""
 }
@@ -1958,13 +1968,14 @@ const file_zerx_v1_exam_proto_rawDesc = "" +
 	"\x06_scoreB\t\n" +
 	"\a_answerB\x0e\n" +
 	"\f_user_answerB\x10\n" +
-	"\x0e_remote_answer\"\xc8\x01\n" +
+	"\x0e_remote_answer\"\xf4\x01\n" +
 	"\x14ListQuestionsRequest\x12(\n" +
 	"\x04page\x18\x01 \x01(\v2\x14.zerx.v1.PageRequestR\x04page\x12 \n" +
 	"\fexam_room_id\x18\x02 \x01(\x04R\n" +
 	"examRoomId\x12\x18\n" +
 	"\akeyword\x18\x03 \x01(\tR\akeyword\x12J\n" +
-	"\x04type\x18\x04 \x01(\tB6\xbaH3r1R\x00R\x06singleR\bmultipleR\x05judgeR\x04fillR\x05shortR\aunknownR\x04type\"^\n" +
+	"\x04type\x18\x04 \x01(\tB6\xbaH3r1R\x00R\x06singleR\bmultipleR\x05judgeR\x04fillR\x05shortR\aunknownR\x04type\x12*\n" +
+	"\x04sort\x18\x05 \x01(\tB\x16\xbaH\x13r\x11R\x00R\x06latestR\x05indexR\x04sort\"^\n" +
 	"\x15ListQuestionsResponse\x12/\n" +
 	"\tquestions\x18\x01 \x03(\v2\x11.zerx.v1.QuestionR\tquestions\x12\x14\n" +
 	"\x05total\x18\x02 \x01(\x03R\x05total\"-\n" +

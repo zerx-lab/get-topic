@@ -235,6 +235,15 @@ message ListQuestionsRequest {
       "unknown"
     ]
   }];
+  // Row order: "" / "latest" = newest first (id DESC); "index" = by question
+  // number ascending (unset numbers last), then id ASC.
+  string sort = 5 [(buf.validate.field).string = {
+    in: [
+      "",
+      "latest",
+      "index"
+    ]
+  }];
 }
 
 message ListQuestionsResponse {

@@ -80,7 +80,7 @@ export function toSubmitReportRequest(
       title: analysis.title ?? undefined,
       questions: analysis.questions.map((q) =>
         create(QuestionInputSchema, {
-          index: q.index ?? undefined,
+          index: q.index,
           type: q.type,
           stem: q.stem,
           options: q.options.map((o) => ({ label: o.label, text: o.text })),

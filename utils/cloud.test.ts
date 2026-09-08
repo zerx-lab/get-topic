@@ -26,7 +26,7 @@ const fullQuestion: Question = {
 };
 
 const emptyQuestion: Question = {
-  index: null,
+  index: 1,
   type: 'unknown',
   stem: '未知题干',
   options: [],
@@ -126,7 +126,7 @@ describe('toSubmitReportRequest', () => {
     expect(request.screenshot).toBeUndefined();
 
     const question = request.analysis?.questions[0];
-    expect(question?.index).toBeUndefined();
+    expect(question?.index).toBe(1);
     expect(question?.score).toBeUndefined();
     expect(question?.answer).toBeUndefined();
     expect(question?.extra).toEqual({});

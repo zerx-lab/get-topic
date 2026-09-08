@@ -23,8 +23,9 @@ export const QuestionExtra = z.record(
   z.union([z.string(), z.number(), z.boolean(), z.null(), z.array(z.string())]),
 );
 
-export const Question = z.object({
-  /** 页面上的题号；无法确定为 null。 */
+/** 模型原始输出；index 为 null 时由 PageAnalysis 按页面顺序补齐。 */
+const RawQuestion = z.object({
+  /** 页面上的题号；模型无法确定为 null。 */
   index: z.number().nullable().default(null),
   type: z.enum(QUESTION_TYPES).catch('unknown'),
   stem: z.string().min(1),
@@ -65,12 +66,16 @@ export const PageAnalysis = z.object({
   reason: looseString.default(''),
   /** 试卷/测验名称。 */
   title: z.string().nullable().default(null),
-  questions: z.array(Question).default([]),
+  /** 题号：模型识别到的页面题号；识别不到时退化为该题在本页的顺序（1 起），保证顺序总是可用。 */
+  questions: z
+    .array(RawQuestion)
+    .default([])
+    .transform((items) => items.map((q, i) => ({ ...q, index: q.index ?? i + 1 }))),
   navigation: PageNavigation.default({ next: null, prev: null, jumps: [] }),
 });
 
 export type QuestionOption = z.infer<typeof QuestionOption>;
-export type Question = z.infer<typeof Question>;
+export type Question = z.infer<typeof PageAnalysis>['questions'][number];
 export type NavigationJump = z.infer<typeof NavigationJump>;
 export type PageNavigation = z.infer<typeof PageNavigation>;
 export type PageAnalysis = z.infer<typeof PageAnalysis>;

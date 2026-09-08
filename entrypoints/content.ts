@@ -32,7 +32,7 @@ function logAnalysis(analysis: PageAnalysis): void {
     console.log(`题目数：${analysis.questions.length}`);
     console.table(
       analysis.questions.map((q) => ({
-        题号: q.index ?? '',
+        题号: q.index,
         类型: q.type,
         分值: q.score ?? '',
         题干: q.stem,

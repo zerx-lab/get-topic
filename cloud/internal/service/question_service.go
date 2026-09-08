@@ -13,6 +13,7 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/types/known/structpb"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
 	zerxv1 "github.com/zerx-lab/get-topic/gen/go/zerx/v1"
 	"github.com/zerx-lab/get-topic/gen/go/zerx/v1/zerxv1connect"
@@ -232,7 +233,7 @@ func (s *QuestionService) ListQuestions(ctx context.Context, req *connect.Reques
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
-	questions, err := apply().Order("id DESC").Limit(ps).Offset(offset).Find(ctx)
+	questions, err := apply().Order(questionListOrder(req.Msg.GetSort())).Limit(ps).Offset(offset).Find(ctx)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
@@ -250,6 +251,22 @@ func (s *QuestionService) ListQuestions(ctx context.Context, req *connect.Reques
 	}
 
 	return connect.NewResponse(&zerxv1.ListQuestionsResponse{Questions: out, Total: total}), nil
+}
+
+// questionListOrder maps ListQuestionsRequest.sort to an ORDER BY clause.
+// "index" sorts by the plugin-observed question number with unset numbers
+// last; the NULL check is spelled out because NULL ordering differs across
+// sqlite/postgres/mysql, and the column is passed as clause.Column so the
+// reserved word "index" is quoted per dialect.
+func questionListOrder(sort string) clause.OrderBy {
+	if sort != "index" {
+		return clause.OrderBy{Columns: []clause.OrderByColumn{{Column: clause.Column{Name: "id"}, Desc: true}}}
+	}
+	col := clause.Column{Name: "index"}
+	return clause.OrderBy{Expression: clause.Expr{
+		SQL:  "CASE WHEN ? IS NULL THEN 1 ELSE 0 END, ? ASC, ? ASC",
+		Vars: []any{col, col, clause.Column{Name: "id"}},
+	}}
 }
 
 // loadQuestionContext batches the exam_room / report lookups needed to

@@ -198,6 +198,18 @@ func TestSubmitReportRoundTrip(t *testing.T) {
 			t.Fatalf("question page_url = %q, want %q", q.GetPageUrl(), req.GetUrl())
 		}
 	}
+	ids := submitResp.Msg.GetQuestionIds()
+	if got := listResp.Msg.GetQuestions(); got[0].GetId() != ids[1] || got[1].GetId() != ids[0] {
+		t.Fatalf("default order ids = [%d %d], want newest first [%d %d]", got[0].GetId(), got[1].GetId(), ids[1], ids[0])
+	}
+	// sort=index: numbered questions first (ascending), unset numbers last.
+	byIndex, err := qSvc.ListQuestions(ctx, connect.NewRequest(&zerxv1.ListQuestionsRequest{ExamRoomId: room.Msg.GetId(), Sort: "index"}))
+	if err != nil {
+		t.Fatalf("ListQuestions(sort=index): %v", err)
+	}
+	if got := byIndex.Msg.GetQuestions(); len(got) != 2 || got[0].GetId() != ids[0] || got[1].GetId() != ids[1] {
+		t.Fatalf("index order = %+v, want [%d %d]", got, ids[0], ids[1])
+	}
 
 	// --- ListExamRooms: per-room question_count comes from a raw GROUP BY ---
 	rooms, err := roomSvc.ListExamRooms(ctx, connect.NewRequest(&zerxv1.ListExamRoomsRequest{}))

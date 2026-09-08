@@ -292,6 +292,8 @@ export const zh: typeof en = {
     searchPlaceholder: "搜索题干或答案",
     allRooms: "全部考场",
     allTypes: "全部题型",
+    sortLatest: "最新优先",
+    sortIndex: "按题号排序",
     index: "题号",
     stem: "题干",
     optionsCount: "选项数",
