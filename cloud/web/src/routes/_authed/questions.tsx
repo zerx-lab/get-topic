@@ -18,16 +18,19 @@ import {
   ImageIcon,
   InfoIcon,
   SearchIcon,
-  ZoomInIcon,
+  Trash2Icon,
 } from "lucide-react";
-import { Fragment, type FormEvent, type ReactNode, useMemo, useState } from "react";
+import { Fragment, type FormEvent, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { Can } from "@/components/can";
+import { DetailPanel, DetailRow } from "@/components/detail-panel";
 import { Pagination } from "@/components/pagination";
+import { ScreenshotLightbox } from "@/components/screenshot-lightbox";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -57,6 +60,7 @@ import type { GetQuestionResponse, Question } from "@/gen/zerx/v1/exam_pb";
 import { listExamRooms } from "@/gen/zerx/v1/exam-ExamRoomService_connectquery";
 import {
   deleteQuestion,
+  deleteQuestions,
   getQuestion,
   listQuestions,
 } from "@/gen/zerx/v1/exam-QuestionService_connectquery";
@@ -101,6 +105,7 @@ function QuestionsPage() {
   const [examRoomFilter, setExamRoomFilter] = useState<bigint>(0n);
   const [typeFilter, setTypeFilter] = useState("");
   const [detailId, setDetailId] = useState<bigint | null>(null);
+  const [selected, setSelected] = useState<ReadonlySet<bigint>>(() => new Set());
 
   const { data: roomsData } = useQuery(listExamRooms, {
     page: { page: 1, pageSize: 100 },
@@ -115,11 +120,45 @@ function QuestionsPage() {
     type: typeFilter,
   });
 
-  const questions = data?.questions ?? [];
+  const questions = useMemo(() => data?.questions ?? [], [data]);
   const total = data ? Number(data.total) : 0;
+
+  // Selection is scoped to the ids currently on screen: anything that left
+  // the page (filter / pagination / deletion) is dropped so the batch action
+  // never targets rows the operator can no longer see.
+  const visibleIds = useMemo(() => new Set(questions.map((q) => q.id)), [questions]);
+  const selectedVisible = useMemo(
+    () => [...selected].filter((id) => visibleIds.has(id)),
+    [selected, visibleIds],
+  );
+  const allVisibleSelected = questions.length > 0 && selectedVisible.length === questions.length;
 
   const columns = useMemo(
     () => columnHelper.columns([
+      columnHelper.display({
+        id: "select",
+        header: () => (
+          <Checkbox
+            aria-label={t("questions.selectAll")}
+            checked={allVisibleSelected ? true : selectedVisible.length > 0 ? "indeterminate" : false}
+            onCheckedChange={(v) => setSelected(v === true ? new Set(visibleIds) : new Set())}
+          />
+        ),
+        cell: (info) => (
+          <Checkbox
+            aria-label={t("questions.selectRow")}
+            checked={selected.has(info.row.original.id)}
+            onCheckedChange={(v) =>
+              setSelected((prev) => {
+                const next = new Set(prev);
+                if (v === true) next.add(info.row.original.id);
+                else next.delete(info.row.original.id);
+                return next;
+              })
+            }
+          />
+        ),
+      }),
       columnHelper.accessor("id", {
         header: t("common.id"),
         cell: (info) => String(info.getValue()),
@@ -182,7 +221,7 @@ function QuestionsPage() {
         ),
       }),
     ]),
-    [t],
+    [t, selected, selectedVisible.length, allVisibleSelected, visibleIds],
   );
 
   const table = useTable({ features, data: questions, columns });
@@ -256,6 +295,13 @@ function QuestionsPage() {
               ))}
             </SelectContent>
           </Select>
+
+          <Can code="question:delete">
+            <BatchDeleteQuestionsDialog
+              ids={selectedVisible}
+              onDeleted={() => setSelected(new Set())}
+            />
+          </Can>
         </div>
 
         <Table>
@@ -293,7 +339,7 @@ function QuestionsPage() {
                   {row.getAllCells().map((cell) => (
                     <TableCell
                       key={cell.id}
-                      onClick={cell.column.id === "actions" ? (e) => e.stopPropagation() : undefined}
+                      onClick={cell.column.id === "actions" || cell.column.id === "select" ? (e) => e.stopPropagation() : undefined}
                     >
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}
                     </TableCell>
@@ -383,6 +429,55 @@ function DeleteQuestionDialog({ question }: { question: Question }) {
   );
 }
 
+function BatchDeleteQuestionsDialog({ ids, onDeleted }: { ids: bigint[]; onDeleted: () => void }) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const invalidate = useInvalidateQuestions();
+  const mutation = useMutation(deleteQuestions);
+
+  const handleDelete = async () => {
+    try {
+      const res = await mutation.mutateAsync({ ids });
+      toast.success(t("questions.batchDeletedToast", { count: Number(res.deleted) }));
+      onDeleted();
+      invalidate();
+      setOpen(false);
+    } catch (err) {
+      toast.error(errMsg(err, t("register.failed")));
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={ids.length === 0}
+          className="ml-auto text-destructive hover:bg-destructive/10 hover:text-destructive"
+        >
+          <Trash2Icon className="size-4" />
+          {t("questions.batchDelete", { count: ids.length })}
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{t("questions.batchDeleteTitle")}</DialogTitle>
+          <DialogDescription>{t("questions.batchDeleteDesc", { count: ids.length })}</DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setOpen(false)}>
+            {t("common.cancel")}
+          </Button>
+          <Button variant="destructive" disabled={mutation.isPending} onClick={() => void handleDelete()}>
+            {t("common.delete")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 function ExtraValue({ value }: { value: JsonValue }) {
   if (value === null) {
     return <span className="text-muted-foreground">null</span>;
@@ -416,94 +511,6 @@ function ExtraValue({ value }: { value: JsonValue }) {
     );
   }
   return <span>{String(value)}</span>;
-}
-
-function DetailRow({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <>
-      <dt className="pt-0.5 text-xs font-medium text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 break-words">{children}</dd>
-    </>
-  );
-}
-
-function DetailPanel({
-  icon,
-  title,
-  children,
-  className,
-}: {
-  icon: ReactNode;
-  title: string;
-  children: ReactNode;
-  className?: string;
-}) {
-  return (
-    <section className={cn("rounded-lg border bg-card", className)}>
-      <header className="flex items-center gap-2 border-b px-4 py-2.5 text-sm font-semibold">
-        <span className="text-muted-foreground [&_svg]:size-4">{icon}</span>
-        {title}
-      </header>
-      <div className="px-4 py-3 text-sm">{children}</div>
-    </section>
-  );
-}
-
-function ScreenshotLightbox({
-  screenshot,
-}: {
-  screenshot: NonNullable<GetQuestionResponse["report"]>["screenshot"];
-}) {
-  const { t } = useI18n();
-  const [open, setOpen] = useState(false);
-  if (!screenshot) {
-    return <p className="text-muted-foreground">{t("questions.screenshotNone")}</p>;
-  }
-  const meta = `${t("questions.dimensions", { width: screenshot.width, height: screenshot.height })} · ${t("questions.capturedAt")}: ${screenshot.capturedAt ? new Date(screenshot.capturedAt).toLocaleString() : "—"}`;
-
-  return (
-    <div className="space-y-2">
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        title={t("questions.screenshotZoomHint")}
-        className="group relative block w-full cursor-zoom-in overflow-hidden rounded-md border bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
-      >
-        <img src={screenshot.url} alt="" className="block max-h-72 w-full object-contain object-top" />
-        <span className="absolute inset-0 flex items-center justify-center bg-black/0 opacity-0 transition group-hover:bg-black/30 group-hover:opacity-100">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-background/90 px-3 py-1 text-xs font-medium text-foreground shadow">
-            <ZoomInIcon className="size-3.5" />
-            {t("questions.screenshotZoomHint")}
-          </span>
-        </span>
-      </button>
-      <p className="text-xs text-muted-foreground">{meta}</p>
-
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="flex max-h-[95vh] w-auto max-w-[95vw] flex-col gap-3 p-4 sm:max-w-[95vw]">
-          <DialogHeader className="pr-8">
-            <DialogTitle className="text-base">{t("questions.screenshotZoomTitle")}</DialogTitle>
-            <DialogDescription>{meta}</DialogDescription>
-          </DialogHeader>
-          <div className="min-h-0 flex-1 overflow-auto rounded-md border bg-muted/40">
-            <img
-              src={screenshot.url}
-              alt=""
-              className="mx-auto block max-h-[80vh] max-w-full object-contain"
-            />
-          </div>
-          <DialogFooter>
-            <Button variant="outline" size="sm" asChild>
-              <a href={screenshot.url} target="_blank" rel="noreferrer">
-                <ExternalLinkIcon />
-                {t("questions.openOriginal")}
-              </a>
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </div>
-  );
 }
 
 function QuestionDetailContent({ data }: { data: GetQuestionResponse }) {

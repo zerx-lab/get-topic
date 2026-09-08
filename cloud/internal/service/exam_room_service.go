@@ -13,18 +13,21 @@ import (
 	"github.com/zerx-lab/get-topic/gen/go/zerx/v1/zerxv1connect"
 	"github.com/zerx-lab/get-topic/internal/audit"
 	"github.com/zerx-lab/get-topic/internal/model"
+	"github.com/zerx-lab/get-topic/internal/storage"
 )
 
 // ExamRoomService implements zerxv1connect.ExamRoomServiceHandler.
 type ExamRoomService struct {
-	db *gorm.DB
+	db    *gorm.DB
+	store storage.Storage
 }
 
 var _ zerxv1connect.ExamRoomServiceHandler = (*ExamRoomService)(nil)
 
-// NewExamRoomService constructs the exam room handler.
-func NewExamRoomService(db *gorm.DB) *ExamRoomService {
-	return &ExamRoomService{db: db}
+// NewExamRoomService constructs the exam room handler. store is used to
+// remove report screenshots when a room is deleted.
+func NewExamRoomService(db *gorm.DB, store storage.Storage) *ExamRoomService {
+	return &ExamRoomService{db: db, store: store}
 }
 
 // examCodeMaxAttempts bounds retries when a freshly generated code collides
@@ -162,7 +165,10 @@ func (s *ExamRoomService) UpdateExamRoom(ctx context.Context, req *connect.Reque
 }
 
 // DeleteExamRoom soft-deletes the room and every report/question submitted
-// into it, in the same transaction.
+// into it, hard-deletes its live sessions, and removes the reports'
+// screenshot files, all in the same transaction. Blob removal from storage
+// happens after commit and is best-effort: a stale blob is harmless, whereas
+// a File row pointing at a missing blob is not.
 func (s *ExamRoomService) DeleteExamRoom(ctx context.Context, req *connect.Request[zerxv1.DeleteExamRoomRequest]) (*connect.Response[zerxv1.DeleteExamRoomResponse], error) {
 	id := req.Msg.GetId()
 	old, err := gorm.G[model.ExamRoom](s.db).Where("id = ?", id).First(ctx)
@@ -173,11 +179,32 @@ func (s *ExamRoomService) DeleteExamRoom(ctx context.Context, req *connect.Reque
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
 
+	var blobKeys []string
 	txErr := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var files []model.File
+		if err := tx.Where("id IN (?)",
+			tx.Model(&model.Report{}).Select("screenshot_file_id").Where("exam_room_id = ? AND screenshot_file_id IS NOT NULL", id),
+		).Find(&files).Error; err != nil {
+			return err
+		}
+		if len(files) > 0 {
+			fileIDs := make([]uint64, 0, len(files))
+			blobKeys = make([]string, 0, len(files))
+			for i := range files {
+				fileIDs = append(fileIDs, files[i].ID)
+				blobKeys = append(blobKeys, files[i].Key)
+			}
+			if err := tx.Where("id IN ?", fileIDs).Delete(&model.File{}).Error; err != nil {
+				return err
+			}
+		}
 		if err := tx.Where("exam_room_id = ?", id).Delete(&model.Question{}).Error; err != nil {
 			return err
 		}
 		if err := tx.Where("exam_room_id = ?", id).Delete(&model.Report{}).Error; err != nil {
+			return err
+		}
+		if err := tx.Where("exam_room_id = ?", id).Delete(&model.LiveSession{}).Error; err != nil {
 			return err
 		}
 		res := tx.Where("id = ?", id).Delete(&model.ExamRoom{})
@@ -195,6 +222,9 @@ func (s *ExamRoomService) DeleteExamRoom(ctx context.Context, req *connect.Reque
 	}
 	if txErr != nil {
 		return nil, connect.NewError(connect.CodeInternal, txErr)
+	}
+	for _, key := range blobKeys {
+		_ = s.store.Delete(ctx, key) // best-effort; the DB rows are already gone
 	}
 
 	audit.Record(ctx, auditJSON(map[string]any{"before": map[string]any{"id": old.ID, "name": old.Name, "code": old.Code}}))

@@ -1,0 +1,189 @@
+syntax = "proto3";
+
+package zerx.v1;
+
+import "buf/validate/validate.proto";
+import "zerx/v1/exam.proto";
+
+option go_package = "github.com/zerx-lab/get-topic/gen/go/zerx/v1;zerxv1";
+
+// LiveService is the real-time answering channel between the browser plugin
+// and the admin UI.
+//
+// A LiveSession is one plugin tab connected to an exam room. The plugin opens
+// a session once it detects a quiz page, then polls SyncLiveSession every few
+// seconds: the call doubles as heartbeat, page/report pointer update, user
+// answer state upload, and remote answer download.
+//
+// OpenLiveSession and SyncLiveSession are public: the former is authorised by
+// the exam room code, the latter by the session token issued at open time.
+// The remaining RPCs are admin-side and guarded by Casbin.
+service LiveService {
+  rpc OpenLiveSession(OpenLiveSessionRequest) returns (OpenLiveSessionResponse);
+  rpc SyncLiveSession(SyncLiveSessionRequest) returns (SyncLiveSessionResponse);
+
+  rpc ListLiveSessions(ListLiveSessionsRequest) returns (ListLiveSessionsResponse);
+  rpc GetLiveSession(GetLiveSessionRequest) returns (GetLiveSessionResponse);
+  rpc SetLiveAssisting(SetLiveAssistingRequest) returns (LiveSession);
+  rpc SetLiveAnswer(SetLiveAnswerRequest) returns (SetLiveAnswerResponse);
+  // Queue a navigation command (next / prev / jump) for the plugin; replaces
+  // any command not yet acknowledged.
+  rpc SendLiveNav(SendLiveNavRequest) returns (LiveSession);
+  // Remove a connection from the list. The plugin notices on its next sync
+  // (NotFound) and transparently opens a fresh session.
+  rpc DeleteLiveSession(DeleteLiveSessionRequest) returns (DeleteLiveSessionResponse);
+}
+
+// ---------------------------------------------------------------------------
+// Plugin side.
+// ---------------------------------------------------------------------------
+
+message OpenLiveSessionRequest {
+  string exam_code = 1 [(buf.validate.field).string.min_len = 1];
+  // Short human label for the client (browser / platform); shown in the list.
+  string client_label = 2 [(buf.validate.field).string.max_len = 200];
+  string page_url = 3 [(buf.validate.field).string.max_len = 2048];
+  string page_title = 4 [(buf.validate.field).string.max_len = 512];
+}
+
+message OpenLiveSessionResponse {
+  uint64 session_id = 1;
+  // Opaque credential for SyncLiveSession / SubmitReport.session_token.
+  string session_token = 2;
+}
+
+// The user's current selection for one question, as observed on the page:
+// choice types carry option labels joined by "," (e.g. "A" / "A,C"),
+// fill / short carry the raw input text. Empty = nothing selected.
+message LiveAnswerState {
+  uint64 question_id = 1 [(buf.validate.field).uint64.gt = 0];
+  string user_answer = 2 [(buf.validate.field).string.max_len = 4000];
+}
+
+message SyncLiveSessionRequest {
+  string session_token = 1 [(buf.validate.field).string.min_len = 1];
+  string page_url = 2 [(buf.validate.field).string.max_len = 2048];
+  string page_title = 3 [(buf.validate.field).string.max_len = 512];
+  // Report of the page currently shown, as returned by SubmitReport; 0 when
+  // the current page has no submitted report (not a quiz page / not analysed
+  // yet). The cloud always mirrors this value so it never shows a stale page.
+  uint64 report_id = 4;
+  // Answer states that changed since the previous sync (delta, not full set).
+  repeated LiveAnswerState answers = 5;
+  // Highest nav command seq the plugin has executed (or failed to execute);
+  // the cloud clears the pending command once acknowledged.
+  uint64 nav_ack_seq = 6;
+}
+
+// A navigation command queued by the operator. `seq` is monotonic per
+// session; the plugin executes each seq at most once and acknowledges it.
+message LiveNav {
+  uint64 seq = 1;
+  string kind = 2 [(buf.validate.field).string = {
+    in: [
+      "next",
+      "prev",
+      "jump"
+    ]
+  }];
+  // Target question number for "jump".
+  int32 index = 3;
+}
+
+// A remote answer set by the operator for one question of the current report.
+message LiveAnswer {
+  uint64 question_id = 1;
+  // Same encoding as LiveAnswerState.user_answer.
+  string answer = 2;
+  string note = 3;
+  string updated_at = 4;
+}
+
+message SyncLiveSessionResponse {
+  // True while an operator has selected this session for remote answering.
+  // The plugin only auto re-analyses on question switches while assisting.
+  bool assisting = 1;
+  // Remote answers for the session's current report; empty when none or when
+  // not assisting.
+  repeated LiveAnswer answers = 2;
+  // Pending navigation command not yet acknowledged; unset when none or when
+  // not assisting.
+  optional LiveNav nav = 3;
+}
+
+// ---------------------------------------------------------------------------
+// Admin side.
+// ---------------------------------------------------------------------------
+
+message LiveSession {
+  uint64 id = 1;
+  uint64 exam_room_id = 2;
+  string client_label = 3;
+  string page_url = 4;
+  string page_title = 5;
+  // 0 when the current page has no report.
+  uint64 current_report_id = 6;
+  bool assisting = 7;
+  // Heartbeat seen within the online window (see service).
+  bool online = 8;
+  string last_seen_at = 9;
+  string created_at = 10;
+  // Pending (unacknowledged) navigation command, if any.
+  optional LiveNav pending_nav = 11;
+}
+
+message ListLiveSessionsRequest {
+  uint64 exam_room_id = 1 [(buf.validate.field).uint64.gt = 0];
+}
+
+message ListLiveSessionsResponse {
+  // Sessions seen recently, online first, then most recent heartbeat.
+  repeated LiveSession sessions = 1;
+}
+
+message GetLiveSessionRequest {
+  uint64 session_id = 1 [(buf.validate.field).uint64.gt = 0];
+}
+
+message GetLiveSessionResponse {
+  LiveSession session = 1;
+  // Unset when current_report_id is 0.
+  optional Report report = 2;
+  // Questions of the current report (with user_answer / remote_answer filled).
+  repeated Question questions = 3;
+}
+
+message SetLiveAssistingRequest {
+  uint64 session_id = 1 [(buf.validate.field).uint64.gt = 0];
+  bool assisting = 2;
+}
+
+message SetLiveAnswerRequest {
+  uint64 question_id = 1 [(buf.validate.field).uint64.gt = 0];
+  // Same encoding as LiveAnswerState.user_answer; empty clears the answer.
+  string answer = 2 [(buf.validate.field).string.max_len = 4000];
+  string note = 3 [(buf.validate.field).string.max_len = 2000];
+}
+
+message SendLiveNavRequest {
+  uint64 session_id = 1 [(buf.validate.field).uint64.gt = 0];
+  string kind = 2 [(buf.validate.field).string = {
+    in: [
+      "next",
+      "prev",
+      "jump"
+    ]
+  }];
+  // Required for "jump" (> 0); ignored otherwise.
+  int32 index = 3;
+}
+
+message DeleteLiveSessionRequest {
+  uint64 session_id = 1 [(buf.validate.field).uint64.gt = 0];
+}
+
+message DeleteLiveSessionResponse {}
+
+message SetLiveAnswerResponse {
+  Question question = 1;
+}

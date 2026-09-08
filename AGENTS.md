@@ -12,6 +12,8 @@
   - 考场必须先在云端后台创建;插件侧**必填**考场标识,未填则插件不可用、题目不可提交。
   - 每道题必属于且仅属于一个考场;云端提交接口须校验考场存在且可用,否则拒绝。
 - **现状**:插件已有配置、AI 与页面分析基础层,并已实现云端提交:`utils/settings.ts`(`storage.defineItem('local:gettopic:settings')`,含校验/归一化)、`utils/ai/`(Claude Messages / OpenAI Chat / OpenAI Responses 三种格式的 `prepare`/`parse` provider + `complete`/`testConnection`)、`utils/page-snapshot.ts`(DOM → 精简 HTML)、`utils/agent/`(判定答题页 + 抽题的 prompt / zod schema / `analyzePage`)、`utils/cloud.ts`(`toSubmitReportRequest` 纯函数映射 + connect-web `submitReport`/`checkExamRoom`,错误转中文 `CloudError`)、`utils/messages.ts`(background 消息 `ai:test` / `ai:complete` / `agent:analyze` / `settings:open` / `cloud:submit` / `cloud:check`,tab 消息 `page:analyze`)、`entrypoints/options/`(设置页,含「测试考场」)、`entrypoints/popup/`(状态视图 + 「分析当前页面」)。**开发模式**:只要 AI 配置完整即可分析页面;答题页抽到题目后 content script 自动经 background 提交云端,失败不阻断检测结果、仅在悬浮按钮 hint 与控制台提示。`utils/agent/types.ts` 的题目结构是插件侧临时定义,与 `cloud/proto/zerx/v1/exam.proto` 手动对齐。
+- **实时答题(Live)**:契约 `cloud/proto/zerx/v1/live.proto`(`LiveService`)。插件在检测到答题页后 `OpenLiveSession`(考场码换 `session_token`,存 `sessionStorage['gettopic:live']`,同 tab 刷新复用),之后每 3s `SyncLiveSession`:心跳 + `page_url/page_title` + 当前页 `report_id`(0 = 当前页无报告,云端无条件镜像到 `current_report_id`,保证不显示旧题)+ 用户作答增量;`SubmitReport.session_token` 让新报告立即成为会话当前页。后台 `/live` 页按考场列出连接(15s 内心跳 = 在线,只列 1h 内),`SetLiveAssisting` 选择一个开始远程答题(同考场互斥),`GetLiveSession` 2s 轮询当前页题目 + `user_answer`,`SetLiveAnswer` 下发 `remote_answer`(编码:选择题 label 用 `,` 连接,填空/简答为原文)。插件仅在 `assisting` 时安装切题监听(`hashchange`/`popstate`/`MutationObserver` + 页面文本指纹 `utils/live/fingerprint.ts`),变化即重新抽题并提交;远程答案按 `data-gt` 锚点(`utils/live/refs.ts` 在序列化前打标,AI 抽题时回填 `ref`,不上云)自动点选/填入并读回 `user_answer`。`utils/live/` 其余为纯函数(answers / apply-answer / queue / storage / client-label),`utils/live/dom.ts` 是唯一碰真实 DOM 的模块。
+- **远程导航与复制**:AI 抽题额外返回 `navigation { next, prev, jumps[{index, ref}] }`(ref 本地),提交映射为 `NavigationInput{has_next, has_prev, jump_indexes}` 存到 `Report`。后台 `SendLiveNav(session_id, kind, index)` 给会话写 `nav_seq/nav_kind/nav_index`(须 assisting;覆盖未 ack 的旧命令),插件 Sync(assisting 时 1.5s 一次)收到 `nav` 后按 ref `click()` 并在下次 Sync 带 `nav_ack_seq`;`pending_nav` 未清前后台导航按钮禁用。后台每题「复制」下拉(全部 / 题干 / 选项 / 图片)与页级「复制本页全部题目」「复制截图」,文本拼装在 `cloud/web/src/lib/question-text.ts`,剪贴板在 `lib/clipboard.ts`(图片走 `<img crossOrigin>` + canvas → PNG,失败回退复制 URL)。插件两个悬浮按钮:上「连接状态」(未连接 · 点击连接 / 连接中… / 已连接 / 已连接 · 自动同步 / 已连接 · 已暂停 / 连接失败;未连接时点击主动 `OpenLiveSession`),下「同步状态」(未同步 / 同步中… / 已同步 · N 题 / 同步失败)。后台 `DeleteLiveSession` 硬删连接;插件 Sync 收到 NotFound 后立即重连,若当前页已同步过题目则强制重采让新连接拿到当前题。
 
 ## Architecture & Data Flow
 
@@ -85,9 +87,9 @@ flowchart LR
 |---|---|
 |`wxt.config.ts`|扩展配置与 manifest(permissions / host_permissions)|
 |`entrypoints/background.ts`、`content.ts`|插件两大运行时入口|
-|`entrypoints/content.ts`|`<all_urls>` 注入;右下角 Shadow DOM 悬浮按钮(未检测/检测中/提交中/检测完成/失败),点击或收 `page:analyze` → 隐藏按钮并发 `tab:capture` 截图 → `serializePage` → 发 `agent:analyze` → 答题页有题时发 `cloud:submit` 提交,失败仅 hint 提示不阻断 → 返回 `PageReport { url, title, analysis, screenshot }`,结果 `console.table` + 截图缩略图到页面控制台;同一时间只跑一次|
-|`utils/screenshot.ts`|`Screenshot`(JPEG data URL + 物理尺寸 + 时间)与 `screenshotBytes`;截图由 background `tabs.captureVisibleTab(sender.tab.windowId)` 完成,只截可视区域,失败不阻断抽题|
-|`utils/cloud.ts`|`toSubmitReportRequest(examCode, report)` 纯函数 1:1 映射到 `SubmitReportRequest`;`submitReport`/`checkExamRoom` 用 connect-web(`useBinaryFormat`)调用云端 `/api`;`CloudError` 把 `ConnectError` 转中文|
+|`entrypoints/content.ts`|`<all_urls>` 注入;右下角 Shadow DOM 两个悬浮按钮:下方「检测/上传」(未检测/检测中/提交中/检测完成/失败,点击 = `run({ force: true })` 放弃进行中的分析立即重采),上方「远程协助」(未连接/已连接等待云端选择/协助中/已暂停/同步失败,云端选中期间点击可本地暂停),外加远程答案面板。检测流程:隐藏按钮并发 `tab:capture` 截图 → `stampRefs` + `serializePage` → 发 `agent:analyze`(带 `requestId`,可被 `agent:cancel` 中断)→ 答题页有题时按需 `cloud:live-open`、再发 `cloud:submit`(带 `sessionToken`),失败仅 hint 提示不阻断 → 返回 `PageReport`;被新采集取代的旧分析以 `RunSuperseded` 自弃。有会话时 3s 一次 `cloud:live-sync`(NotFound 则清会话;同步失败视为未选中并在协助按钮显示错误);有效协助 = 云端 assisting && 本地未暂停,此时切题(0.5s 去抖 + 文本指纹)先把 `report_id` 清零同步、再强制重采,并自动应用远程答案|
+|`utils/screenshot.ts`、`utils/capture.ts`|`Screenshot`(JPEG data URL + 物理尺寸 + 时间)与 `screenshotBytes`;`captureTab(sender.tab)`:激活标签页用 `tabs.captureVisibleTab`,后台标签页(远程操作时的常态)走 `chrome.debugger` + `Page.captureScreenshot`(manifest `debugger` 权限,截图时页面顶部短暂出现调试提示条;Firefox 无此 API 只能截激活页),失败不阻断抽题;content script 在 hidden 标签页不等 rAF|
+|`utils/cloud.ts`|`toSubmitReportRequest(examCode, report, sessionToken?)` 纯函数 1:1 映射到 `SubmitReportRequest`;`submitReport`/`checkExamRoom`/`openLiveSession`/`syncLiveSession` 用 connect-web(`useBinaryFormat`)调用云端 `/api`;`CloudError` 把 `ConnectError` 转中文并暴露 `code`|
 |`utils/analyze-active-tab.ts`|`analyzeActiveTab()`:对激活标签页发 `page:analyze`;popup 按钮与快捷键 `analyze-page`(默认 `Alt+Shift+G`,`wxt.config.ts` `commands`)共用|
 |`utils/agent/index.ts`|`ANALYZE_SYSTEM_PROMPT`、`parsePageAnalysis`(容忍代码块/前后文)、`analyzePage`|
 |`utils/page-snapshot.ts`|`serializePage(doc, { maxChars, isVisible })`:跳过脚本/媒体/不可见节点,属性白名单,默认 80k 字符截断|
@@ -99,7 +101,7 @@ flowchart LR
 |`cloud/AGENTS.md`|云端开发指南、命令、易错点、skill 索引|
 |`cloud/proto/zerx/v1/common.proto`|分页等共享消息;新 proto 参照同目录文件风格|
 |`cloud/internal/server/server.go`|`public` / `selfServe` map、拦截器链、路由注册|
-|`cloud/internal/database/migrate.go`、`seed.go`|迁移清单(`0001`–`0010`,追加不改历史)、菜单种子|
+|`cloud/internal/database/migrate.go`、`seed.go`|迁移清单(`0001`–`0011`,追加不改历史)、菜单种子|
 |`cloud/.env.example`|全部云端 env;插件对接需关注 `CORS_ALLOWED_ORIGINS`、`SERVER_ADDR`|
 
 ## Runtime/Tooling Preferences

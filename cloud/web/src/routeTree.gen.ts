@@ -22,6 +22,7 @@ import { Route as AuthedErrorLogsRouteImport } from './routes/_authed/error-logs
 import { Route as AuthedExamRoomsRouteImport } from './routes/_authed/exam-rooms'
 import { Route as AuthedFilesRouteImport } from './routes/_authed/files'
 import { Route as AuthedJobsRouteImport } from './routes/_authed/jobs'
+import { Route as AuthedLiveRouteImport } from './routes/_authed/live'
 import { Route as AuthedLoginLogsRouteImport } from './routes/_authed/login-logs'
 import { Route as AuthedMenusRouteImport } from './routes/_authed/menus'
 import { Route as AuthedOperationLogsRouteImport } from './routes/_authed/operation-logs'
@@ -98,6 +99,11 @@ const AuthedFilesRoute = AuthedFilesRouteImport.update({
 const AuthedJobsRoute = AuthedJobsRouteImport.update({
   id: '/jobs',
   path: '/jobs',
+  getParentRoute: () => AuthedRouteRoute,
+} as any)
+const AuthedLiveRoute = AuthedLiveRouteImport.update({
+  id: '/live',
+  path: '/live',
   getParentRoute: () => AuthedRouteRoute,
 } as any)
 const AuthedLoginLogsRoute = AuthedLoginLogsRouteImport.update({
@@ -179,6 +185,7 @@ export interface FileRoutesByFullPath {
   '/exam-rooms': typeof AuthedExamRoomsRoute
   '/files': typeof AuthedFilesRoute
   '/jobs': typeof AuthedJobsRoute
+  '/live': typeof AuthedLiveRoute
   '/login-logs': typeof AuthedLoginLogsRoute
   '/menus': typeof AuthedMenusRoute
   '/operation-logs': typeof AuthedOperationLogsRoute
@@ -206,6 +213,7 @@ export interface FileRoutesByTo {
   '/exam-rooms': typeof AuthedExamRoomsRoute
   '/files': typeof AuthedFilesRoute
   '/jobs': typeof AuthedJobsRoute
+  '/live': typeof AuthedLiveRoute
   '/login-logs': typeof AuthedLoginLogsRoute
   '/menus': typeof AuthedMenusRoute
   '/operation-logs': typeof AuthedOperationLogsRoute
@@ -235,6 +243,7 @@ export interface FileRoutesById {
   '/_authed/exam-rooms': typeof AuthedExamRoomsRoute
   '/_authed/files': typeof AuthedFilesRoute
   '/_authed/jobs': typeof AuthedJobsRoute
+  '/_authed/live': typeof AuthedLiveRoute
   '/_authed/login-logs': typeof AuthedLoginLogsRoute
   '/_authed/menus': typeof AuthedMenusRoute
   '/_authed/operation-logs': typeof AuthedOperationLogsRoute
@@ -264,6 +273,7 @@ export interface FileRouteTypes {
     | '/exam-rooms'
     | '/files'
     | '/jobs'
+    | '/live'
     | '/login-logs'
     | '/menus'
     | '/operation-logs'
@@ -291,6 +301,7 @@ export interface FileRouteTypes {
     | '/exam-rooms'
     | '/files'
     | '/jobs'
+    | '/live'
     | '/login-logs'
     | '/menus'
     | '/operation-logs'
@@ -319,6 +330,7 @@ export interface FileRouteTypes {
     | '/_authed/exam-rooms'
     | '/_authed/files'
     | '/_authed/jobs'
+    | '/_authed/live'
     | '/_authed/login-logs'
     | '/_authed/menus'
     | '/_authed/operation-logs'
@@ -437,6 +449,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedJobsRouteImport
       parentRoute: typeof AuthedRouteRoute
     }
+    '/_authed/live': {
+      id: '/_authed/live'
+      path: '/live'
+      fullPath: '/live'
+      preLoaderRoute: typeof AuthedLiveRouteImport
+      parentRoute: typeof AuthedRouteRoute
+    }
     '/_authed/login-logs': {
       id: '/_authed/login-logs'
       path: '/login-logs'
@@ -539,6 +558,7 @@ interface AuthedRouteRouteChildren {
   AuthedExamRoomsRoute: typeof AuthedExamRoomsRoute
   AuthedFilesRoute: typeof AuthedFilesRoute
   AuthedJobsRoute: typeof AuthedJobsRoute
+  AuthedLiveRoute: typeof AuthedLiveRoute
   AuthedLoginLogsRoute: typeof AuthedLoginLogsRoute
   AuthedMenusRoute: typeof AuthedMenusRoute
   AuthedOperationLogsRoute: typeof AuthedOperationLogsRoute
@@ -561,6 +581,7 @@ const AuthedRouteRouteChildren: AuthedRouteRouteChildren = {
   AuthedExamRoomsRoute: AuthedExamRoomsRoute,
   AuthedFilesRoute: AuthedFilesRoute,
   AuthedJobsRoute: AuthedJobsRoute,
+  AuthedLiveRoute: AuthedLiveRoute,
   AuthedLoginLogsRoute: AuthedLoginLogsRoute,
   AuthedMenusRoute: AuthedMenusRoute,
   AuthedOperationLogsRoute: AuthedOperationLogsRoute,

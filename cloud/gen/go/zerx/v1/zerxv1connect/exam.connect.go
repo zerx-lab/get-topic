@@ -62,6 +62,9 @@ const (
 	// QuestionServiceDeleteQuestionProcedure is the fully-qualified name of the QuestionService's
 	// DeleteQuestion RPC.
 	QuestionServiceDeleteQuestionProcedure = "/zerx.v1.QuestionService/DeleteQuestion"
+	// QuestionServiceDeleteQuestionsProcedure is the fully-qualified name of the QuestionService's
+	// DeleteQuestions RPC.
+	QuestionServiceDeleteQuestionsProcedure = "/zerx.v1.QuestionService/DeleteQuestions"
 )
 
 // ExamRoomServiceClient is a client for the zerx.v1.ExamRoomService service.
@@ -244,6 +247,7 @@ type QuestionServiceClient interface {
 	ListQuestions(context.Context, *connect.Request[v1.ListQuestionsRequest]) (*connect.Response[v1.ListQuestionsResponse], error)
 	GetQuestion(context.Context, *connect.Request[v1.GetQuestionRequest]) (*connect.Response[v1.GetQuestionResponse], error)
 	DeleteQuestion(context.Context, *connect.Request[v1.DeleteQuestionRequest]) (*connect.Response[v1.DeleteQuestionResponse], error)
+	DeleteQuestions(context.Context, *connect.Request[v1.DeleteQuestionsRequest]) (*connect.Response[v1.DeleteQuestionsResponse], error)
 }
 
 // NewQuestionServiceClient constructs a client for the zerx.v1.QuestionService service. By default,
@@ -281,15 +285,22 @@ func NewQuestionServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithSchema(questionServiceMethods.ByName("DeleteQuestion")),
 			connect.WithClientOptions(opts...),
 		),
+		deleteQuestions: connect.NewClient[v1.DeleteQuestionsRequest, v1.DeleteQuestionsResponse](
+			httpClient,
+			baseURL+QuestionServiceDeleteQuestionsProcedure,
+			connect.WithSchema(questionServiceMethods.ByName("DeleteQuestions")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // questionServiceClient implements QuestionServiceClient.
 type questionServiceClient struct {
-	submitReport   *connect.Client[v1.SubmitReportRequest, v1.SubmitReportResponse]
-	listQuestions  *connect.Client[v1.ListQuestionsRequest, v1.ListQuestionsResponse]
-	getQuestion    *connect.Client[v1.GetQuestionRequest, v1.GetQuestionResponse]
-	deleteQuestion *connect.Client[v1.DeleteQuestionRequest, v1.DeleteQuestionResponse]
+	submitReport    *connect.Client[v1.SubmitReportRequest, v1.SubmitReportResponse]
+	listQuestions   *connect.Client[v1.ListQuestionsRequest, v1.ListQuestionsResponse]
+	getQuestion     *connect.Client[v1.GetQuestionRequest, v1.GetQuestionResponse]
+	deleteQuestion  *connect.Client[v1.DeleteQuestionRequest, v1.DeleteQuestionResponse]
+	deleteQuestions *connect.Client[v1.DeleteQuestionsRequest, v1.DeleteQuestionsResponse]
 }
 
 // SubmitReport calls zerx.v1.QuestionService.SubmitReport.
@@ -312,12 +323,18 @@ func (c *questionServiceClient) DeleteQuestion(ctx context.Context, req *connect
 	return c.deleteQuestion.CallUnary(ctx, req)
 }
 
+// DeleteQuestions calls zerx.v1.QuestionService.DeleteQuestions.
+func (c *questionServiceClient) DeleteQuestions(ctx context.Context, req *connect.Request[v1.DeleteQuestionsRequest]) (*connect.Response[v1.DeleteQuestionsResponse], error) {
+	return c.deleteQuestions.CallUnary(ctx, req)
+}
+
 // QuestionServiceHandler is an implementation of the zerx.v1.QuestionService service.
 type QuestionServiceHandler interface {
 	SubmitReport(context.Context, *connect.Request[v1.SubmitReportRequest]) (*connect.Response[v1.SubmitReportResponse], error)
 	ListQuestions(context.Context, *connect.Request[v1.ListQuestionsRequest]) (*connect.Response[v1.ListQuestionsResponse], error)
 	GetQuestion(context.Context, *connect.Request[v1.GetQuestionRequest]) (*connect.Response[v1.GetQuestionResponse], error)
 	DeleteQuestion(context.Context, *connect.Request[v1.DeleteQuestionRequest]) (*connect.Response[v1.DeleteQuestionResponse], error)
+	DeleteQuestions(context.Context, *connect.Request[v1.DeleteQuestionsRequest]) (*connect.Response[v1.DeleteQuestionsResponse], error)
 }
 
 // NewQuestionServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -351,6 +368,12 @@ func NewQuestionServiceHandler(svc QuestionServiceHandler, opts ...connect.Handl
 		connect.WithSchema(questionServiceMethods.ByName("DeleteQuestion")),
 		connect.WithHandlerOptions(opts...),
 	)
+	questionServiceDeleteQuestionsHandler := connect.NewUnaryHandler(
+		QuestionServiceDeleteQuestionsProcedure,
+		svc.DeleteQuestions,
+		connect.WithSchema(questionServiceMethods.ByName("DeleteQuestions")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/zerx.v1.QuestionService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case QuestionServiceSubmitReportProcedure:
@@ -361,6 +384,8 @@ func NewQuestionServiceHandler(svc QuestionServiceHandler, opts ...connect.Handl
 			questionServiceGetQuestionHandler.ServeHTTP(w, r)
 		case QuestionServiceDeleteQuestionProcedure:
 			questionServiceDeleteQuestionHandler.ServeHTTP(w, r)
+		case QuestionServiceDeleteQuestionsProcedure:
+			questionServiceDeleteQuestionsHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -384,4 +409,8 @@ func (UnimplementedQuestionServiceHandler) GetQuestion(context.Context, *connect
 
 func (UnimplementedQuestionServiceHandler) DeleteQuestion(context.Context, *connect.Request[v1.DeleteQuestionRequest]) (*connect.Response[v1.DeleteQuestionResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zerx.v1.QuestionService.DeleteQuestion is not implemented"))
+}
+
+func (UnimplementedQuestionServiceHandler) DeleteQuestions(context.Context, *connect.Request[v1.DeleteQuestionsRequest]) (*connect.Response[v1.DeleteQuestionsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zerx.v1.QuestionService.DeleteQuestions is not implemented"))
 }

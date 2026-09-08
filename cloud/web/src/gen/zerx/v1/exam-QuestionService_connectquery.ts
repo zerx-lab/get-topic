@@ -23,3 +23,8 @@ export const getQuestion = QuestionService.method.getQuestion;
  * @generated from rpc zerx.v1.QuestionService.DeleteQuestion
  */
 export const deleteQuestion = QuestionService.method.deleteQuestion;
+
+/**
+ * @generated from rpc zerx.v1.QuestionService.DeleteQuestions
+ */
+export const deleteQuestions = QuestionService.method.deleteQuestions;

@@ -265,6 +265,14 @@ func toProtoReport(r model.Report, f *model.File, count int64, m *media.Media) *
 		}
 	}
 
+	var jumpIndexes []int32
+	_ = json.Unmarshal([]byte(r.NavJumpIndexes), &jumpIndexes)
+	out.Navigation = &zerxv1.NavigationInput{
+		HasNext:     r.NavHasNext,
+		HasPrev:     r.NavHasPrev,
+		JumpIndexes: jumpIndexes,
+	}
+
 	return out
 }
 
@@ -298,6 +306,16 @@ func toProtoQuestion(q model.Question, roomName, pageURL, pageTitle string) *zer
 	if q.Answer != nil {
 		out.Answer = q.Answer
 	}
+	if q.UserAnswer != nil {
+		out.UserAnswer = q.UserAnswer
+	}
+	if q.RemoteAnswer != nil {
+		out.RemoteAnswer = q.RemoteAnswer
+	}
+	out.RemoteNote = q.RemoteNote
+	if q.RemoteAnsweredAt != nil {
+		out.RemoteAnsweredAt = q.RemoteAnsweredAt.Format(time.RFC3339)
+	}
 
 	var rows []questionOptionJSON
 	if q.Options != "" {
@@ -315,6 +333,30 @@ func toProtoQuestion(q model.Question, roomName, pageURL, pageTitle string) *zer
 		}
 	}
 	out.Extra = extra
+
+	return out
+}
+
+// toProtoLiveSession maps a live session row to its proto representation.
+// online is computed by the caller against the liveOnlineWindow heartbeat cutoff.
+func toProtoLiveSession(s model.LiveSession, online bool) *zerxv1.LiveSession {
+	out := &zerxv1.LiveSession{
+		Id:          s.ID,
+		ExamRoomId:  s.ExamRoomID,
+		ClientLabel: s.ClientLabel,
+		PageUrl:     s.PageURL,
+		PageTitle:   s.PageTitle,
+		Assisting:   s.Assisting,
+		Online:      online,
+		LastSeenAt:  s.LastSeenAt.Format(time.RFC3339),
+		CreatedAt:   s.CreatedAt.Format(time.RFC3339),
+	}
+	if s.CurrentReportID != nil {
+		out.CurrentReportId = *s.CurrentReportID
+	}
+	if s.NavSeq > s.NavAckSeq {
+		out.PendingNav = &zerxv1.LiveNav{Seq: s.NavSeq, Kind: s.NavKind, Index: s.NavIndex}
+	}
 
 	return out
 }

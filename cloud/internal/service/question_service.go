@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"path"
+	"time"
 
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/encoding/protojson"
@@ -38,22 +39,55 @@ func NewQuestionService(db *gorm.DB, store storage.Storage, m *media.Media) *Que
 // SubmitReport is called by the browser plugin (public, authorized by the
 // exam room code). It stores the page report, its optional screenshot, and
 // every extracted question. No audit record is written: there is no logged-in
-// user to attribute it to.
+// user to attribute it to. When session_token is set, the report is linked to
+// that LiveSession (which must belong to the same exam room) and the
+// session's current-report pointer / page info / heartbeat are refreshed.
 func (s *QuestionService) SubmitReport(ctx context.Context, req *connect.Request[zerxv1.SubmitReportRequest]) (*connect.Response[zerxv1.SubmitReportResponse], error) {
 	room, err := findExamRoomByCode(ctx, s.db, req.Msg.GetExamCode())
 	if err != nil {
 		return nil, err
 	}
 
+	var session *model.LiveSession
+	if token := req.Msg.GetSessionToken(); token != "" {
+		sess, err := gorm.G[model.LiveSession](s.db).Where("token = ?", token).First(ctx)
+		if err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return nil, connect.NewError(connect.CodePermissionDenied, errors.New("live session not found"))
+			}
+			return nil, connect.NewError(connect.CodeInternal, err)
+		}
+		if sess.ExamRoomID != room.ID {
+			return nil, connect.NewError(connect.CodePermissionDenied, errors.New("live session belongs to a different exam room"))
+		}
+		session = &sess
+	}
+
 	analysis := req.Msg.GetAnalysis()
 	screenshot := req.Msg.GetScreenshot()
 
+	nav := analysis.GetNavigation()
+	navJumpIndexes := "[]"
+	if idxs := nav.GetJumpIndexes(); len(idxs) > 0 {
+		b, err := json.Marshal(idxs)
+		if err != nil {
+			return nil, connect.NewError(connect.CodeInternal, fmt.Errorf("marshal navigation jump indexes: %w", err))
+		}
+		navJumpIndexes = string(b)
+	}
+
 	rep := model.Report{
-		ExamRoomID: room.ID,
-		URL:        req.Msg.GetUrl(),
-		Title:      req.Msg.GetTitle(),
-		IsQuizPage: analysis.GetIsQuizPage(),
-		Reason:     analysis.GetReason(),
+		ExamRoomID:     room.ID,
+		URL:            req.Msg.GetUrl(),
+		Title:          req.Msg.GetTitle(),
+		IsQuizPage:     analysis.GetIsQuizPage(),
+		Reason:         analysis.GetReason(),
+		NavHasNext:     nav.GetHasNext(),
+		NavHasPrev:     nav.GetHasPrev(),
+		NavJumpIndexes: navJumpIndexes,
+	}
+	if session != nil {
+		rep.SessionID = &session.ID
 	}
 	if analysis.Title != nil {
 		title := analysis.GetTitle()
@@ -144,6 +178,17 @@ func (s *QuestionService) SubmitReport(ctx context.Context, req *connect.Request
 		}
 		if len(questions) > 0 {
 			if err := tx.CreateInBatches(&questions, 100).Error; err != nil {
+				return err
+			}
+		}
+
+		if session != nil {
+			if err := tx.Model(&model.LiveSession{}).Where("id = ?", session.ID).Updates(map[string]any{
+				"current_report_id": rep.ID,
+				"page_url":          req.Msg.GetUrl(),
+				"page_title":        req.Msg.GetTitle(),
+				"last_seen_at":      time.Now(),
+			}).Error; err != nil {
 				return err
 			}
 		}
@@ -312,6 +357,20 @@ func (s *QuestionService) DeleteQuestion(ctx context.Context, req *connect.Reque
 
 	audit.Record(ctx, auditJSON(map[string]any{"before": map[string]any{"id": old.ID, "type": old.Type, "stem": old.Stem}}))
 	return connect.NewResponse(&zerxv1.DeleteQuestionResponse{}), nil
+}
+
+// DeleteQuestions soft-deletes every question in ids in one statement. Ids
+// that no longer exist are skipped rather than failing the batch; the
+// response reports how many rows were actually deleted.
+func (s *QuestionService) DeleteQuestions(ctx context.Context, req *connect.Request[zerxv1.DeleteQuestionsRequest]) (*connect.Response[zerxv1.DeleteQuestionsResponse], error) {
+	ids := req.Msg.GetIds()
+	deleted, err := gorm.G[model.Question](s.db).Where("id IN ?", ids).Delete(ctx)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+
+	audit.Record(ctx, auditJSON(map[string]any{"ids": ids, "deleted": deleted}))
+	return connect.NewResponse(&zerxv1.DeleteQuestionsResponse{Deleted: int64(deleted)}), nil
 }
 
 // marshalQuestionOptions serializes plugin-submitted options into the stored

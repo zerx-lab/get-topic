@@ -2,7 +2,9 @@ package server
 
 import (
 	"context"
+	"errors"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -13,12 +15,14 @@ import (
 	"github.com/zerx-lab/get-topic/gen/go/zerx/v1/zerxv1connect"
 	"github.com/zerx-lab/get-topic/internal/auth"
 	"github.com/zerx-lab/get-topic/internal/model"
+	"github.com/zerx-lab/get-topic/internal/storage"
 )
 
 // exportHandler streams an .xlsx export for users / operation-logs / login-logs
-// / error-logs. It performs manual JWT auth and Casbin authorization against the
-// corresponding List procedure (mirroring the interceptor rules).
-func exportHandler(issuer *auth.Issuer, enforcer *casbin.SyncedCachedEnforcer, db *gorm.DB) http.HandlerFunc {
+// / error-logs / exam-rooms/<id>. It performs manual JWT auth and Casbin
+// authorization against the corresponding List procedure (mirroring the
+// interceptor rules). store is read for exam room screenshots.
+func exportHandler(issuer *auth.Issuer, enforcer *casbin.SyncedCachedEnforcer, db *gorm.DB, store storage.Storage) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet {
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
@@ -26,14 +30,25 @@ func exportHandler(issuer *auth.Issuer, enforcer *casbin.SyncedCachedEnforcer, d
 		}
 		resource := strings.TrimPrefix(r.URL.Path, "/api/export/")
 
-		var proc string
-		switch resource {
-		case "users":
+		var (
+			proc   string
+			roomID uint64
+		)
+		switch {
+		case resource == "users":
 			proc = zerxv1connect.UserServiceListUsersProcedure
-		case "operation-logs", "error-logs":
+		case resource == "operation-logs", resource == "error-logs":
 			proc = zerxv1connect.LogServiceListOperationLogsProcedure
-		case "login-logs":
+		case resource == "login-logs":
 			proc = zerxv1connect.LogServiceListLoginLogsProcedure
+		case strings.HasPrefix(resource, "exam-rooms/"):
+			id, err := strconv.ParseUint(strings.TrimPrefix(resource, "exam-rooms/"), 10, 64)
+			if err != nil || id == 0 {
+				http.Error(w, "unknown export", http.StatusNotFound)
+				return
+			}
+			roomID = id
+			proc = zerxv1connect.QuestionServiceListQuestionsProcedure
 		default:
 			http.Error(w, "unknown export", http.StatusNotFound)
 			return
@@ -47,13 +62,21 @@ func exportHandler(issuer *auth.Issuer, enforcer *casbin.SyncedCachedEnforcer, d
 		const sheet = "Sheet1"
 
 		var err error
-		switch resource {
-		case "users":
+		filename := resource + ".xlsx"
+		switch {
+		case roomID > 0:
+			filename = "exam-room-" + strconv.FormatUint(roomID, 10) + ".xlsx"
+			err = writeExamRoomWorkbook(r.Context(), db, store, f, roomID)
+		case resource == "users":
 			err = writeUsersSheet(r.Context(), db, f, sheet)
-		case "login-logs":
+		case resource == "login-logs":
 			err = writeLoginLogsSheet(r.Context(), db, f, sheet, r)
 		default: // operation-logs, error-logs
 			err = writeOperationLogsSheet(r.Context(), db, f, sheet, r, resource == "error-logs")
+		}
+		if errors.Is(err, errExamRoomNotFound) {
+			http.Error(w, "exam room not found", http.StatusNotFound)
+			return
 		}
 		if err != nil {
 			http.Error(w, "export failed", http.StatusInternalServerError)
@@ -61,7 +84,7 @@ func exportHandler(issuer *auth.Issuer, enforcer *casbin.SyncedCachedEnforcer, d
 		}
 
 		w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-		w.Header().Set("Content-Disposition", "attachment; filename="+resource+".xlsx")
+		w.Header().Set("Content-Disposition", "attachment; filename="+filename)
 		_ = f.Write(w)
 	}
 }

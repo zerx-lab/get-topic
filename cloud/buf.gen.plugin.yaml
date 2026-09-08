@@ -7,6 +7,7 @@ inputs:
   - directory: proto
     paths:
       - proto/zerx/v1/exam.proto
+      - proto/zerx/v1/live.proto
 plugins:
   - local: ["bun", "./web/node_modules/@bufbuild/protoc-gen-es/bin/protoc-gen-es"]
     out: ../utils/gen

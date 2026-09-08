@@ -1517,6 +1517,292 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/zerx.v1.Job'
+  /zerx.v1.LiveService/DeleteLiveSession:
+    post:
+      tags:
+        - zerx.v1.LiveService
+      summary: DeleteLiveSession
+      description: |-
+        Remove a connection from the list. The plugin notices on its next sync
+         (NotFound) and transparently opens a fresh session.
+      operationId: zerx.v1.LiveService.DeleteLiveSession
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+        - name: Connect-Timeout-Ms
+          in: header
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/zerx.v1.DeleteLiveSessionRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/zerx.v1.DeleteLiveSessionResponse'
+  /zerx.v1.LiveService/GetLiveSession:
+    post:
+      tags:
+        - zerx.v1.LiveService
+      summary: GetLiveSession
+      operationId: zerx.v1.LiveService.GetLiveSession
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+        - name: Connect-Timeout-Ms
+          in: header
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/zerx.v1.GetLiveSessionRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/zerx.v1.GetLiveSessionResponse'
+  /zerx.v1.LiveService/ListLiveSessions:
+    post:
+      tags:
+        - zerx.v1.LiveService
+      summary: ListLiveSessions
+      operationId: zerx.v1.LiveService.ListLiveSessions
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+        - name: Connect-Timeout-Ms
+          in: header
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/zerx.v1.ListLiveSessionsRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/zerx.v1.ListLiveSessionsResponse'
+  /zerx.v1.LiveService/OpenLiveSession:
+    post:
+      tags:
+        - zerx.v1.LiveService
+      summary: OpenLiveSession
+      operationId: zerx.v1.LiveService.OpenLiveSession
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+        - name: Connect-Timeout-Ms
+          in: header
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/zerx.v1.OpenLiveSessionRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/zerx.v1.OpenLiveSessionResponse'
+  /zerx.v1.LiveService/SendLiveNav:
+    post:
+      tags:
+        - zerx.v1.LiveService
+      summary: SendLiveNav
+      description: |-
+        Queue a navigation command (next / prev / jump) for the plugin; replaces
+         any command not yet acknowledged.
+      operationId: zerx.v1.LiveService.SendLiveNav
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+        - name: Connect-Timeout-Ms
+          in: header
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/zerx.v1.SendLiveNavRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/zerx.v1.LiveSession'
+  /zerx.v1.LiveService/SetLiveAnswer:
+    post:
+      tags:
+        - zerx.v1.LiveService
+      summary: SetLiveAnswer
+      operationId: zerx.v1.LiveService.SetLiveAnswer
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+        - name: Connect-Timeout-Ms
+          in: header
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/zerx.v1.SetLiveAnswerRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/zerx.v1.SetLiveAnswerResponse'
+  /zerx.v1.LiveService/SetLiveAssisting:
+    post:
+      tags:
+        - zerx.v1.LiveService
+      summary: SetLiveAssisting
+      operationId: zerx.v1.LiveService.SetLiveAssisting
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+        - name: Connect-Timeout-Ms
+          in: header
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/zerx.v1.SetLiveAssistingRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/zerx.v1.LiveSession'
+  /zerx.v1.LiveService/SyncLiveSession:
+    post:
+      tags:
+        - zerx.v1.LiveService
+      summary: SyncLiveSession
+      operationId: zerx.v1.LiveService.SyncLiveSession
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+        - name: Connect-Timeout-Ms
+          in: header
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/zerx.v1.SyncLiveSessionRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/zerx.v1.SyncLiveSessionResponse'
   /zerx.v1.LogService/CleanLogs:
     post:
       tags:
@@ -2185,6 +2471,41 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/zerx.v1.DeleteQuestionResponse'
+  /zerx.v1.QuestionService/DeleteQuestions:
+    post:
+      tags:
+        - zerx.v1.QuestionService
+      summary: DeleteQuestions
+      operationId: zerx.v1.QuestionService.DeleteQuestions
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+        - name: Connect-Timeout-Ms
+          in: header
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/zerx.v1.DeleteQuestionsRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/zerx.v1.DeleteQuestionsResponse'
   /zerx.v1.QuestionService/GetQuestion:
     post:
       tags:
@@ -3881,6 +4202,22 @@ components:
       type: object
       title: DeleteJobResponse
       additionalProperties: false
+    zerx.v1.DeleteLiveSessionRequest:
+      type: object
+      properties:
+        sessionId:
+          exclusiveMinimum: 0
+          type:
+            - integer
+            - string
+          title: session_id
+          format: int64
+      title: DeleteLiveSessionRequest
+      additionalProperties: false
+    zerx.v1.DeleteLiveSessionResponse:
+      type: object
+      title: DeleteLiveSessionResponse
+      additionalProperties: false
     zerx.v1.DeleteMenuButtonRequest:
       type: object
       properties:
@@ -3960,6 +4297,35 @@ components:
     zerx.v1.DeleteQuestionResponse:
       type: object
       title: DeleteQuestionResponse
+      additionalProperties: false
+    zerx.v1.DeleteQuestionsRequest:
+      type: object
+      properties:
+        ids:
+          type: array
+          items:
+            exclusiveMinimum: 0
+            type:
+              - integer
+              - string
+            format: int64
+          title: ids
+          maxItems: 500
+          minItems: 1
+          uniqueItems: true
+      title: DeleteQuestionsRequest
+      additionalProperties: false
+    zerx.v1.DeleteQuestionsResponse:
+      type: object
+      properties:
+        deleted:
+          type:
+            - integer
+            - string
+          title: deleted
+          format: int64
+          description: Number of questions actually deleted (ids that no longer exist are skipped).
+      title: DeleteQuestionsResponse
       additionalProperties: false
     zerx.v1.DeleteRoleRequest:
       type: object
@@ -4243,6 +4609,38 @@ components:
             $ref: '#/components/schemas/zerx.v1.DictItem'
           title: items
       title: GetDictByTypeResponse
+      additionalProperties: false
+    zerx.v1.GetLiveSessionRequest:
+      type: object
+      properties:
+        sessionId:
+          exclusiveMinimum: 0
+          type:
+            - integer
+            - string
+          title: session_id
+          format: int64
+      title: GetLiveSessionRequest
+      additionalProperties: false
+    zerx.v1.GetLiveSessionResponse:
+      type: object
+      properties:
+        session:
+          title: session
+          $ref: '#/components/schemas/zerx.v1.LiveSession'
+        report:
+          oneOf:
+            - $ref: '#/components/schemas/zerx.v1.Report'
+            - type: "null"
+          title: report
+          description: Unset when current_report_id is 0.
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/zerx.v1.Question'
+          title: questions
+          description: Questions of the current report (with user_answer / remote_answer filled).
+      title: GetLiveSessionResponse
       additionalProperties: false
     zerx.v1.GetParamRequest:
       type: object
@@ -4724,6 +5122,29 @@ components:
           format: int64
       title: ListJobsResponse
       additionalProperties: false
+    zerx.v1.ListLiveSessionsRequest:
+      type: object
+      properties:
+        examRoomId:
+          exclusiveMinimum: 0
+          type:
+            - integer
+            - string
+          title: exam_room_id
+          format: int64
+      title: ListLiveSessionsRequest
+      additionalProperties: false
+    zerx.v1.ListLiveSessionsResponse:
+      type: object
+      properties:
+        sessions:
+          type: array
+          items:
+            $ref: '#/components/schemas/zerx.v1.LiveSession'
+          title: sessions
+          description: Sessions seen recently, online first, then most recent heartbeat.
+      title: ListLiveSessionsResponse
+      additionalProperties: false
     zerx.v1.ListLoginLogsRequest:
       type: object
       properties:
@@ -5010,6 +5431,126 @@ components:
           format: int64
       title: ListUsersResponse
       additionalProperties: false
+    zerx.v1.LiveAnswer:
+      type: object
+      properties:
+        questionId:
+          type:
+            - integer
+            - string
+          title: question_id
+          format: int64
+        answer:
+          type: string
+          title: answer
+          description: Same encoding as LiveAnswerState.user_answer.
+        note:
+          type: string
+          title: note
+        updatedAt:
+          type: string
+          title: updated_at
+      title: LiveAnswer
+      additionalProperties: false
+      description: A remote answer set by the operator for one question of the current report.
+    zerx.v1.LiveAnswerState:
+      type: object
+      properties:
+        questionId:
+          exclusiveMinimum: 0
+          type:
+            - integer
+            - string
+          title: question_id
+          format: int64
+        userAnswer:
+          type: string
+          title: user_answer
+          maxLength: 4000
+      title: LiveAnswerState
+      additionalProperties: false
+      description: |-
+        The user's current selection for one question, as observed on the page:
+         choice types carry option labels joined by "," (e.g. "A" / "A,C"),
+         fill / short carry the raw input text. Empty = nothing selected.
+    zerx.v1.LiveNav:
+      type: object
+      properties:
+        seq:
+          type:
+            - integer
+            - string
+          title: seq
+          format: int64
+        kind:
+          type: string
+          title: kind
+          enum:
+            - next
+            - prev
+            - jump
+        index:
+          type: integer
+          title: index
+          format: int32
+          description: Target question number for "jump".
+      title: LiveNav
+      additionalProperties: false
+      description: |-
+        A navigation command queued by the operator. `seq` is monotonic per
+         session; the plugin executes each seq at most once and acknowledges it.
+    zerx.v1.LiveSession:
+      type: object
+      properties:
+        id:
+          type:
+            - integer
+            - string
+          title: id
+          format: int64
+        examRoomId:
+          type:
+            - integer
+            - string
+          title: exam_room_id
+          format: int64
+        clientLabel:
+          type: string
+          title: client_label
+        pageUrl:
+          type: string
+          title: page_url
+        pageTitle:
+          type: string
+          title: page_title
+        currentReportId:
+          type:
+            - integer
+            - string
+          title: current_report_id
+          format: int64
+          description: 0 when the current page has no report.
+        assisting:
+          type: boolean
+          title: assisting
+        online:
+          type: boolean
+          title: online
+          description: Heartbeat seen within the online window (see service).
+        lastSeenAt:
+          type: string
+          title: last_seen_at
+        createdAt:
+          type: string
+          title: created_at
+        pendingNav:
+          oneOf:
+            - $ref: '#/components/schemas/zerx.v1.LiveNav'
+            - type: "null"
+          title: pending_nav
+          description: Pending (unacknowledged) navigation command, if any.
+      title: LiveSession
+      additionalProperties: false
     zerx.v1.LogType:
       type: string
       title: LogType
@@ -5189,6 +5730,64 @@ components:
           title: name
       title: MenuButton
       additionalProperties: false
+    zerx.v1.NavigationInput:
+      type: object
+      properties:
+        hasNext:
+          type: boolean
+          title: has_next
+        hasPrev:
+          type: boolean
+          title: has_prev
+        jumpIndexes:
+          type: array
+          items:
+            type: integer
+            format: int32
+          title: jump_indexes
+          description: Question numbers reachable via an answer-sheet / index control.
+      title: NavigationInput
+      additionalProperties: false
+      description: |-
+        Which navigation controls the page exposes (the plugin keeps the DOM refs
+         locally; the cloud only needs to know what it may ask for).
+    zerx.v1.OpenLiveSessionRequest:
+      type: object
+      properties:
+        examCode:
+          type: string
+          title: exam_code
+          minLength: 1
+        clientLabel:
+          type: string
+          title: client_label
+          maxLength: 200
+          description: Short human label for the client (browser / platform); shown in the list.
+        pageUrl:
+          type: string
+          title: page_url
+          maxLength: 2048
+        pageTitle:
+          type: string
+          title: page_title
+          maxLength: 512
+      title: OpenLiveSessionRequest
+      additionalProperties: false
+    zerx.v1.OpenLiveSessionResponse:
+      type: object
+      properties:
+        sessionId:
+          type:
+            - integer
+            - string
+          title: session_id
+          format: int64
+        sessionToken:
+          type: string
+          title: session_token
+          description: Opaque credential for SyncLiveSession / SubmitReport.session_token.
+      title: OpenLiveSessionResponse
+      additionalProperties: false
     zerx.v1.OperationLog:
       type: object
       properties:
@@ -5263,6 +5862,9 @@ components:
             $ref: '#/components/schemas/zerx.v1.QuestionInput'
           title: questions
           minItems: 1
+        navigation:
+          title: navigation
+          $ref: '#/components/schemas/zerx.v1.NavigationInput'
       title: PageAnalysisInput
       additionalProperties: false
     zerx.v1.PageRequest:
@@ -5442,6 +6044,25 @@ components:
         createdAt:
           type: string
           title: created_at
+        userAnswer:
+          type:
+            - string
+            - "null"
+          title: user_answer
+          description: |-
+            Live answering state (see live.proto). user_answer is the selection the
+             plugin last observed on the page; remote_* is what the operator set.
+        remoteAnswer:
+          type:
+            - string
+            - "null"
+          title: remote_answer
+        remoteNote:
+          type: string
+          title: remote_note
+        remoteAnsweredAt:
+          type: string
+          title: remote_answered_at
       title: Question
       additionalProperties: false
     zerx.v1.QuestionInput:
@@ -5625,6 +6246,9 @@ components:
         createdAt:
           type: string
           title: created_at
+        navigation:
+          title: navigation
+          $ref: '#/components/schemas/zerx.v1.NavigationInput'
       title: Report
       additionalProperties: false
       description: Report is one submitted page (PageReport minus the questions).
@@ -5773,6 +6397,30 @@ components:
           title: captured_at
       title: ScreenshotInput
       additionalProperties: false
+    zerx.v1.SendLiveNavRequest:
+      type: object
+      properties:
+        sessionId:
+          exclusiveMinimum: 0
+          type:
+            - integer
+            - string
+          title: session_id
+          format: int64
+        kind:
+          type: string
+          title: kind
+          enum:
+            - next
+            - prev
+            - jump
+        index:
+          type: integer
+          title: index
+          format: int32
+          description: Required for "jump" (> 0); ignored otherwise.
+      title: SendLiveNavRequest
+      additionalProperties: false
     zerx.v1.Session:
       type: object
       properties:
@@ -5798,6 +6446,50 @@ components:
           type: string
           title: last_seen_at
       title: Session
+      additionalProperties: false
+    zerx.v1.SetLiveAnswerRequest:
+      type: object
+      properties:
+        questionId:
+          exclusiveMinimum: 0
+          type:
+            - integer
+            - string
+          title: question_id
+          format: int64
+        answer:
+          type: string
+          title: answer
+          maxLength: 4000
+          description: Same encoding as LiveAnswerState.user_answer; empty clears the answer.
+        note:
+          type: string
+          title: note
+          maxLength: 2000
+      title: SetLiveAnswerRequest
+      additionalProperties: false
+    zerx.v1.SetLiveAnswerResponse:
+      type: object
+      properties:
+        question:
+          title: question
+          $ref: '#/components/schemas/zerx.v1.Question'
+      title: SetLiveAnswerResponse
+      additionalProperties: false
+    zerx.v1.SetLiveAssistingRequest:
+      type: object
+      properties:
+        sessionId:
+          exclusiveMinimum: 0
+          type:
+            - integer
+            - string
+          title: session_id
+          format: int64
+        assisting:
+          type: boolean
+          title: assisting
+      title: SetLiveAssistingRequest
       additionalProperties: false
     zerx.v1.SetPluginEnabledRequest:
       type: object
@@ -5954,6 +6646,12 @@ components:
             - type: "null"
           title: screenshot
           description: Unset when capture failed on the plugin side.
+        sessionToken:
+          type: string
+          title: session_token
+          description: |-
+            Live session that submitted this page (see live.proto); empty when the
+             plugin has no open session. Must belong to the same exam room.
       title: SubmitReportRequest
       required:
         - analysis
@@ -5993,6 +6691,75 @@ components:
           title: removed
           format: int32
       title: SyncApisResponse
+      additionalProperties: false
+    zerx.v1.SyncLiveSessionRequest:
+      type: object
+      properties:
+        sessionToken:
+          type: string
+          title: session_token
+          minLength: 1
+        pageUrl:
+          type: string
+          title: page_url
+          maxLength: 2048
+        pageTitle:
+          type: string
+          title: page_title
+          maxLength: 512
+        reportId:
+          type:
+            - integer
+            - string
+          title: report_id
+          format: int64
+          description: |-
+            Report of the page currently shown, as returned by SubmitReport; 0 when
+             the current page has no submitted report (not a quiz page / not analysed
+             yet). The cloud always mirrors this value so it never shows a stale page.
+        answers:
+          type: array
+          items:
+            $ref: '#/components/schemas/zerx.v1.LiveAnswerState'
+          title: answers
+          description: Answer states that changed since the previous sync (delta, not full set).
+        navAckSeq:
+          type:
+            - integer
+            - string
+          title: nav_ack_seq
+          format: int64
+          description: |-
+            Highest nav command seq the plugin has executed (or failed to execute);
+             the cloud clears the pending command once acknowledged.
+      title: SyncLiveSessionRequest
+      additionalProperties: false
+    zerx.v1.SyncLiveSessionResponse:
+      type: object
+      properties:
+        assisting:
+          type: boolean
+          title: assisting
+          description: |-
+            True while an operator has selected this session for remote answering.
+             The plugin only auto re-analyses on question switches while assisting.
+        answers:
+          type: array
+          items:
+            $ref: '#/components/schemas/zerx.v1.LiveAnswer'
+          title: answers
+          description: |-
+            Remote answers for the session's current report; empty when none or when
+             not assisting.
+        nav:
+          oneOf:
+            - $ref: '#/components/schemas/zerx.v1.LiveNav'
+            - type: "null"
+          title: nav
+          description: |-
+            Pending navigation command not yet acknowledged; unset when none or when
+             not assisting.
+      title: SyncLiveSessionResponse
       additionalProperties: false
     zerx.v1.SysParam:
       type: object
@@ -6425,6 +7192,19 @@ tags:
     description: "FileService lists and deletes uploaded files. Uploading itself is a plain\r\n multipart HTTP endpoint at /api/upload (not a connectRPC method)."
   - name: zerx.v1.JobService
     description: "JobService manages cron-scheduled jobs. Authorization is enforced by the\r\n Casbin interceptor (admin bypasses); handlers carry no role checks."
+  - name: zerx.v1.LiveService
+    description: |-
+      LiveService is the real-time answering channel between the browser plugin
+       and the admin UI.
+
+       A LiveSession is one plugin tab connected to an exam room. The plugin opens
+       a session once it detects a quiz page, then polls SyncLiveSession every few
+       seconds: the call doubles as heartbeat, page/report pointer update, user
+       answer state upload, and remote answer download.
+
+       OpenLiveSession and SyncLiveSession are public: the former is authorised by
+       the exam room code, the latter by the session token issued at open time.
+       The remaining RPCs are admin-side and guarded by Casbin.
   - name: zerx.v1.LogService
     description: "LogService exposes operation, error (operation rows with non-ok status), and\r\n login logs."
   - name: zerx.v1.MenuService

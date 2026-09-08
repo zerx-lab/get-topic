@@ -2,15 +2,18 @@ package service
 
 import (
 	"context"
+	"fmt"
 	"testing"
 	"time"
 
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/types/known/structpb"
+	"gorm.io/gorm"
 
 	zerxv1 "github.com/zerx-lab/get-topic/gen/go/zerx/v1"
 	"github.com/zerx-lab/get-topic/internal/config"
 	"github.com/zerx-lab/get-topic/internal/media"
+	"github.com/zerx-lab/get-topic/internal/model"
 	"github.com/zerx-lab/get-topic/internal/storage"
 )
 
@@ -32,7 +35,7 @@ func newExamTestServices(t *testing.T) (*ExamRoomService, *QuestionService) {
 	}
 	m := media.New(store, storageCfg, []byte("test-sign-key"))
 
-	return NewExamRoomService(db), NewQuestionService(db, store, m)
+	return NewExamRoomService(db, store), NewQuestionService(db, store, m)
 }
 
 func TestSubmitReportRoundTrip(t *testing.T) {
@@ -269,5 +272,93 @@ func TestDeleteExamRoomCascades(t *testing.T) {
 
 	if _, err := qSvc.GetQuestion(ctx, connect.NewRequest(&zerxv1.GetQuestionRequest{Id: questionID})); connect.CodeOf(err) != connect.CodeNotFound {
 		t.Fatalf("GetQuestion after cascade delete error = %v, want CodeNotFound", err)
+	}
+}
+
+func TestDeleteExamRoomRemovesScreenshotBlobs(t *testing.T) {
+	ctx := context.Background()
+	roomSvc, qSvc := newExamTestServices(t)
+
+	room, err := roomSvc.CreateExamRoom(ctx, connect.NewRequest(&zerxv1.CreateExamRoomRequest{Name: "Blob Room", Status: true}))
+	if err != nil {
+		t.Fatalf("CreateExamRoom: %v", err)
+	}
+	submitResp, err := qSvc.SubmitReport(ctx, connect.NewRequest(&zerxv1.SubmitReportRequest{
+		ExamCode: room.Msg.GetCode(),
+		Url:      "https://example.com/quiz",
+		Analysis: &zerxv1.PageAnalysisInput{Reason: "n/a", Questions: []*zerxv1.QuestionInput{{Type: "short", Stem: "x"}}},
+		Screenshot: &zerxv1.ScreenshotInput{
+			Data: []byte("fake-jpeg-bytes"), MimeType: "image/jpeg", Width: 8, Height: 6,
+		},
+	}))
+	if err != nil {
+		t.Fatalf("SubmitReport: %v", err)
+	}
+	key := fmt.Sprintf("exam/%d/%d.jpg", room.Msg.GetId(), submitResp.Msg.GetReportId())
+	if _, _, err := qSvc.store.Open(ctx, key); err != nil {
+		t.Fatalf("screenshot blob missing before delete: %v", err)
+	}
+
+	if _, err := roomSvc.DeleteExamRoom(ctx, connect.NewRequest(&zerxv1.DeleteExamRoomRequest{Id: room.Msg.GetId()})); err != nil {
+		t.Fatalf("DeleteExamRoom: %v", err)
+	}
+
+	if _, _, err := qSvc.store.Open(ctx, key); err == nil {
+		t.Fatalf("screenshot blob still readable after room delete")
+	}
+	files, err := gorm.G[model.File](qSvc.db).Where("key = ?", key).Find(ctx)
+	if err != nil {
+		t.Fatalf("find files: %v", err)
+	}
+	if len(files) != 0 {
+		t.Fatalf("file row still visible after room delete: %+v", files)
+	}
+}
+
+func TestDeleteQuestionsBatch(t *testing.T) {
+	ctx := context.Background()
+	roomSvc, qSvc := newExamTestServices(t)
+
+	room, err := roomSvc.CreateExamRoom(ctx, connect.NewRequest(&zerxv1.CreateExamRoomRequest{Name: "Batch Room", Status: true}))
+	if err != nil {
+		t.Fatalf("CreateExamRoom: %v", err)
+	}
+	submitResp, err := qSvc.SubmitReport(ctx, connect.NewRequest(&zerxv1.SubmitReportRequest{
+		ExamCode: room.Msg.GetCode(),
+		Url:      "https://example.com/quiz",
+		Analysis: &zerxv1.PageAnalysisInput{Reason: "n/a", Questions: []*zerxv1.QuestionInput{
+			{Type: "short", Stem: "a"}, {Type: "short", Stem: "b"}, {Type: "short", Stem: "c"},
+		}},
+	}))
+	if err != nil {
+		t.Fatalf("SubmitReport: %v", err)
+	}
+	ids := submitResp.Msg.GetQuestionIds()
+
+	// Two real ids plus one that never existed: the batch succeeds and reports
+	// only the rows actually removed.
+	resp, err := qSvc.DeleteQuestions(ctx, connect.NewRequest(&zerxv1.DeleteQuestionsRequest{Ids: []uint64{ids[0], ids[1], 999999}}))
+	if err != nil {
+		t.Fatalf("DeleteQuestions: %v", err)
+	}
+	if resp.Msg.GetDeleted() != 2 {
+		t.Fatalf("deleted = %d, want 2", resp.Msg.GetDeleted())
+	}
+
+	listResp, err := qSvc.ListQuestions(ctx, connect.NewRequest(&zerxv1.ListQuestionsRequest{ExamRoomId: room.Msg.GetId()}))
+	if err != nil {
+		t.Fatalf("ListQuestions: %v", err)
+	}
+	if listResp.Msg.GetTotal() != 1 || listResp.Msg.GetQuestions()[0].GetId() != ids[2] {
+		t.Fatalf("remaining questions = %v, want only %d", listResp.Msg.GetQuestions(), ids[2])
+	}
+
+	// Deleting an already-deleted id is a no-op, not an error.
+	resp, err = qSvc.DeleteQuestions(ctx, connect.NewRequest(&zerxv1.DeleteQuestionsRequest{Ids: []uint64{ids[0]}}))
+	if err != nil {
+		t.Fatalf("DeleteQuestions(again): %v", err)
+	}
+	if resp.Msg.GetDeleted() != 0 {
+		t.Fatalf("deleted (again) = %d, want 0", resp.Msg.GetDeleted())
 	}
 }

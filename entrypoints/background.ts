@@ -1,10 +1,10 @@
 import { browser } from 'wxt/browser';
+import { Code } from '@connectrpc/connect';
 import { analyzePage } from '@/utils/agent';
 import { analyzeActiveTab } from '@/utils/analyze-active-tab';
 import { complete, testConnection, type AiConfig } from '@/utils/ai';
-import { checkExamRoom, submitReport } from '@/utils/cloud';
-import { respondWith, type Message, type MessageResponse, type MessageResults } from '@/utils/messages';
-import { SCREENSHOT_QUALITY } from '@/utils/screenshot';
+import { checkExamRoom, CloudError, openLiveSession, submitReport, syncLiveSession } from '@/utils/cloud';
+import { captureTab } from '@/utils/capture';
 import { settingsItem, validateSettings, type CloudConfig } from '@/utils/settings';
 
 /** 读取已保存的 AI 配置；缺项时拒绝，云端/考场是否配置不影响 AI 能力。 */
@@ -31,6 +31,9 @@ async function loadCloudConfig(): Promise<CloudConfig> {
   return cloud;
 }
 
+/** 进行中的页面分析；content script 用 requestId 取消（切题/重新点击时放弃旧请求）。 */
+const analyses = new Map<string, AbortController>();
+
 async function handle<M extends Message>(
   message: M,
   sender: Browser.runtime.MessageSender,
@@ -42,26 +45,52 @@ async function handle(message: Message, sender: Browser.runtime.MessageSender): 
     case 'ai:complete':
       return complete(await loadAiConfig(), message.request);
     case 'agent:analyze': {
-      const analysis = await analyzePage(await loadAiConfig(), message.snapshot);
-      console.log('[GetTopic] 页面分析', message.snapshot.url, analysis);
-      return analysis;
+      const controller = new AbortController();
+      if (message.requestId) analyses.set(message.requestId, controller);
+      try {
+        const analysis = await analyzePage(await loadAiConfig(), message.snapshot, controller.signal);
+        console.log('[GetTopic] 页面分析', message.snapshot.url, analysis);
+        return analysis;
+      } finally {
+        if (message.requestId) analyses.delete(message.requestId);
+      }
     }
-    case 'tab:capture': {
-      // captureVisibleTab 只能截当前窗口的激活标签页；依赖 host_permissions <all_urls>。
-      const windowId = sender.tab?.windowId;
-      if (windowId === undefined) throw new Error('只能从页面内发起截图');
-      return browser.tabs.captureVisibleTab(windowId, {
-        format: 'jpeg',
-        quality: SCREENSHOT_QUALITY,
-      });
-    }
+    case 'agent:cancel':
+      analyses.get(message.requestId)?.abort();
+      analyses.delete(message.requestId);
+      return;
+    case 'tab:capture':
+      // 激活标签页用 captureVisibleTab，后台标签页走 DevTools 协议；依赖 host_permissions <all_urls> + debugger。
+      return captureTab(sender.tab);
     case 'settings:open':
       await browser.runtime.openOptionsPage();
       return;
     case 'cloud:submit':
-      return submitReport(await loadCloudConfig(), message.report);
+      return submitReport(await loadCloudConfig(), message.report, message.sessionToken);
     case 'cloud:check':
       return checkExamRoom(message.cloud);
+    case 'cloud:live-open':
+      return openLiveSession(await loadCloudConfig(), {
+        clientLabel: message.clientLabel,
+        pageUrl: message.pageUrl,
+        pageTitle: message.pageTitle,
+      });
+    case 'cloud:live-sync': {
+      try {
+        return await syncLiveSession(await loadCloudConfig(), {
+          sessionToken: message.sessionToken,
+          pageUrl: message.pageUrl,
+          pageTitle: message.pageTitle,
+          reportId: message.reportId,
+          answers: message.answers,
+          navAckSeq: message.navAckSeq,
+        });
+      } catch (error) {
+        // session_token 失效（如插件重装、会话过期）时不当作错误，让 content script 清空本地会话后自愈。
+        if (error instanceof CloudError && error.code === Code.NotFound) return { notFound: true };
+        throw error;
+      }
+    }
   }
 }
 

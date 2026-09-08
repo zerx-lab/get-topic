@@ -14,25 +14,66 @@ export interface PageReport {
   screenshot: Screenshot | null;
 }
 
+/** 操作员为一道题设置的远程答案；编码同 user_answer（"," 连接选项 label / 原始文本）。 */
+export interface LiveAnswerDto {
+  questionId: string;
+  answer: string;
+  note: string;
+  updatedAt: string;
+}
+
+/** 插件本地观测到的题目作答；同步请求里的增量单位。 */
+export interface LiveAnswerStateDto {
+  questionId: string;
+  userAnswer: string;
+}
+
+/** 一次导航命令：kind 为 next/prev/jump；jump 时 index 为目标题号。 */
+export interface LiveNavDto {
+  seq: string;
+  kind: 'next' | 'prev' | 'jump';
+  index: number;
+}
+
+/** SyncLiveSession 的结果；session_token 失效时云端返回 NotFound，background 转成 notFound 标记而非抛错，
+ * 便于 content script 区分“需要清空本地会话”与“网络/其他错误”。 */
+export type LiveSyncResult =
+  | { notFound: true }
+  | { notFound?: false; assisting: boolean; answers: LiveAnswerDto[]; nav?: LiveNavDto };
+
 /** 发往 background 的消息；`type` 为判别字段。 */
 export type Message =
   | { type: 'ai:test'; config: AiConfig }
   | { type: 'ai:complete'; request: AiRequest }
-  | { type: 'agent:analyze'; snapshot: PageSnapshot }
+  | { type: 'agent:analyze'; snapshot: PageSnapshot; requestId?: string }
+  | { type: 'agent:cancel'; requestId: string }
   | { type: 'tab:capture' }
   | { type: 'settings:open' }
-  | { type: 'cloud:submit'; report: PageReport }
-  | { type: 'cloud:check'; cloud: CloudConfig };
+  | { type: 'cloud:submit'; report: PageReport; sessionToken?: string }
+  | { type: 'cloud:check'; cloud: CloudConfig }
+  | { type: 'cloud:live-open'; clientLabel: string; pageUrl: string; pageTitle: string }
+  | {
+      type: 'cloud:live-sync';
+      sessionToken: string;
+      pageUrl: string;
+      pageTitle: string;
+      reportId: string;
+      answers: LiveAnswerStateDto[];
+      navAckSeq: string;
+    };
 
 export interface MessageResults {
   'ai:test': AiTestResult;
   'ai:complete': AiResult;
   'agent:analyze': PageAnalysis;
+  'agent:cancel': void;
   /** 发送方所在标签页的可视区域截图 data URL。 */
   'tab:capture': string;
   'settings:open': void;
   'cloud:submit': { reportId: string; questionIds: string[] };
   'cloud:check': { name: string };
+  'cloud:live-open': { sessionId: string; sessionToken: string };
+  'cloud:live-sync': LiveSyncResult;
 }
 
 /** 发往页面 content script 的消息。 */

@@ -10,8 +10,8 @@ const fullQuestion: Question = {
   type: 'single',
   stem: '1 + 1 = ?',
   options: [
-    { label: 'A', text: '1' },
-    { label: 'B', text: '2' },
+    { label: 'A', text: '1', ref: '10' },
+    { label: 'B', text: '2', ref: '11' },
   ],
   score: 5,
   answer: 'B',
@@ -22,6 +22,7 @@ const fullQuestion: Question = {
     hint: null,
     tags: ['加法', '基础'],
   },
+  ref: null,
 };
 
 const emptyQuestion: Question = {
@@ -32,6 +33,7 @@ const emptyQuestion: Question = {
   score: null,
   answer: null,
   extra: {},
+  ref: null,
 };
 
 function makeReport(overrides: Partial<PageReport> = {}): PageReport {
@@ -43,6 +45,7 @@ function makeReport(overrides: Partial<PageReport> = {}): PageReport {
       reason: '包含选择题',
       title: '期中测验',
       questions: [fullQuestion],
+      navigation: { next: '5', prev: null, jumps: [{ index: 2, ref: '6' }] },
     },
     screenshot: {
       dataUrl:
@@ -67,6 +70,9 @@ describe('toSubmitReportRequest', () => {
     expect(request.analysis?.isQuizPage).toBe(true);
     expect(request.analysis?.reason).toBe(report.analysis.reason);
     expect(request.analysis?.title).toBe('期中测验');
+    expect(request.analysis?.navigation?.hasNext).toBe(true);
+    expect(request.analysis?.navigation?.hasPrev).toBe(false);
+    expect(request.analysis?.navigation?.jumpIndexes).toEqual([2]);
 
     const question = request.analysis?.questions[0];
     expect(question?.index).toBe(3);
@@ -78,6 +84,9 @@ describe('toSubmitReportRequest', () => {
     ]);
     expect(question?.score).toBe(5);
     expect(question?.answer).toBe('B');
+    // ref 只用于插件本地 DOM 定位，QuestionInput/QuestionOption 没有该字段，不会上云。
+    expect(Object.keys(question ?? {})).not.toContain('ref');
+    expect(Object.keys(question?.options[0] ?? {})).not.toContain('ref');
 
     // extra 经整条消息 toJson 往返（真正走 google.protobuf.Struct 序列化路径）后应与原对象一致；
     // toJson 对普通消息只返回宽泛 JsonValue，这里按已知形状收窄以断言。
@@ -107,6 +116,7 @@ describe('toSubmitReportRequest', () => {
         reason: '未检测到题目',
         title: null,
         questions: [emptyQuestion],
+        navigation: { next: null, prev: null, jumps: [] },
       },
       screenshot: null,
     });
@@ -120,5 +130,8 @@ describe('toSubmitReportRequest', () => {
     expect(question?.score).toBeUndefined();
     expect(question?.answer).toBeUndefined();
     expect(question?.extra).toEqual({});
+    expect(request.analysis?.navigation?.hasNext).toBe(false);
+    expect(request.analysis?.navigation?.hasPrev).toBe(false);
+    expect(request.analysis?.navigation?.jumpIndexes).toEqual([]);
   });
 });

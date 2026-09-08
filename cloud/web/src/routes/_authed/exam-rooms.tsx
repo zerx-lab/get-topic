@@ -9,7 +9,7 @@ import {
   tableFeatures,
   useTable,
 } from "@tanstack/react-table";
-import { CheckIcon, CopyIcon, PlusIcon, SearchIcon } from "lucide-react";
+import { CheckIcon, CopyIcon, DownloadIcon, PlusIcon, SearchIcon } from "lucide-react";
 import { type FormEvent, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -46,8 +46,10 @@ import {
   listExamRooms,
   updateExamRoom,
 } from "@/gen/zerx/v1/exam-ExamRoomService_connectquery";
+import { downloadBlob } from "@/lib/download";
 import { firstErrorMessage } from "@/lib/form";
 import { useI18n, type TranslateFn } from "@/lib/i18n";
+import { authedFetch } from "@/lib/transport";
 
 const PAGE_SIZE = 10;
 
@@ -350,6 +352,9 @@ function CreateExamRoomDialog() {
 function ExamRoomRowActions({ room }: { room: ExamRoom }) {
   return (
     <div className="flex flex-wrap justify-end gap-1">
+      <Can code="examRoom:export">
+        <ExportExamRoomButton room={room} />
+      </Can>
       <Can code="examRoom:update">
         <EditExamRoomDialog room={room} />
       </Can>
@@ -357,6 +362,32 @@ function ExamRoomRowActions({ room }: { room: ExamRoom }) {
         <DeleteExamRoomDialog room={room} />
       </Can>
     </div>
+  );
+}
+
+function ExportExamRoomButton({ room }: { room: ExamRoom }) {
+  const { t } = useI18n();
+  const [busy, setBusy] = useState(false);
+
+  const handleExport = async () => {
+    setBusy(true);
+    try {
+      const res = await authedFetch(`/api/export/exam-rooms/${String(room.id)}`);
+      if (!res.ok) {
+        toast.error(t("examRooms.exportFailed"));
+        return;
+      }
+      downloadBlob(await res.blob(), `${room.name}.xlsx`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Button variant="ghost" size="sm" disabled={busy} onClick={() => void handleExport()}>
+      <DownloadIcon className="size-4" />
+      {t("common.export")}
+    </Button>
   );
 }
 

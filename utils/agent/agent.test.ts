@@ -12,10 +12,11 @@ describe('parsePageAnalysis', () => {
       index: null,
       type: 'single',
       stem: '1+1=?',
-      options: [{ label: 'A', text: '2' }],
+      options: [{ label: 'A', text: '2', ref: null }],
       score: null,
       answer: null,
       extra: { title: '算术', tags: ['加法'], difficulty: 1 },
+      ref: null,
     });
   });
 
@@ -42,5 +43,17 @@ describe('parsePageAnalysis', () => {
 
   it('extractJsonObject picks the outermost braces', () => {
     expect(extractJsonObject('a {"x": {"y": 1}} b')).toBe('{"x": {"y": 1}}');
+  });
+
+  it('defaults navigation to nulls and an empty jump list', () => {
+    const analysis = parsePageAnalysis('{"isQuizPage": true, "questions": [{"stem": "x"}]}');
+    expect(analysis.navigation).toEqual({ next: null, prev: null, jumps: [] });
+  });
+
+  it('parses navigation refs when the model reports them', () => {
+    const analysis = parsePageAnalysis(
+      '{"isQuizPage": true, "questions": [{"stem": "x"}], "navigation": {"next": "12", "prev": null, "jumps": [{"index": 2, "ref": "20"}]}}',
+    );
+    expect(analysis.navigation).toEqual({ next: '12', prev: null, jumps: [{ index: 2, ref: '20' }] });
   });
 });

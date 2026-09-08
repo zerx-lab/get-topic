@@ -45,6 +45,7 @@ import {
 } from "@/gen/zerx/v1/log-LogService_connectquery";
 import { useI18n } from "@/lib/i18n";
 import { usePermissions } from "@/lib/permissions";
+import { downloadBlob } from "@/lib/download";
 import { authedFetch } from "@/lib/transport";
 
 export const Route = createFileRoute("/_authed/operation-logs")({
@@ -75,15 +76,6 @@ function toStartRFC3339(date: string) {
 function toEndRFC3339(date: string) {
   if (!date) return "";
   return new Date(date + "T23:59:59").toISOString();
-}
-
-function downloadBlob(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
 }
 
 function OperationLogsPage() {

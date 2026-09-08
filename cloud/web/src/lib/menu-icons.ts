@@ -14,6 +14,7 @@ import {
   MonitorIcon,
   PlugIcon,
   PuzzleIcon,
+  RadioIcon,
   ScrollTextIcon,
   SettingsIcon,
   ShieldIcon,
@@ -46,6 +47,7 @@ export const iconByName: Record<string, LucideIcon> = {
   GraduationCapIcon,
   DoorOpenIcon,
   ListChecksIcon,
+  RadioIcon,
 };
 
 export function menuIcon(name: string): LucideIcon {

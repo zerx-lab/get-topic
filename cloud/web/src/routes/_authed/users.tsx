@@ -52,6 +52,7 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { firstErrorMessage } from "@/lib/form";
 import { useI18n, type TranslateFn } from "@/lib/i18n";
+import { downloadBlob } from "@/lib/download";
 import { authedFetch } from "@/lib/transport";
 
 const PAGE_SIZE = 10;
@@ -129,15 +130,6 @@ function RolesField({ field }: { field: AnyFieldApi }) {
 
 const features = tableFeatures({});
 const columnHelper = createColumnHelper<typeof features, User>();
-
-function downloadBlob(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
-}
 
 function UsersPage() {
   const { t } = useI18n();

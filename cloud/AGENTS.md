@@ -20,12 +20,12 @@
 .
 ├── Taskfile.yml + taskfiles/{backend,frontend,proto,db,deps,docker}.yml  # 一键化
 ├── buf.yaml / buf.gen.yaml(Go)/ buf.gen.web.yaml(TS)/ buf.gen.plugin.yaml(插件 TS → ../utils/gen)/ buf.lock
-├── proto/zerx/v1/{common,auth,user,role,menu,api,dict,param,file,log,exam}.proto  # 唯一契约来源;exam = 考场/题目(插件契约)
+├── proto/zerx/v1/{common,auth,user,role,menu,api,dict,param,file,log,exam,live}.proto  # 唯一契约来源;exam = 考场/题目、live = 实时答题会话(插件契约)
 ├── gen/go/zerx/v1/                             # 生成(提交):*.pb.go + zerxv1connect/*.connect.go
 ├── cmd/server/main.go                          # 入口:config→db→migrate→seed→serve(h2c)
 ├── internal/
 │   ├── config/      # 12-factor 类型化配置(caarlos0/env + godotenv)+ Validate(prod 密钥强度等)
-│   ├── database/    # Open(多数据源 + 连接池)/ Migrate(gormigrate 0001-0010)/ Seed / gen.go
+│   ├── database/    # Open(多数据源 + 连接池)/ Migrate(gormigrate 0001-0011)/ Seed / gen.go
 │   ├── model/       # GORM 模型 + querier.go(GORM CLI 输入接口)
 │   ├── query/       # GORM CLI 生成(提交):Query[T] + 字段助手
 │   ├── auth/        # bcrypt / JWT(jti=会话)/ ctx claims / 认证拦截器 / Casbin 接口鉴权拦截器 / 密码策略

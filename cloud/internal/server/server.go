@@ -106,6 +106,8 @@ func New(cfg *config.Config, db *gorm.DB, logger *slog.Logger, scheduler *jobs.S
 		zerxv1connect.PluginServiceListPublicPagesProcedure:       true,
 		zerxv1connect.ExamRoomServiceCheckExamRoomProcedure:       true,
 		zerxv1connect.QuestionServiceSubmitReportProcedure:        true,
+		zerxv1connect.LiveServiceOpenLiveSessionProcedure:         true,
+		zerxv1connect.LiveServiceSyncLiveSessionProcedure:         true,
 	}
 
 	// selfServe: any authenticated caller is allowed (no Casbin check).
@@ -184,11 +186,12 @@ func New(cfg *config.Config, db *gorm.DB, logger *slog.Logger, scheduler *jobs.S
 	reg(zerxv1connect.NewLogServiceHandler(service.NewLogService(db), opts))
 	reg(zerxv1connect.NewSiteSettingsServiceHandler(service.NewSiteSettingsService(db, paramCache, mediaResolver), opts))
 	reg(zerxv1connect.NewDashboardServiceHandler(service.NewDashboardService(db), opts))
-	reg(zerxv1connect.NewExamRoomServiceHandler(service.NewExamRoomService(db), opts))
+	reg(zerxv1connect.NewExamRoomServiceHandler(service.NewExamRoomService(db, store), opts))
 	// reportOpts widens the read limit for SubmitReport's inlined screenshot
 	// bytes (default cfg.Server.MaxRequestBytes is sized for JSON-ish bodies).
 	reportOpts := connect.WithOptions(opts, connect.WithReadMaxBytes(reportUploadMaxBytes))
 	reg(zerxv1connect.NewQuestionServiceHandler(service.NewQuestionService(db, store, mediaResolver), reportOpts))
+	reg(zerxv1connect.NewLiveServiceHandler(service.NewLiveService(db, mediaResolver), opts))
 	pluginRoot := cfg.Plugin.ProjectRoot
 	if pluginRoot == "" {
 		if wd, werr := os.Getwd(); werr == nil {
@@ -220,7 +223,7 @@ func New(cfg *config.Config, db *gorm.DB, logger *slog.Logger, scheduler *jobs.S
 	}
 
 	root := http.NewServeMux()
-	root.HandleFunc("/api/export/", exportHandler(issuer, enforcer, db))
+	root.HandleFunc("/api/export/", exportHandler(issuer, enforcer, db, store))
 	root.HandleFunc("/api/import/users/template", importUsersTemplateHandler(issuer, enforcer))
 	root.HandleFunc("/api/import/users", importUsersHandler(issuer, enforcer, db, policy))
 	root.HandleFunc("/api/upload", uploadHandler(issuer, store, mediaResolver, db))

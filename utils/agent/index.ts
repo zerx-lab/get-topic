@@ -4,7 +4,7 @@ import { PageAnalysis } from './types';
 
 export * from './types';
 
-export const ANALYZE_SYSTEM_PROMPT = `你是网页题目抽取助手。输入是一个网页的精简 HTML（已去掉脚本、样式与不可见元素）。
+export const ANALYZE_SYSTEM_PROMPT = `你是网页题目抽取助手。输入是一个网页的精简 HTML（已去掉脚本、样式与不可见元素；部分可交互元素带有 data-gt="数字" 属性，是稳定的 DOM 定位编号，用于回填答案）。
 
 任务：
 1. 判断该页面是否为答题页面：考试、测验、练习、作业、题库浏览等展示题干并带有选项或作答区域的页面。
@@ -20,12 +20,18 @@ export const ANALYZE_SYSTEM_PROMPT = `你是网页题目抽取助手。输入是
       "index": 题号数字，无法确定为 null,
       "type": "single" | "multiple" | "judge" | "fill" | "short" | "unknown",
       "stem": "题干原文（完整的问句或描述）",
-      "options": [{ "label": "A", "text": "选项原文" }],
+      "options": [{ "label": "A", "text": "选项原文", "ref": "点击可选中该选项的元素的 data-gt 属性值，没有对应元素或不确定为 null" }],
       "score": 分值数字，没有为 null,
       "answer": "页面已展示的答案，没有为 null",
-      "extra": { 页面展示的、与这道题相关的其他所有信息 }
+      "extra": { 页面展示的、与这道题相关的其他所有信息 },
+      "ref": "fill/short 题型对应输入框元素的 data-gt 属性值；其他题型或不确定为 null"
     }
-  ]
+  ],
+  "navigation": {
+    "next": "下一题/下一页按钮（如“下一题”“下一页”“Next”）的 data-gt，没有或不确定为 null",
+    "prev": "上一题/上一页按钮（如“上一题”“上一页”“Prev”）的 data-gt，没有或不确定为 null",
+    "jumps": [{ "index": "答题卡/题号导航中该项对应的题号数字", "ref": "点击可跳转到该题号的元素的 data-gt 属性值" }]
+  }
 }
 
 规则：
@@ -34,7 +40,9 @@ export const ANALYZE_SYSTEM_PROMPT = `你是网页题目抽取助手。输入是
 - 不要把 extra 里的内容合并进 stem，也不要因为已放进 extra 就删减 stem。
 - 选项 label 使用页面上的标号（A/B/C/1/2/3…）；页面没有标号时按顺序生成 A、B、C…。
 - 判断题 type 为 "judge"，选项通常为对/错、正确/错误、是/否。
-- 答题卡、题号导航、进度条、按钮等不是题目。
+- ref 字段只能填 HTML 中真实出现的 data-gt 属性值（字符串形式的数字），不确定或页面上没有就填 null，绝不臆造；options[].ref 填可点击选中该选项的元素（input/label/role=radio/role=checkbox/role=option 等）的 data-gt，Question.ref 只对 fill/short 题型填其输入框（input/textarea）的 data-gt。
+- navigation.next/prev 填页面上「下一题/上一题」或「Next/Prev」「下一页/上一页」等导航按钮元素的 data-gt，没有对应按钮或不确定填 null；navigation.jumps 列出答题卡/题号导航中每个可点击题号对应元素的 index 与 data-gt，题号或元素不确定的不列入该数组。
+- 答题卡、题号导航、进度条、按钮等不是题目，但其中的下一题/上一题按钮与题号跳转元素需按上面的规则填入 navigation。
 - 不是答题页面时 questions 为空数组。
 - 只输出 JSON，不要输出任何解释、Markdown 代码块或其他文字。`;
 

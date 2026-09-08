@@ -30,7 +30,7 @@ const SKIP_TAGS: Record<string, true> = {
   PATH: true,
 };
 
-/** 对识别题目结构有帮助的属性；其余（style、data-*、事件、href）全部丢弃。 */
+/** 对识别题目结构有帮助的属性；其余（style、其他 data-*、事件、href）全部丢弃。 */
 const KEEP_ATTRS = [
   'id',
   'class',
@@ -47,6 +47,8 @@ const KEEP_ATTRS = [
   'aria-label',
   'aria-checked',
   'aria-selected',
+  /** stampRefs 打的可交互元素编号，抽题结果与远程作答回填靠它定位 DOM。 */
+  'data-gt',
 ] as const;
 
 const VOID_TAGS: Record<string, true> = { input: true, br: true, hr: true, img: true };
