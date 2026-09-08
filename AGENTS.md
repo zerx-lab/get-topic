@@ -4,33 +4,34 @@
 
 ## Project Overview
 
-**get-topic** = 浏览器插件(仓库根,主战场)+ 云端服务(`cloud/`,只做记录)。
+**get-topic** = 浏览器插件(仓库根,主战场)+ 云端服务(`cloud/`,面向所有用户的 SaaS:账户、AI 解析、题目存储、按题计费)。
 
-- **插件**:用户浏览任意页面 → content script 抓取页面 HTML 结构 → 判断是否为答题类站点 → 是则调用 AI 抽取题目 → 提交到云端。
-- **配置全在插件侧**:云端地址、AI provider / key / model 都由用户在插件里配置并持久化(`browser.storage`);云端不持有 AI 凭据、不调用 AI。
-- **考场(Exam Room)是云端核心概念**:
-  - 考场必须先在云端后台创建;插件侧**必填**考场标识,未填则插件不可用、题目不可提交。
-  - 每道题必属于且仅属于一个考场;云端提交接口须校验考场存在且可用,否则拒绝。
-- **现状**:插件已有配置、AI 与页面分析基础层,并已实现云端提交:`utils/settings.ts`(`storage.defineItem('local:gettopic:settings')`,含校验/归一化)、`utils/ai/`(Claude Messages / OpenAI Chat / OpenAI Responses 三种格式的 `prepare`/`parse` provider + `complete`/`testConnection`)、`utils/page-snapshot.ts`(DOM → 精简 HTML)、`utils/agent/`(判定答题页 + 抽题的 prompt / zod schema / `analyzePage`)、`utils/cloud.ts`(`toSubmitReportRequest` 纯函数映射 + connect-web `submitReport`/`checkExamRoom`,错误转中文 `CloudError`)、`utils/messages.ts`(background 消息 `ai:test` / `ai:complete` / `agent:analyze` / `settings:open` / `cloud:submit` / `cloud:check`,tab 消息 `page:analyze`)、`entrypoints/options/`(设置页,含「测试考场」)、`entrypoints/popup/`(状态视图 + 「分析当前页面」)。**开发模式**:只要 AI 配置完整即可分析页面;答题页抽到题目后 content script 自动经 background 提交云端,失败不阻断检测结果、仅在悬浮按钮 hint 与控制台提示。`utils/agent/types.ts` 的题目结构是插件侧临时定义,与 `cloud/proto/zerx/v1/exam.proto` 手动对齐。
-- **实时答题(Live)**:契约 `cloud/proto/zerx/v1/live.proto`(`LiveService`)。插件在检测到答题页后 `OpenLiveSession`(考场码换 `session_token`,存 `sessionStorage['gettopic:live']`,同 tab 刷新复用),之后每 3s `SyncLiveSession`:心跳 + `page_url/page_title` + 当前页 `report_id`(0 = 当前页无报告,云端无条件镜像到 `current_report_id`,保证不显示旧题)+ 用户作答增量;`SubmitReport.session_token` 让新报告立即成为会话当前页。后台 `/live` 页按考场列出连接(15s 内心跳 = 在线,只列 1h 内),`SetLiveAssisting` 选择一个开始远程答题(同考场互斥),`GetLiveSession` 2s 轮询当前页题目 + `user_answer`,`SetLiveAnswer` 下发 `remote_answer`(编码:选择题 label 用 `,` 连接,填空/简答为原文)。插件仅在 `assisting` 时安装切题监听(`hashchange`/`popstate`/`MutationObserver` + 页面文本指纹 `utils/live/fingerprint.ts`),变化即重新抽题并提交;远程答案按 `data-gt` 锚点(`utils/live/refs.ts` 在序列化前打标,AI 抽题时回填 `ref`,不上云)自动点选/填入并读回 `user_answer`。`utils/live/` 其余为纯函数(answers / apply-answer / queue / storage / client-label),`utils/live/dom.ts` 是唯一碰真实 DOM 的模块。
+- **插件**:用户浏览任意页面 → content script 抓取页面 HTML 结构 + 截图 → 经 background 调云端 `QuestionService.AnalyzePage` → 云端调 AI 判定答题页并抽题、入库、按题扣费,一次返回解析结果。
+- **配置在插件侧只剩云端地址 + 账户 + 考场**:`utils/settings.ts`(`local:gettopic:settings` v2:`cloud.{baseUrl, examRoomId(数字 id 字符串), examRoomName}`,v1 迁移只保留地址)、`utils/account.ts`(`local:gettopic:account`:access/refresh token + 用户)。AI provider/key/model 全部在云端 env(`AI_FORMAT/AI_BASE_URL/AI_API_KEY/AI_MODEL/...`,`cloud/internal/ai/`),插件不再持有任何 AI 凭据、无本地 AI 代码。
+- **账户与计费**:任何人可在云端 `/register` 注册(首个 = admin);插件设置页登录/注册(`AuthService`,支持验证码与 TOTP),`utils/cloud.ts` 的 transport 自动带 `Authorization` 并单飞刷新 401。每次解析按抽到的题数 × 单价(系统参数 `billing.question_price_cents`,缺省 10 分)扣余额:余额 ≥ 单价才允许开始,按实际题数扣、允许扣成负数;非答题页/无题不扣费。充值 = 管理员在 `/users` 手动调整 + 兑换码(`/redeem-codes` 生成,用户在插件设置页或后台 `/wallet` 兑换)。`BillingService`(`billing.proto`)、`BalanceTransaction`/`RedeemCode` 模型、迁移 `0013_saas_billing`(同时删除 `exam_rooms.code`)。
+- **考场(Exam Room)归属用户**:`ExamRoom.owner_id`;非 admin 只能看见/操作自己的考场、题目与实时连接(`cloud/internal/service/owner.go`:`caller`/`loadOwnedRoom`/`requireEnabledRoom`/`loadOwnedSession`,列表用 `exam_room_id IN (owner 子查询)`),admin 看全部。插件在设置页从 `ListExamRooms` 选择或 `CreateExamRoom` 新建,存数字 id;未选则插件不可用。考场 `code` 概念已删除。
+- **云端授权面**:exam / question / live / 钱包自助 RPC 全部 `selfServe`(登录即用,行级归属在 handler);`BillingService.{AdjustBalance,ListTransactions,CreateRedeemCodes,ListRedeemCodes}` 走 Casbin(默认仅 admin)。不再有 public 的考场/提交 RPC。seed 把 exam 组菜单与按钮授予 `user` 角色(`userVisible`/`userButtons`,老库 re-Seed 回填)。
+- **插件消息**(`utils/messages.ts`):background `cloud:analyze` / `cloud:cancel` / `cloud:live-open` / `cloud:live-sync` / `auth:{login,register,captcha,logout}` / `rooms:{list,create}` / `billing:{wallet,redeem}` / `tab:capture` / `settings:open`;tab 消息 `page:analyze`。`utils/analysis.ts` 是解析结果的纯接口类型,与 `exam.proto` 的 `PageAnalysis` 1:1(`utils/cloud.ts` 的 `fromAnalyzePageResponse` 映射)。
+- **实时答题(Live)**:契约 `cloud/proto/zerx/v1/live.proto`(`LiveService`)。插件在检测前 `OpenLiveSession(exam_room_id)`(须登录且考场归属,存 `sessionStorage['gettopic:live']`,同 tab 刷新复用),之后每 3s `SyncLiveSession`:心跳 + `page_url/page_title` + 当前页 `report_id`(0 = 当前页无报告,云端无条件镜像到 `current_report_id`,保证不显示旧题)+ 用户作答增量;`AnalyzePage.session_token` 让新报告立即成为会话当前页。后台 `/live` 页按考场列出连接(15s 内心跳 = 在线,只列 1h 内),`SetLiveAssisting` 选择一个开始远程答题(同考场互斥),`GetLiveSession` 2s 轮询当前页题目 + `user_answer`,`SetLiveAnswer` 下发 `remote_answer`(编码:选择题 label 用 `,` 连接,填空/简答为原文)。插件仅在 `assisting` 时安装切题监听(`hashchange`/`popstate`/`MutationObserver` + 页面文本指纹 `utils/live/fingerprint.ts`),变化即重新解析(每次都计费);远程答案按 `data-gt` 锚点(`utils/live/refs.ts` 在序列化前打标,云端解析结果回传 `ref`,不落库)自动点选/填入并读回 `user_answer`。`utils/live/` 其余为纯函数(answers / apply-answer / queue / storage / client-label),`utils/live/dom.ts` 是唯一碰真实 DOM 的模块。
 - **远程导航与复制**:AI 抽题额外返回 `navigation { next, prev, jumps[{index, ref}] }`(ref 本地),提交映射为 `NavigationInput{has_next, has_prev, jump_indexes}` 存到 `Report`。后台 `SendLiveNav(session_id, kind, index)` 给会话写 `nav_seq/nav_kind/nav_index`(须 assisting;覆盖未 ack 的旧命令),插件 Sync(assisting 时 1.5s 一次)收到 `nav` 后按 ref `click()` 并在下次 Sync 带 `nav_ack_seq`;`pending_nav` 未清前后台导航按钮禁用。后台每题「复制」下拉(全部 / 题干 / 选项 / 图片)与页级「复制本页全部题目」「复制截图」,文本拼装在 `cloud/web/src/lib/question-text.ts`,剪贴板在 `lib/clipboard.ts`(图片走 `<img crossOrigin>` + canvas → PNG,失败回退复制 URL)。插件两个悬浮按钮:上「连接状态」(未连接 · 点击连接 / 连接中… / 已连接 / 已连接 · 自动同步 / 已连接 · 已暂停 / 连接失败;未连接时点击主动 `OpenLiveSession`),下「同步状态」(未同步 / 同步中… / 已同步 · N 题 / 同步失败)。后台 `DeleteLiveSession` 硬删连接;插件 Sync 收到 NotFound 后立即重连,若当前页已同步过题目则强制重采让新连接拿到当前题。
 
 ## Architecture & Data Flow
 
 ```mermaid
 flowchart LR
-  P[页面] --> CS[content script<br/>抓 HTML / 判定答题站]
-  CS --> BG[background<br/>调 AI 抽题 / 提交云端]
-  POP[popup / options<br/>云端地址 · AI 配置 · 考场 ID] --> ST[(browser.storage)]
+  P[页面] --> CS[content script<br/>抓 HTML / 截图]
+  CS --> BG[background<br/>鉴权 · 调云端 AnalyzePage]
+  POP[popup / options<br/>云端地址 · 账户 · 考场] --> ST[(browser.storage)]
   ST --> BG
-  BG -- "connectRPC /api/zerx.v1.*<br/>+ 考场标识" --> CLOUD[cloud/ Go 服务]
+  BG -- "connectRPC /api/zerx.v1.*<br/>Bearer token + 考场 id" --> CLOUD[cloud/ Go 服务<br/>AI 解析 · 计费]
   CLOUD --> DB[(PostgreSQL / MySQL / SQLite)]
-  ADMIN[cloud/web 后台 SPA<br/>创建考场 · 查看题目] --> CLOUD
+  WEB[cloud/web SPA<br/>/ 官网 · /app 用户工作台 · /_authed 管理后台] --> CLOUD
 ```
 
-- **插件职责边界**:content script 只做 DOM 采集与轻量判定,不持有密钥;AI 调用与云端提交放 background(跨域请求、密钥、重试都在这里);popup/options 只做配置 UI。
+- **插件职责边界**:content script 只做 DOM 采集与截图触发,不持有 token;云端调用放 background(跨域请求、鉴权、取消都在这里);popup/options 只做配置 UI。
 - **云端契约**:`cloud/proto/zerx/v1/*.proto` 是唯一契约;插件侧调用应复用 `buf generate` 出的 TS 类型/客户端(`cloud/web/src/gen/` 同源生成,后续可通过 `buf.gen.web.yaml` 再加一个输出目录到插件),不要手写请求体。
-- **云端授权**:三层 `public` → `selfServe` → admin 绕过 → Casbin(`cloud/internal/server/server.go`)。插件提交题目的 RPC 若需免登录、凭考场凭据访问,须显式进 `public` 并在 handler 内校验考场凭据;禁止在 handler 写 `RequireRole`。
+- **云端授权**:三层 `public` → `selfServe` → admin 绕过 → Casbin(`cloud/internal/server/server.go`)。插件调用的 RPC 一律要求登录:进 `selfServe` 并在 handler 内用 `service/owner.go` 做考场归属校验;禁止在 handler 写 `RequireRole`。
+- **Web 三个界面**(`cloud/web/src/routes/`):`index.tsx` 公开官网首页(`components/landing/*`,文案 `locales/landing.ts`,定价读公开 `getSiteSettings().questionPriceCents`);`app/*` 普通用户工作台(顶栏导航:`/app` 概览、`/app/rooms`、`/app/rooms/$id`(文件 `rooms_.$id.tsx`,避免嵌套)、`/app/live`、`/app/wallet`、`/app/account`;文案 `locales/app.ts` + `app-tools.ts`);`_authed/*` 管理后台仅 admin(非 admin 由 `AdminOnly` 重定向到 `/app`)。登录/注册后按角色跳转(`lib/home.ts`)。Live / 账户表单 / 钱包组件抽在 `components/{live,account,wallet}/`,后台与工作台共用。
 - **跨源**:插件从扩展源发起请求,云端需配置 `CORS_ALLOWED_ORIGINS`,插件 manifest 需 `host_permissions` 指向云端地址(用户可配,建议 `<all_urls>` 或运行时 `permissions.request`)。
 
 ## Key Directories
@@ -79,7 +80,7 @@ flowchart LR
 
 ### 通用
 - 包管理器统一 **bun**(云端 `web/` 已钉 `bun@1.4.0`;仓库根尚无 lockfile,首次 `bun install` 后提交 `bun.lock`)。
-- 考场标识与题目结构是两侧共享契约:以 proto 为准,插件侧不得自造字段。
+- 考场 id 与题目结构是两侧共享契约:以 proto 为准,插件侧不得自造字段;金额一律「分」(`int64 *_cents`)。
 
 ## Important Files
 
@@ -87,21 +88,21 @@ flowchart LR
 |---|---|
 |`wxt.config.ts`|扩展配置与 manifest(permissions / host_permissions)|
 |`entrypoints/background.ts`、`content.ts`|插件两大运行时入口|
-|`entrypoints/content.ts`|`<all_urls>` 注入;右下角 Shadow DOM 两个悬浮按钮:下方「检测/上传」(未检测/检测中/提交中/检测完成/失败,点击 = `run({ force: true })` 放弃进行中的分析立即重采),上方「远程协助」(未连接/已连接等待云端选择/协助中/已暂停/同步失败,云端选中期间点击可本地暂停),外加远程答案面板。检测流程:隐藏按钮并发 `tab:capture` 截图 → `stampRefs` + `serializePage` → 发 `agent:analyze`(带 `requestId`,可被 `agent:cancel` 中断)→ 答题页有题时按需 `cloud:live-open`、再发 `cloud:submit`(带 `sessionToken`),失败仅 hint 提示不阻断 → 返回 `PageReport`;被新采集取代的旧分析以 `RunSuperseded` 自弃。有会话时 3s 一次 `cloud:live-sync`(NotFound 则清会话;同步失败视为未选中并在协助按钮显示错误);有效协助 = 云端 assisting && 本地未暂停,此时切题(0.5s 去抖 + 文本指纹)先把 `report_id` 清零同步、再强制重采,并自动应用远程答案|
+|`entrypoints/content.ts`|`<all_urls>` 注入;右下角 Shadow DOM 两个悬浮按钮:下方「同步」(未同步/同步中/已同步 · N 题 · 本次 ¥x · 余额 ¥y/同步失败,点击 = `run({ force: true })` 放弃进行中的解析立即重采),上方「远程协助」(未连接/已连接等待云端选择/协助中/已暂停/同步失败,云端选中期间点击可本地暂停),外加远程答案面板。检测流程:隐藏按钮并发 `tab:capture` 截图 → `stampRefs` + `serializePage` → 未连接则先 `cloud:live-open`(失败不阻断)→ 发 `cloud:analyze`(带 `sessionToken`、`requestId`,可被 `cloud:cancel` 中断)→ `reportId !== '0'` 即已入库并扣费 → 返回 `PageReport`;失败统一 badge「同步失败 + 中文原因」(余额不足 / 未登录 / 云端未配置 AI …);被新采集取代的旧解析以 `RunSuperseded` 自弃。有会话时 3s 一次 `cloud:live-sync`(NotFound 则清会话;同步失败视为未选中并在协助按钮显示错误);有效协助 = 云端 assisting && 本地未暂停,此时切题(0.5s 去抖 + 文本指纹)先把 `report_id` 清零同步、再强制重采,并自动应用远程答案|
 |`utils/screenshot.ts`、`utils/capture.ts`|`Screenshot`(JPEG data URL + 物理尺寸 + 时间)与 `screenshotBytes`;`captureTab(sender.tab)`:激活标签页用 `tabs.captureVisibleTab`,后台标签页(远程操作时的常态)走 `chrome.debugger` + `Page.captureScreenshot`(manifest `debugger` 权限,截图时页面顶部短暂出现调试提示条;Firefox 无此 API 只能截激活页),失败不阻断抽题;content script 在 hidden 标签页不等 rAF|
-|`utils/cloud.ts`|`toSubmitReportRequest(examCode, report, sessionToken?)` 纯函数 1:1 映射到 `SubmitReportRequest`;`submitReport`/`checkExamRoom`/`openLiveSession`/`syncLiveSession` 用 connect-web(`useBinaryFormat`)调用云端 `/api`;`CloudError` 把 `ConnectError` 转中文并暴露 `code`|
+|`utils/cloud.ts`|带鉴权的 connect-web transport(读 `accountItem`、401 单飞刷新、失败清账户);`login/register/getCaptcha/logout`、`listExamRooms/createExamRoom`、`getMyWallet/redeemCode`、`analyzePage`(`toAnalyzePageRequest`/`fromAnalyzePageResponse` 纯函数映射)、`openLiveSession/syncLiveSession`;`CloudError` 把 `ConnectError` 转中文并暴露 `code`|
 |`utils/analyze-active-tab.ts`|`analyzeActiveTab()`:对激活标签页发 `page:analyze`;popup 按钮与快捷键 `analyze-page`(默认 `Alt+Shift+G`,`wxt.config.ts` `commands`)共用|
-|`utils/agent/index.ts`|`ANALYZE_SYSTEM_PROMPT`、`parsePageAnalysis`(容忍代码块/前后文)、`analyzePage`|
+|`utils/analysis.ts`|`PageAnalysis`/`Question`/`PageNavigation` 纯类型(与 `exam.proto` 1:1);解析 prompt 与容错解析在云端 `cloud/internal/ai/analyze.go`|
 |`utils/page-snapshot.ts`|`serializePage(doc, { maxChars, isVisible })`:跳过脚本/媒体/不可见节点,属性白名单,默认 80k 字符截断|
-|`entrypoints/options/App.tsx`|设置页(云端地址、考场标识、AI 格式/地址/密钥/模型、测试连接)|
+|`entrypoints/options/App.tsx`|设置页三段:云端地址 → 账户(登录/注册/验证码/TOTP、余额与单价、兑换码、退出)→ 考场(下拉选择 / 新建)|
 |`entrypoints/popup/App.tsx`|配置状态视图,`settingsItem.watch` 实时同步|
-|`utils/ai/index.ts`|`AI_PROVIDERS`、`complete`、`testConnection`;新增格式实现 `AiProvider` 并注册|
+|`cloud/internal/ai/`|`Client`(openai-chat / anthropic 两种格式,`net/http`)、`SystemPrompt`、`ParseAnalysis`;`cloud/internal/service/question_service.go` 的 `AnalyzePage` 负责余额门槛 → AI → 入库 + 扣费(同一事务,`context.WithoutCancel`)|
 |`assets/tailwind.css`|Tailwind v4 主题,与 `cloud/web/src/styles.css` 同色板,`@source not "../cloud"`|
 |`package.json`|WXT 0.21、React 19、TypeScript 5.9|
 |`cloud/AGENTS.md`|云端开发指南、命令、易错点、skill 索引|
 |`cloud/proto/zerx/v1/common.proto`|分页等共享消息;新 proto 参照同目录文件风格|
 |`cloud/internal/server/server.go`|`public` / `selfServe` map、拦截器链、路由注册|
-|`cloud/internal/database/migrate.go`、`seed.go`|迁移清单(`0001`–`0011`,追加不改历史)、菜单种子|
+|`cloud/internal/database/migrate.go`、`seed.go`|迁移清单(`0001`–`0013`,追加不改历史)、菜单种子(`userVisible`/`userButtons` 决定 `user` 角色可见性)|
 |`cloud/.env.example`|全部云端 env;插件对接需关注 `CORS_ALLOWED_ORIGINS`、`SERVER_ADDR`|
 
 ## Runtime/Tooling Preferences

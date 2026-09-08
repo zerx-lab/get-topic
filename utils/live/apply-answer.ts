@@ -1,4 +1,4 @@
-import type { QuestionType } from '../agent/types';
+import type { QuestionType } from '../analysis';
 import { isChoiceQuestionType, type LiveQuestion, type ResolveRef } from './types';
 
 export interface OptionState {

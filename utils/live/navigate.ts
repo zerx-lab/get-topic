@@ -1,4 +1,4 @@
-import type { PageNavigation } from '../agent/types';
+import type { PageNavigation } from '../analysis';
 
 /** 一次导航命令：kind 为 next/prev/jump；jump 时 index 为目标题号。与 messages.ts 的 LiveNavDto 结构兼容。 */
 export interface NavCommand {

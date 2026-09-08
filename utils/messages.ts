@@ -1,17 +1,25 @@
 import { browser } from 'wxt/browser';
-import type { PageAnalysis } from './agent';
-import type { AiConfig, AiRequest, AiResult, AiTestResult } from './ai';
+import type { Account } from './account';
+import type { PageAnalysis } from './analysis';
 import type { PageSnapshot } from './page-snapshot';
 import type { Screenshot } from './screenshot';
-import type { CloudConfig } from './settings';
 
-/** 一次检测的完整产物：AI 分析结果 + 截图；后续提交云端的单位。 */
+/** 一次检测的完整产物：云端解析结果 + 截图；popup 展示用。 */
 export interface PageReport {
   url: string;
   title: string;
   analysis: PageAnalysis;
   /** 截图失败（如页面不在前台）时为 null，不阻断题目抽取。 */
   screenshot: Screenshot | null;
+}
+
+/** 云端 AnalyzePage 的结果：解析 + 入库 id + 本次扣费与余额（分）。`reportId === '0'` = 未入库。 */
+export interface AnalyzeResult {
+  analysis: PageAnalysis;
+  reportId: string;
+  questionIds: string[];
+  chargedCents: number;
+  balanceCents: number;
 }
 
 /** 操作员为一道题设置的远程答案；编码同 user_answer（"," 连接选项 label / 原始文本）。 */
@@ -43,14 +51,16 @@ export type LiveSyncResult =
 
 /** 发往 background 的消息；`type` 为判别字段。 */
 export type Message =
-  | { type: 'ai:test'; config: AiConfig }
-  | { type: 'ai:complete'; request: AiRequest }
-  | { type: 'agent:analyze'; snapshot: PageSnapshot; requestId?: string }
-  | { type: 'agent:cancel'; requestId: string }
+  | {
+      type: 'cloud:analyze';
+      snapshot: PageSnapshot;
+      screenshot: Screenshot | null;
+      sessionToken?: string;
+      requestId?: string;
+    }
+  | { type: 'cloud:cancel'; requestId: string }
   | { type: 'tab:capture' }
   | { type: 'settings:open' }
-  | { type: 'cloud:submit'; report: PageReport; sessionToken?: string }
-  | { type: 'cloud:check'; cloud: CloudConfig }
   | { type: 'cloud:live-open'; clientLabel: string; pageUrl: string; pageTitle: string }
   | {
       type: 'cloud:live-sync';
@@ -60,20 +70,40 @@ export type Message =
       reportId: string;
       answers: LiveAnswerStateDto[];
       navAckSeq: string;
-    };
+    }
+  | {
+      type: 'auth:login';
+      baseUrl: string;
+      email: string;
+      password: string;
+      captchaId?: string;
+      captchaCode?: string;
+      totpCode?: string;
+    }
+  | { type: 'auth:register'; baseUrl: string; email: string; name: string; password: string }
+  | { type: 'auth:captcha'; baseUrl: string }
+  | { type: 'auth:logout' }
+  | { type: 'rooms:list' }
+  | { type: 'rooms:create'; name: string }
+  | { type: 'billing:wallet' }
+  | { type: 'billing:redeem'; code: string };
 
 export interface MessageResults {
-  'ai:test': AiTestResult;
-  'ai:complete': AiResult;
-  'agent:analyze': PageAnalysis;
-  'agent:cancel': void;
+  'cloud:analyze': AnalyzeResult;
+  'cloud:cancel': void;
   /** 发送方所在标签页的可视区域截图 data URL。 */
   'tab:capture': string;
   'settings:open': void;
-  'cloud:submit': { reportId: string; questionIds: string[] };
-  'cloud:check': { name: string };
   'cloud:live-open': { sessionId: string; sessionToken: string };
   'cloud:live-sync': LiveSyncResult;
+  'auth:login': { totpRequired: true } | { totpRequired: false; account: Account };
+  'auth:register': Account;
+  'auth:captcha': { captchaId: string; imageBase64: string };
+  'auth:logout': void;
+  'rooms:list': { id: string; name: string; status: boolean }[];
+  'rooms:create': { id: string; name: string };
+  'billing:wallet': { balanceCents: number; priceCents: number };
+  'billing:redeem': { amountCents: number; balanceCents: number };
 }
 
 /** 发往页面 content script 的消息。 */

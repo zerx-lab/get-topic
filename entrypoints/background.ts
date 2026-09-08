@@ -1,37 +1,46 @@
 import { browser } from 'wxt/browser';
 import { Code } from '@connectrpc/connect';
-import { analyzePage } from '@/utils/agent';
+import { accountItem, type Account } from '@/utils/account';
 import { analyzeActiveTab } from '@/utils/analyze-active-tab';
-import { complete, testConnection, type AiConfig } from '@/utils/ai';
-import { checkExamRoom, CloudError, openLiveSession, submitReport, syncLiveSession } from '@/utils/cloud';
+import {
+  analyzePage,
+  CloudError,
+  createExamRoom,
+  getCaptcha,
+  getMyWallet,
+  listExamRooms,
+  login,
+  logout,
+  openLiveSession,
+  redeemCode,
+  register,
+  syncLiveSession,
+} from '@/utils/cloud';
 import { captureTab } from '@/utils/capture';
-import { settingsItem, validateSettings, type CloudConfig } from '@/utils/settings';
+import { isHttpUrl, settingsItem, type CloudConfig } from '@/utils/settings';
 
-/** 读取已保存的 AI 配置；缺项时拒绝，云端/考场是否配置不影响 AI 能力。 */
-async function loadAiConfig(): Promise<AiConfig> {
-  const settings = await settingsItem.getValue();
-  const issues = validateSettings(settings);
-  if (issues['ai.baseUrl'] || issues['ai.apiKey'] || issues['ai.model'] || issues['ai.maxTokens']) {
-    throw new Error('AI 尚未配置完整，请先在设置页填写');
-  }
-  return settings.ai;
-}
-
-/** 读取已保存的云端配置；地址/考场缺失时拒绝，提交前必须两者齐备。 */
-async function loadCloudConfig(): Promise<CloudConfig> {
+/** 读取已保存的云端地址；缺失或非法时拒绝（账户 / 考场 / 钱包操作只需地址）。 */
+async function loadCloudBase(): Promise<CloudConfig> {
   const { cloud } = await settingsItem.getValue();
-  let validUrl = false;
-  try {
-    validUrl = ['http:', 'https:'].includes(new URL(cloud.baseUrl).protocol);
-  } catch {
-    validUrl = false;
-  }
-  if (!cloud.baseUrl.trim() || !validUrl) throw new Error('云端地址未配置');
-  if (!cloud.examRoomId.trim()) throw new Error('考场标识未配置');
+  if (!cloud.baseUrl.trim() || !isHttpUrl(cloud.baseUrl)) throw new Error('云端地址未配置');
   return cloud;
 }
 
-/** 进行中的页面分析；content script 用 requestId 取消（切题/重新点击时放弃旧请求）。 */
+/** 读取已保存的云端配置；解析与实时会话还必须已选择考场。 */
+async function loadCloudConfig(): Promise<CloudConfig> {
+  const cloud = await loadCloudBase();
+  if (!cloud.examRoomId.trim()) throw new Error('未选择考场，请在设置页选择');
+  return cloud;
+}
+
+/** 当前云端地址下的已登录账户；未登录或地址已变更时拒绝。 */
+async function requireAccount(baseUrl: string): Promise<Account> {
+  const account = await accountItem.getValue();
+  if (!account || account.baseUrl !== baseUrl) throw new Error('未登录，请在设置页登录');
+  return account;
+}
+
+/** 进行中的页面解析；content script 用 requestId 取消（切题/重新点击时放弃旧请求）。 */
 const analyses = new Map<string, AbortController>();
 
 async function handle<M extends Message>(
@@ -40,22 +49,24 @@ async function handle<M extends Message>(
 ): Promise<MessageResults[M['type']]>;
 async function handle(message: Message, sender: Browser.runtime.MessageSender): Promise<unknown> {
   switch (message.type) {
-    case 'ai:test':
-      return testConnection(message.config);
-    case 'ai:complete':
-      return complete(await loadAiConfig(), message.request);
-    case 'agent:analyze': {
+    case 'cloud:analyze': {
+      const cloud = await loadCloudConfig();
+      await requireAccount(cloud.baseUrl);
       const controller = new AbortController();
       if (message.requestId) analyses.set(message.requestId, controller);
       try {
-        const analysis = await analyzePage(await loadAiConfig(), message.snapshot, controller.signal);
-        console.log('[GetTopic] 页面分析', message.snapshot.url, analysis);
-        return analysis;
+        const result = await analyzePage(
+          cloud,
+          { snapshot: message.snapshot, screenshot: message.screenshot, sessionToken: message.sessionToken },
+          controller.signal,
+        );
+        console.log('[GetTopic] 页面解析', message.snapshot.url, result);
+        return result;
       } finally {
         if (message.requestId) analyses.delete(message.requestId);
       }
     }
-    case 'agent:cancel':
+    case 'cloud:cancel':
       analyses.get(message.requestId)?.abort();
       analyses.delete(message.requestId);
       return;
@@ -65,19 +76,20 @@ async function handle(message: Message, sender: Browser.runtime.MessageSender): 
     case 'settings:open':
       await browser.runtime.openOptionsPage();
       return;
-    case 'cloud:submit':
-      return submitReport(await loadCloudConfig(), message.report, message.sessionToken);
-    case 'cloud:check':
-      return checkExamRoom(message.cloud);
-    case 'cloud:live-open':
-      return openLiveSession(await loadCloudConfig(), {
+    case 'cloud:live-open': {
+      const cloud = await loadCloudConfig();
+      await requireAccount(cloud.baseUrl);
+      return openLiveSession(cloud, {
         clientLabel: message.clientLabel,
         pageUrl: message.pageUrl,
         pageTitle: message.pageTitle,
       });
+    }
     case 'cloud:live-sync': {
+      const cloud = await loadCloudConfig();
+      await requireAccount(cloud.baseUrl);
       try {
-        return await syncLiveSession(await loadCloudConfig(), {
+        return await syncLiveSession(cloud, {
           sessionToken: message.sessionToken,
           pageUrl: message.pageUrl,
           pageTitle: message.pageTitle,
@@ -86,10 +98,58 @@ async function handle(message: Message, sender: Browser.runtime.MessageSender): 
           navAckSeq: message.navAckSeq,
         });
       } catch (error) {
-        // session_token 失效（如插件重装、会话过期）时不当作错误，让 content script 清空本地会话后自愈。
+        // session_token 失效（如插件重装、会话过期、云端删除连接）时不当作错误，让 content script 清空本地会话后自愈。
         if (error instanceof CloudError && error.code === Code.NotFound) return { notFound: true };
         throw error;
       }
+    }
+    case 'auth:login': {
+      const result = await login(message.baseUrl, {
+        email: message.email,
+        password: message.password,
+        captchaId: message.captchaId,
+        captchaCode: message.captchaCode,
+        totpCode: message.totpCode,
+      });
+      if (!result.totpRequired) await accountItem.setValue(result.account);
+      return result;
+    }
+    case 'auth:register': {
+      const account = await register(message.baseUrl, {
+        email: message.email,
+        name: message.name,
+        password: message.password,
+      });
+      await accountItem.setValue(account);
+      return account;
+    }
+    case 'auth:captcha':
+      return getCaptcha(message.baseUrl);
+    case 'auth:logout': {
+      const account = await accountItem.getValue();
+      if (account) await logout(account.baseUrl);
+      await accountItem.setValue(null);
+      return;
+    }
+    case 'rooms:list': {
+      const cloud = await loadCloudBase();
+      await requireAccount(cloud.baseUrl);
+      return listExamRooms(cloud);
+    }
+    case 'rooms:create': {
+      const cloud = await loadCloudBase();
+      await requireAccount(cloud.baseUrl);
+      return createExamRoom(cloud, message.name);
+    }
+    case 'billing:wallet': {
+      const cloud = await loadCloudBase();
+      await requireAccount(cloud.baseUrl);
+      return getMyWallet(cloud);
+    }
+    case 'billing:redeem': {
+      const cloud = await loadCloudBase();
+      await requireAccount(cloud.baseUrl);
+      return redeemCode(cloud, message.code);
     }
   }
 }

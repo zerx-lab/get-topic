@@ -68,6 +68,7 @@ export function useSettings() {
 
   return {
     loaded: saved !== null,
+    saved,
     draft,
     issues,
     visibleIssues,

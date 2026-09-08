@@ -1,73 +1,63 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import {
-  BotMessageSquare,
   Check,
   CircleAlert,
   Cloud,
-  Eye,
-  EyeOff,
-  KeyRound,
-  PlugZap,
+  DoorOpen,
+  LogOut,
+  Plus,
+  RefreshCw,
   RotateCcw,
   Save,
   Sparkles,
+  Ticket,
+  UserRound,
+  Wallet,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { useSettings } from '@/hooks/use-settings';
-import {
-  AI_API_FORMATS,
-  AI_PROVIDERS,
-  type AiApiFormat,
-  type AiConfig,
-  type AiTestResult,
-} from '@/utils/ai';
+import { accountItem, type Account } from '@/utils/account';
 import { cn } from '@/utils/cn';
 import { sendMessage } from '@/utils/messages';
 import {
+  isHttpUrl,
   normalizeSettings,
   type Settings,
   type SettingsField,
   type SettingsIssues,
 } from '@/utils/settings';
 
-/** 切换格式时，仅当地址/模型仍是旧格式默认值才替换为新格式默认值，保留用户自定义。 */
-function switchFormat(prev: Settings, format: AiApiFormat): Settings {
-  const from = AI_PROVIDERS[prev.ai.format];
-  const to = AI_PROVIDERS[format];
-  const { baseUrl, model } = prev.ai;
-  const keepBaseUrl = baseUrl && baseUrl !== from.defaultBaseUrl;
-  const keepModel =
-    model && !(from.modelSuggestions.includes(model) && !to.modelSuggestions.includes(model));
-  return {
-    ...prev,
-    ai: {
-      ...prev.ai,
-      format,
-      baseUrl: keepBaseUrl ? baseUrl : to.defaultBaseUrl,
-      model: keepModel ? model : to.defaultModel,
-    },
-  };
+const fmtYuan = (cents: number): string => `¥${(cents / 100).toFixed(2)}`;
+
+function errorText(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
 }
 
-type TestState =
-  | { status: 'idle' }
-  | { status: 'loading' }
-  | { status: 'ok'; result: AiTestResult }
-  | { status: 'error'; message: string };
-
-type ExamTestState =
-  | { status: 'idle' }
-  | { status: 'loading' }
-  | { status: 'ok'; name: string }
-  | { status: 'error'; message: string };
+/** 订阅已登录账户；`undefined` = 尚未读取。 */
+function useAccount(): Account | null | undefined {
+  const [account, setAccount] = useState<Account | null | undefined>(undefined);
+  useEffect(() => {
+    let cancelled = false;
+    accountItem.getValue().then((value) => {
+      if (!cancelled) setAccount(value);
+    });
+    const unwatch = accountItem.watch((value) => setAccount(value));
+    return () => {
+      cancelled = true;
+      unwatch();
+    };
+  }, []);
+  return account;
+}
 
 function App() {
-  const { loaded, draft, issues, visibleIssues, dirty, saving, touch, update, save, reset } =
-      useSettings();
+  const { loaded, saved, draft, issues, visibleIssues, dirty, saving, touch, update, save, reset } =
+    useSettings();
   const [savedFlash, setSavedFlash] = useState(false);
+  const account = useAccount();
 
   useEffect(() => {
     if (!savedFlash) return;
@@ -76,15 +66,20 @@ function App() {
   }, [savedFlash]);
 
   const issueCount = Object.keys(issues).length;
-  const ready = loaded && issueCount === 0;
+  const ready = loaded && issueCount === 0 && !!account;
 
-  if (!loaded) {
+  if (!loaded || !saved || account === undefined) {
     return (
       <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">
         正在加载设置…
       </div>
     );
   }
+
+  // 账户与考场操作都走已保存的云端地址（background 也按它校验），草稿未保存时先阻断。
+  const savedBaseUrl = saved.cloud.baseUrl;
+  const baseUrlDirty = normalizeSettings(draft).cloud.baseUrl !== savedBaseUrl;
+  const loggedIn = account !== null && account.baseUrl === savedBaseUrl;
 
   return (
     <div className="min-h-screen pb-24">
@@ -99,30 +94,19 @@ function App() {
               <p className="text-xs text-muted-foreground">插件设置</p>
             </div>
           </div>
-          <StatusPill ready={ready} issueCount={issueCount} />
+          <StatusPill ready={ready} issueCount={issueCount + (account ? 0 : 1)} />
         </div>
       </header>
 
       <main className="mx-auto max-w-3xl space-y-6 px-6 py-8">
-        <CloudSection
-          draft={draft}
-          issues={visibleIssues}
-          touch={touch}
-          update={update}
-          canTest={!issues['cloud.baseUrl'] && !issues['cloud.examRoomId']}
+        <CloudSection draft={draft} issues={visibleIssues} touch={touch} update={update} />
+        <AccountSection
+          account={account}
+          baseUrl={savedBaseUrl}
+          baseUrlValid={isHttpUrl(savedBaseUrl)}
+          baseUrlDirty={baseUrlDirty}
         />
-        <AiSection
-          draft={draft}
-          issues={visibleIssues}
-          touch={touch}
-          update={update}
-          canTest={
-            !issues['ai.baseUrl'] &&
-            !issues['ai.apiKey'] &&
-            !issues['ai.model'] &&
-            !issues['ai.maxTokens']
-          }
-        />
+        <RoomSection draft={draft} issues={visibleIssues} touch={touch} update={update} loggedIn={loggedIn} />
       </main>
 
       <footer className="fixed inset-x-0 bottom-0 z-10 border-t bg-card/95 backdrop-blur">
@@ -137,7 +121,7 @@ function App() {
                 <CircleAlert className="size-3.5" /> 有未保存的修改
               </span>
             ) : (
-              '设置保存在本地浏览器中，不会上传到云端'
+              '设置与登录状态保存在本地浏览器中'
             )}
           </p>
           <div className="flex items-center gap-2">
@@ -185,36 +169,12 @@ interface SectionProps {
   update: (patch: (prev: Settings) => Settings) => void;
 }
 
-function CloudSection({
-  draft,
-  issues,
-  touch,
-  update,
-  canTest,
-}: SectionProps & { canTest: boolean }) {
-  const [test, setTest] = useState<ExamTestState>({ status: 'idle' });
-
-  const runTest = async () => {
-    setTest({ status: 'loading' });
-    try {
-      const result = await sendMessage({
-        type: 'cloud:check',
-        cloud: normalizeSettings(draft).cloud,
-      });
-      setTest({ status: 'ok', name: result.name });
-    } catch (error) {
-      setTest({
-        status: 'error',
-        message: error instanceof Error ? error.message : String(error),
-      });
-    }
-  };
-
+function CloudSection({ draft, issues, touch, update }: SectionProps) {
   return (
     <Card
       icon={<Cloud className="size-4" />}
       title="云端服务"
-      description="题目提交的目标服务与所属考场；考场需先在云端后台创建。"
+      description="页面解析、题目存储与实时答题都由云端完成；保存地址后再登录账户。"
     >
       <Field
         htmlFor="cloud-url"
@@ -230,276 +190,430 @@ function CloudSection({
           value={draft.cloud.baseUrl}
           invalid={!!issues['cloud.baseUrl']}
           onBlur={() => touch('cloud.baseUrl')}
-          onChange={(e) => {
-            update((p) => ({ ...p, cloud: { ...p.cloud, baseUrl: e.target.value } }));
-            setTest({ status: 'idle' });
-          }}
+          onChange={(e) => update((p) => ({ ...p, cloud: { ...p.cloud, baseUrl: e.target.value } }))}
         />
       </Field>
-      <Field
-        htmlFor="exam-room"
-        label="考场标识"
-        required
-        hint="每道题都会归入该考场；未填写时插件不可用。"
-        error={issues['cloud.examRoomId']}
-      >
-        <Input
-          id="exam-room"
-          placeholder="在云端后台创建考场后获得"
-          value={draft.cloud.examRoomId}
-          invalid={!!issues['cloud.examRoomId']}
-          onBlur={() => touch('cloud.examRoomId')}
-          onChange={(e) => {
-            update((p) => ({ ...p, cloud: { ...p.cloud, examRoomId: e.target.value } }));
-            setTest({ status: 'idle' });
-          }}
-        />
-      </Field>
-      <div className="flex flex-wrap items-center gap-3 rounded-lg bg-muted px-4 py-3">
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={runTest}
-          loading={test.status === 'loading'}
-          disabled={!canTest}
-        >
-          {test.status !== 'loading' && <PlugZap className="size-4" />} 测试考场
-        </Button>
-        <ExamTestResult state={test} />
-      </div>
     </Card>
   );
 }
 
-function ExamTestResult({ state }: { state: ExamTestState }) {
-  let body: ReactNode;
-  switch (state.status) {
-    case 'idle':
-      body = <span className="text-muted-foreground">校验考场是否存在且已启用。</span>;
-      break;
-    case 'loading':
-      body = <span className="text-muted-foreground">正在请求…</span>;
-      break;
-    case 'ok':
-      body = (
-        <span className="inline-flex items-center gap-1.5 text-success">
-          <Check className="size-4" />
-          考场可用 · {state.name}
-        </span>
-      );
-      break;
-    case 'error':
-      body = (
-        <span className="inline-flex items-start gap-1.5 text-destructive">
-          <CircleAlert className="mt-0.5 size-4 shrink-0" />
-          <span className="break-all">{state.message}</span>
-        </span>
-      );
-      break;
-  }
-  return <p className="min-w-0 flex-1 text-xs">{body}</p>;
+// ---------------------------------------------------------------------------
+// 账户
+// ---------------------------------------------------------------------------
+
+type Feedback = { kind: 'ok' | 'error'; text: string } | null;
+
+function FeedbackLine({ feedback }: { feedback: Feedback }) {
+  if (!feedback) return null;
+  return feedback.kind === 'ok' ? (
+    <p className="inline-flex items-center gap-1.5 text-xs text-success">
+      <Check className="size-4" /> {feedback.text}
+    </p>
+  ) : (
+    <p className="inline-flex items-start gap-1.5 text-xs text-destructive">
+      <CircleAlert className="mt-0.5 size-4 shrink-0" />
+      <span className="break-all">{feedback.text}</span>
+    </p>
+  );
 }
 
-function AiSection({
-  draft,
-  issues,
-  touch,
-  update,
-  canTest,
-}: SectionProps & { canTest: boolean }) {
-  const provider = AI_PROVIDERS[draft.ai.format];
-  const [showKey, setShowKey] = useState(false);
-  const [test, setTest] = useState<TestState>({ status: 'idle' });
+function AccountSection({
+  account,
+  baseUrl,
+  baseUrlValid,
+  baseUrlDirty,
+}: {
+  account: Account | null;
+  baseUrl: string;
+  baseUrlValid: boolean;
+  baseUrlDirty: boolean;
+}) {
+  const blocker = !baseUrlValid ? '请先填写并保存云端地址' : baseUrlDirty ? '云端地址已修改，请先保存' : null;
 
-  const setAi = (patch: Partial<AiConfig>) =>
-    update((p) => ({ ...p, ai: { ...p.ai, ...patch } }));
+  if (account && account.baseUrl !== baseUrl && baseUrlValid) {
+    return (
+      <Card icon={<UserRound className="size-4" />} title="账户" description="云端地址已变更，请重新登录。">
+        <div className="flex items-center justify-between gap-3 rounded-lg bg-muted px-4 py-3 text-sm">
+          <span className="text-muted-foreground">
+            当前登录：{account.user.email}（{account.baseUrl}）
+          </span>
+          <Button variant="secondary" size="sm" onClick={() => void sendMessage({ type: 'auth:logout' })}>
+            <LogOut className="size-4" /> 退出登录
+          </Button>
+        </div>
+      </Card>
+    );
+  }
 
-  const runTest = async () => {
-    setTest({ status: 'loading' });
+  return account ? (
+    <LoggedInAccount account={account} blocker={blocker} />
+  ) : (
+    <AuthForms baseUrl={baseUrl} blocker={blocker} />
+  );
+}
+
+function LoggedInAccount({ account, blocker }: { account: Account; blocker: string | null }) {
+  const [wallet, setWallet] = useState<{ balanceCents: number; priceCents: number } | null>(null);
+  const [walletError, setWalletError] = useState<string | null>(null);
+  const [code, setCode] = useState('');
+  const [redeeming, setRedeeming] = useState(false);
+  const [feedback, setFeedback] = useState<Feedback>(null);
+
+  const refreshWallet = useCallback(async () => {
     try {
-      const result = await sendMessage({
-        type: 'ai:test',
-        config: normalizeSettings(draft).ai,
-      });
-      setTest({ status: 'ok', result });
+      setWallet(await sendMessage({ type: 'billing:wallet' }));
+      setWalletError(null);
     } catch (error) {
-      setTest({
-        status: 'error',
-        message: error instanceof Error ? error.message : String(error),
-      });
+      setWallet(null);
+      setWalletError(errorText(error));
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshWallet();
+  }, [refreshWallet, account.accessToken]);
+
+  const redeem = async () => {
+    setRedeeming(true);
+    setFeedback(null);
+    try {
+      const result = await sendMessage({ type: 'billing:redeem', code: code.trim() });
+      setFeedback({ kind: 'ok', text: `已充值 ${fmtYuan(result.amountCents)}，余额 ${fmtYuan(result.balanceCents)}` });
+      setCode('');
+      await refreshWallet();
+    } catch (error) {
+      setFeedback({ kind: 'error', text: errorText(error) });
+    } finally {
+      setRedeeming(false);
     }
   };
 
   return (
-    <Card
-      icon={<BotMessageSquare className="size-4" />}
-      title="AI 模型"
-      description="用于从页面中抽取题目。密钥只保存在本地，由插件后台直接调用。"
-    >
-      <div className="space-y-2">
-        <p className="text-sm font-medium">API 格式</p>
-        <div role="radiogroup" className="grid gap-3 sm:grid-cols-3">
-          {AI_API_FORMATS.map((format) => {
-            const p = AI_PROVIDERS[format];
-            const active = format === draft.ai.format;
-            return (
-              <button
-                key={format}
-                type="button"
-                role="radio"
-                aria-checked={active}
-                onClick={() => {
-                  update((prev) => switchFormat(prev, format));
-                  setTest({ status: 'idle' });
-                }}
-                className={cn(
-                  'flex flex-col items-start gap-1 rounded-lg border p-3 text-left transition-colors',
-                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                  active
-                    ? 'border-primary bg-primary/5 ring-1 ring-primary'
-                    : 'border-border hover:border-primary/40 hover:bg-accent/60',
-                )}
-              >
-                <span className="flex w-full items-center justify-between gap-2">
-                  <span className="text-sm font-medium">{p.label}</span>
-                  {active && <Check className="size-4 text-primary" />}
-                </span>
-                <span className="text-xs leading-snug text-muted-foreground">
-                  {p.description}
-                </span>
-              </button>
-            );
-          })}
+    <Card icon={<UserRound className="size-4" />} title="账户" description="每次解析按抽到的题数从余额扣费。">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-muted px-4 py-3 text-sm">
+        <div className="space-y-0.5">
+          <p className="font-medium">{account.user.name || account.user.email}</p>
+          <p className="text-xs text-muted-foreground">{account.user.email}</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Wallet className="size-4 text-muted-foreground" />
+          {wallet ? (
+            <span>
+              余额{' '}
+              <span className={cn('font-semibold', wallet.balanceCents < 0 && 'text-destructive')}>
+                {fmtYuan(wallet.balanceCents)}
+              </span>
+              <span className="text-xs text-muted-foreground"> · 每题 {fmtYuan(wallet.priceCents)}</span>
+            </span>
+          ) : (
+            <span className="text-muted-foreground" title={walletError ?? undefined}>
+              余额 —{walletError ? `（${walletError}）` : ''}
+            </span>
+          )}
+          <Button variant="ghost" size="sm" onClick={() => void refreshWallet()} title="刷新余额">
+            <RefreshCw className="size-4" />
+          </Button>
+          <Button variant="secondary" size="sm" onClick={() => void sendMessage({ type: 'auth:logout' })}>
+            <LogOut className="size-4" /> 退出登录
+          </Button>
         </div>
       </div>
+      <Field htmlFor="redeem-code" label="兑换码" hint="在云端后台获取；输入时可带“-”分隔。">
+        <div className="flex gap-2">
+          <Input
+            id="redeem-code"
+            placeholder="XXXX-XXXX-XXXX-XXXX"
+            className="font-mono"
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+          />
+          <Button onClick={redeem} loading={redeeming} disabled={!code.trim() || !!blocker} title={blocker ?? undefined}>
+            {!redeeming && <Ticket className="size-4" />} 兑换
+          </Button>
+        </div>
+      </Field>
+      <FeedbackLine feedback={feedback} />
+    </Card>
+  );
+}
 
-      <div className="grid gap-5 sm:grid-cols-2">
-        <Field
-          htmlFor="ai-url"
-          label="API 地址"
-          required
-          hint={`默认 ${provider.defaultBaseUrl}`}
-          error={issues['ai.baseUrl']}
-        >
-          <Input
-            id="ai-url"
-            type="url"
-            placeholder={provider.defaultBaseUrl}
-            value={draft.ai.baseUrl}
-            invalid={!!issues['ai.baseUrl']}
-            onBlur={() => touch('ai.baseUrl')}
-            onChange={(e) => setAi({ baseUrl: e.target.value })}
-          />
-        </Field>
-        <Field
-          htmlFor="ai-model"
-          label="模型"
-          required
-          hint="可直接输入任意模型名"
-          error={issues['ai.model']}
-        >
-          <Input
-            id="ai-model"
-            list="model-suggestions"
-            placeholder={provider.defaultModel}
-            value={draft.ai.model}
-            invalid={!!issues['ai.model']}
-            onBlur={() => touch('ai.model')}
-            onChange={(e) => setAi({ model: e.target.value })}
-          />
-          <datalist id="model-suggestions">
-            {provider.modelSuggestions.map((m) => (
-              <option key={m} value={m} />
-            ))}
-          </datalist>
-        </Field>
+function AuthForms({ baseUrl, blocker }: { baseUrl: string; blocker: string | null }) {
+  const [tab, setTab] = useState<'login' | 'register'>('login');
+  const [email, setEmail] = useState('');
+  const [name, setName] = useState('');
+  const [password, setPassword] = useState('');
+  const [captcha, setCaptcha] = useState<{ captchaId: string; imageBase64: string } | null>(null);
+  const [captchaCode, setCaptchaCode] = useState('');
+  const [totpRequired, setTotpRequired] = useState(false);
+  const [totpCode, setTotpCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [feedback, setFeedback] = useState<Feedback>(null);
+
+  const loadCaptcha = async () => {
+    try {
+      setCaptcha(await sendMessage({ type: 'auth:captcha', baseUrl }));
+      setCaptchaCode('');
+    } catch (error) {
+      setFeedback({ kind: 'error', text: errorText(error) });
+    }
+  };
+
+  const submit = async () => {
+    setBusy(true);
+    setFeedback(null);
+    try {
+      if (tab === 'register') {
+        await sendMessage({ type: 'auth:register', baseUrl, email: email.trim(), name: name.trim(), password });
+        return;
+      }
+      const result = await sendMessage({
+        type: 'auth:login',
+        baseUrl,
+        email: email.trim(),
+        password,
+        ...(captcha ? { captchaId: captcha.captchaId, captchaCode: captchaCode.trim() } : {}),
+        ...(totpRequired ? { totpCode: totpCode.trim() } : {}),
+      });
+      if (result.totpRequired) {
+        setTotpRequired(true);
+        setFeedback({ kind: 'error', text: '请输入两步验证码后再次登录' });
+      }
+    } catch (error) {
+      const text = errorText(error);
+      setFeedback({ kind: 'error', text });
+      if (text.includes('验证码')) await loadCaptcha();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const disabled = !!blocker || busy;
+
+  return (
+    <Card icon={<UserRound className="size-4" />} title="账户" description="登录云端账户后即可选择考场并解析页面；没有账户可直接注册。">
+      <div className="inline-flex rounded-md border border-input bg-card p-0.5 text-xs">
+        {(['login', 'register'] as const).map((key) => (
+          <button
+            key={key}
+            type="button"
+            className={cn(
+              'rounded px-3 py-1 font-medium transition-colors',
+              tab === key ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground',
+            )}
+            onClick={() => {
+              setTab(key);
+              setFeedback(null);
+            }}
+          >
+            {key === 'login' ? '登录' : '注册'}
+          </button>
+        ))}
       </div>
-
-      <div className="grid gap-5 sm:grid-cols-[1fr_140px]">
-        <Field htmlFor="ai-key" label="API Key" required error={issues['ai.apiKey']}>
-          <div className="relative">
-            <KeyRound className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              id="ai-key"
-              type={showKey ? 'text' : 'password'}
-              autoComplete="off"
-              spellCheck={false}
-              className="pr-10 pl-9 font-mono"
-              placeholder="sk-…"
-              value={draft.ai.apiKey}
-              invalid={!!issues['ai.apiKey']}
-              onBlur={() => touch('ai.apiKey')}
-              onChange={(e) => setAi({ apiKey: e.target.value })}
+      {tab === 'register' && (
+        <Field htmlFor="auth-name" label="昵称" required>
+          <Input id="auth-name" value={name} onChange={(e) => setName(e.target.value)} disabled={disabled} />
+        </Field>
+      )}
+      <Field htmlFor="auth-email" label="邮箱" required>
+        <Input
+          id="auth-email"
+          type="email"
+          autoComplete="username"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          disabled={disabled}
+        />
+      </Field>
+      <Field htmlFor="auth-password" label="密码" required hint={tab === 'register' ? '至少 8 位' : undefined}>
+        <Input
+          id="auth-password"
+          type="password"
+          autoComplete={tab === 'register' ? 'new-password' : 'current-password'}
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          disabled={disabled}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') void submit();
+          }}
+        />
+      </Field>
+      {tab === 'login' && captcha && (
+        <Field htmlFor="auth-captcha" label="验证码" required hint="点击图片刷新">
+          <div className="flex items-center gap-2">
+            <img
+              src={captcha.imageBase64}
+              alt="验证码"
+              className="h-9 cursor-pointer rounded border border-input"
+              onClick={() => void loadCaptcha()}
             />
-            <button
-              type="button"
-              aria-label={showKey ? '隐藏密钥' : '显示密钥'}
-              onClick={() => setShowKey((v) => !v)}
-              className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
-            >
-              {showKey ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-            </button>
+            <Input
+              id="auth-captcha"
+              value={captchaCode}
+              onChange={(e) => setCaptchaCode(e.target.value)}
+              disabled={disabled}
+            />
           </div>
         </Field>
-        <Field htmlFor="ai-max-tokens" label="最大输出 Token" error={issues['ai.maxTokens']}>
+      )}
+      {tab === 'login' && totpRequired && (
+        <Field htmlFor="auth-totp" label="两步验证码" required>
           <Input
-            id="ai-max-tokens"
-            type="number"
-            min={1}
-            step={256}
-            value={draft.ai.maxTokens}
-            invalid={!!issues['ai.maxTokens']}
-            onBlur={() => touch('ai.maxTokens')}
-            onChange={(e) => setAi({ maxTokens: e.target.valueAsNumber })}
+            id="auth-totp"
+            inputMode="numeric"
+            value={totpCode}
+            onChange={(e) => setTotpCode(e.target.value)}
+            disabled={disabled}
           />
         </Field>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-3 rounded-lg bg-muted px-4 py-3">
+      )}
+      <div className="flex flex-wrap items-center gap-3">
         <Button
-          variant="secondary"
-          size="sm"
-          onClick={runTest}
-          loading={test.status === 'loading'}
-          disabled={!canTest}
+          onClick={submit}
+          loading={busy}
+          disabled={
+            disabled ||
+            !email.trim() ||
+            password.length < (tab === 'register' ? 8 : 1) ||
+            (tab === 'register' && !name.trim())
+          }
+          title={blocker ?? undefined}
         >
-          {test.status !== 'loading' && <PlugZap className="size-4" />} 测试连接
+          {tab === 'login' ? '登录' : '注册并登录'}
         </Button>
-        <TestResult state={test} />
+        {blocker ? <p className="text-xs text-muted-foreground">{blocker}</p> : <FeedbackLine feedback={feedback} />}
       </div>
     </Card>
   );
 }
 
-function TestResult({ state }: { state: TestState }) {
-  let body: ReactNode;
-  switch (state.status) {
-    case 'idle':
-      body = <span className="text-muted-foreground">发送一条最小请求验证地址、密钥与模型。</span>;
-      break;
-    case 'loading':
-      body = <span className="text-muted-foreground">正在请求…</span>;
-      break;
-    case 'ok':
-      body = (
-        <span className="inline-flex items-center gap-1.5 text-success">
-          <Check className="size-4" />
-          连接成功 · {state.result.model || '未知模型'} · {state.result.latencyMs} ms
-          {state.result.usage &&
-            ` · ${state.result.usage.inputTokens + state.result.usage.outputTokens} tokens`}
-        </span>
-      );
-      break;
-    case 'error':
-      body = (
-        <span className="inline-flex items-start gap-1.5 text-destructive">
-          <CircleAlert className="mt-0.5 size-4 shrink-0" />
-          <span className="break-all">{state.message}</span>
-        </span>
-      );
-      break;
-  }
-  return <p className="min-w-0 flex-1 text-xs">{body}</p>;
+// ---------------------------------------------------------------------------
+// 考场
+// ---------------------------------------------------------------------------
+
+function RoomSection({ draft, issues, touch, update, loggedIn }: SectionProps & { loggedIn: boolean }) {
+  const [rooms, setRooms] = useState<{ id: string; name: string; status: boolean }[] | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [newName, setNewName] = useState('');
+  const [creating, setCreating] = useState(false);
+  const [feedback, setFeedback] = useState<Feedback>(null);
+
+  const select = useCallback(
+    (room: { id: string; name: string } | null) => {
+      update((p) => ({
+        ...p,
+        cloud: { ...p.cloud, examRoomId: room?.id ?? '', examRoomName: room?.name ?? '' },
+      }));
+      touch('cloud.examRoomId');
+    },
+    [touch, update],
+  );
+
+  const load = useCallback(async () => {
+    try {
+      const list = await sendMessage({ type: 'rooms:list' });
+      setRooms(list);
+      setLoadError(null);
+      return list;
+    } catch (error) {
+      setRooms(null);
+      setLoadError(errorText(error));
+      return null;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!loggedIn) {
+      setRooms(null);
+      return;
+    }
+    void load();
+  }, [loggedIn, load]);
+
+  const create = async () => {
+    setCreating(true);
+    setFeedback(null);
+    try {
+      const room = await sendMessage({ type: 'rooms:create', name: newName.trim() });
+      setNewName('');
+      await load();
+      select(room);
+      setFeedback({ kind: 'ok', text: `已创建并选中「${room.name}」，记得保存。` });
+    } catch (error) {
+      setFeedback({ kind: 'error', text: errorText(error) });
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const selectedMissing =
+    rooms !== null && draft.cloud.examRoomId !== '' && !rooms.some((r) => r.id === draft.cloud.examRoomId);
+
+  return (
+    <Card
+      icon={<DoorOpen className="size-4" />}
+      title="考场"
+      description="每道题都会归入所选考场；只能看到自己创建的考场。"
+    >
+      {!loggedIn ? (
+        <p className="rounded-lg bg-muted px-4 py-3 text-sm text-muted-foreground">登录后可选择或新建考场。</p>
+      ) : (
+        <>
+          <Field
+            htmlFor="exam-room"
+            label="当前考场"
+            required
+            error={issues['cloud.examRoomId'] ?? (selectedMissing ? '所选考场已不存在，请重新选择' : undefined)}
+            hint={loadError ? `加载考场失败：${loadError}` : undefined}
+          >
+            <div className="flex gap-2">
+              <select
+                id="exam-room"
+                className={cn(
+                  'h-9 w-full rounded-md border border-input bg-card px-3 text-sm text-foreground shadow-xs',
+                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                )}
+                value={draft.cloud.examRoomId}
+                onChange={(e) => select(rooms?.find((r) => r.id === e.target.value) ?? null)}
+                onBlur={() => touch('cloud.examRoomId')}
+                disabled={rooms === null}
+              >
+                <option value="">{rooms === null ? '正在加载…' : '请选择考场'}</option>
+                {selectedMissing && (
+                  <option value={draft.cloud.examRoomId}>{draft.cloud.examRoomName || draft.cloud.examRoomId}（已删除）</option>
+                )}
+                {rooms?.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.name}
+                    {r.status ? '' : '（已禁用）'}
+                  </option>
+                ))}
+              </select>
+              <Button variant="secondary" size="sm" className="h-9" onClick={() => void load()} title="刷新列表">
+                <RefreshCw className="size-4" />
+              </Button>
+            </div>
+          </Field>
+          <Field htmlFor="new-room" label="新建考场">
+            <div className="flex gap-2">
+              <Input
+                id="new-room"
+                placeholder="考场名称，如「期末复习」"
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && newName.trim()) void create();
+                }}
+              />
+              <Button onClick={create} loading={creating} disabled={!newName.trim()}>
+                {!creating && <Plus className="size-4" />} 新建
+              </Button>
+            </div>
+          </Field>
+          <FeedbackLine feedback={feedback} />
+        </>
+      )}
+    </Card>
+  );
 }
 
 export default App;

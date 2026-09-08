@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Check, CircleAlert, ScanSearch, Settings2, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { screenshotBytes } from '@/utils/screenshot';
-import { AI_PROVIDERS } from '@/utils/ai';
+import { accountItem, type Account } from '@/utils/account';
 import { analyzeActiveTab } from '@/utils/analyze-active-tab';
 import { cn } from '@/utils/cn';
 import { sendMessage, type PageReport } from '@/utils/messages';
@@ -16,22 +16,47 @@ type AnalyzeState =
 
 function App() {
   const [settings, setSettings] = useState<Settings | null>(null);
+  const [account, setAccount] = useState<Account | null | undefined>(undefined);
+  const [wallet, setWallet] = useState<{ balanceCents: number; priceCents: number } | null | undefined>(undefined);
   const [analyze, setAnalyze] = useState<AnalyzeState>({ status: 'idle' });
 
   useEffect(() => {
     settingsItem.getValue().then(setSettings);
     return settingsItem.watch((value) => setSettings(value));
   }, []);
+  useEffect(() => {
+    accountItem.getValue().then(setAccount);
+    return accountItem.watch((value) => setAccount(value));
+  }, []);
 
-  if (!settings) {
+  const loggedIn = !!settings && !!account && account.baseUrl === settings.cloud.baseUrl;
+  useEffect(() => {
+    if (!loggedIn) {
+      setWallet(undefined);
+      return;
+    }
+    let cancelled = false;
+    sendMessage({ type: 'billing:wallet' })
+      .then((w) => {
+        if (!cancelled) setWallet(w);
+      })
+      .catch(() => {
+        if (!cancelled) setWallet(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [loggedIn, analyze.status]);
+
+  if (!settings || account === undefined) {
     return <div className="p-4 text-xs text-muted-foreground">加载中…</div>;
   }
 
   const issues = validateSettings(settings);
   const cloudOk = !issues['cloud.baseUrl'];
   const examOk = !issues['cloud.examRoomId'];
-  const aiOk =
-    !issues['ai.baseUrl'] && !issues['ai.apiKey'] && !issues['ai.model'] && !issues['ai.maxTokens'];
+  const readyToAnalyze = cloudOk && loggedIn && examOk;
+  const fmtYuan = (cents: number): string => `¥${(cents / 100).toFixed(2)}`;
 
   const runAnalyze = async () => {
     setAnalyze({ status: 'loading' });
@@ -54,30 +79,31 @@ function App() {
         <div className="min-w-0 flex-1">
           <h1 className="text-sm font-semibold leading-tight">GetTopic</h1>
           <p className="text-[11px] text-muted-foreground">
-            {aiOk ? 'AI 已就绪，可分析当前页面' : '请先配置 AI 模型'}
+            {readyToAnalyze ? '已就绪，可分析当前页面' : '请先完成设置'}
           </p>
         </div>
         <span
-          className={cn('size-2 rounded-full', aiOk ? 'bg-success' : 'bg-warning')}
+          className={cn('size-2 rounded-full', readyToAnalyze ? 'bg-success' : 'bg-warning')}
           aria-hidden
         />
       </header>
 
       <ul className="divide-y px-4">
         <StatusRow
-          ok={aiOk}
-          label="AI 模型"
-          value={aiOk ? `${AI_PROVIDERS[settings.ai.format].label} · ${settings.ai.model}` : '未配置'}
-        />
-        <StatusRow
           ok={cloudOk}
           label="云端服务"
-          value={cloudOk ? new URL(settings.cloud.baseUrl).host : '未配置（提交时需要）'}
+          value={cloudOk ? new URL(settings.cloud.baseUrl).host : '未配置'}
         />
+        <StatusRow ok={loggedIn} label="账户" value={loggedIn ? account.user.email : '未登录'} />
         <StatusRow
           ok={examOk}
           label="考场"
-          value={examOk ? settings.cloud.examRoomId : '未填写（提交时需要）'}
+          value={examOk ? settings.cloud.examRoomName || `#${settings.cloud.examRoomId}` : '未选择'}
+        />
+        <StatusRow
+          ok={!!wallet && wallet.balanceCents >= wallet.priceCents}
+          label="余额"
+          value={wallet ? `${fmtYuan(wallet.balanceCents)} · 每题 ${fmtYuan(wallet.priceCents)}` : wallet === undefined && loggedIn ? '加载中…' : '—'}
         />
       </ul>
 
@@ -86,7 +112,7 @@ function App() {
           className="w-full"
           onClick={runAnalyze}
           loading={analyze.status === 'loading'}
-          disabled={!aiOk}
+          disabled={!readyToAnalyze}
         >
           {analyze.status !== 'loading' && <ScanSearch className="size-4" />}
           {analyze.status === 'loading' ? '正在分析页面…' : '分析当前页面'}

@@ -1,5 +1,5 @@
 import { browser } from 'wxt/browser';
-import type { PageAnalysis, PageNavigation } from '@/utils/agent';
+import type { PageAnalysis, PageNavigation } from '@/utils/analysis';
 import { diffAnswers, readAnswers } from '@/utils/live/answers';
 import { buildApplyPlan } from '@/utils/live/apply-answer';
 import { clientLabel } from '@/utils/live/client-label';
@@ -627,11 +627,12 @@ export default defineContentScript({
 
     // ---- 检测主流程 ----
 
-    // 同一时间只跑一次；按钮/快捷键/popup 重复触发默认共用同一请求，`force` 则放弃旧分析重新采集。
+    // 同一时间只跑一次；按钮/快捷键/popup 重复触发默认共用同一请求，`force` 则放弃旧解析重新采集。
+    // 解析、入库与扣费在云端一次完成（AnalyzePage）。
     const run = (options: { force?: boolean } = {}): Promise<PageReport> => {
       if (inFlight && !options.force) return inFlight;
       if (inFlight && activeRequestId) {
-        void sendMessage({ type: 'agent:cancel', requestId: activeRequestId }).catch(() => {});
+        void sendMessage({ type: 'cloud:cancel', requestId: activeRequestId }).catch(() => {});
       }
       const seq = ++runSeq;
       const requestId = `${Date.now()}-${seq}`;
@@ -643,53 +644,55 @@ export default defineContentScript({
         setBadge('running', '同步中…', '· 正在截图');
         const screenshot = await captureScreenshot(badge);
         ensureCurrent();
-        setBadge('running', '同步中…', '· 正在分析');
         stampRefs(document);
         const snapshot = serializePage(document);
         lastAnalyzedFingerprint = pageFingerprint(snapshot.html);
         console.log(
-          `[GetTopic] 已采集页面：${snapshot.html.length} 字符${snapshot.truncated ? '（已截断）' : ''}，正在请求 AI…`,
+          `[GetTopic] 已采集页面：${snapshot.html.length} 字符${snapshot.truncated ? '（已截断）' : ''}，正在请求云端解析…`,
         );
-        const analysis = await sendMessage({ type: 'agent:analyze', snapshot, requestId });
+        // 先连上实时会话，让本次解析产生的报告直接成为会话当前页；连接失败不阻断解析。
+        if (!liveSession) await connect();
         ensureCurrent();
+        setBadge('running', '同步中…', '· 正在分析');
+        const result = await sendMessage({
+          type: 'cloud:analyze',
+          snapshot,
+          screenshot,
+          sessionToken: liveSession?.sessionToken,
+          requestId,
+        });
+        ensureCurrent();
+        const { analysis } = result;
         currentNavigation = analysis.navigation;
         logAnalysis(analysis);
         logScreenshot(screenshot);
         const report: PageReport = { url: snapshot.url, title: snapshot.title, analysis, screenshot };
 
-        if (analysis.isQuizPage && analysis.questions.length > 0) {
-          setBadge('running', '同步中…', '· 正在提交');
-          if (!liveSession) await connect();
-          ensureCurrent();
-          try {
-            const { reportId, questionIds } = await sendMessage({
-              type: 'cloud:submit',
-              report,
-              sessionToken: liveSession?.sessionToken,
-            });
-            ensureCurrent();
-            console.log('[GetTopic] 已提交云端', { reportId, questionIds });
-            currentReportId = reportId;
-            currentQuestions = analysis.questions.map((q, i) => ({
-              questionId: questionIds[i] ?? '',
-              index: q.index,
-              type: q.type,
-              ref: q.ref,
-              options: q.options.map((o) => ({ label: o.label, ref: o.ref })),
-            }));
-            lastAnswerSnapshot.clear();
-            remoteTracker.reset();
-            latestRemoteAnswers = [];
-            renderPanel();
-            setBadge('done', `已同步 · ${analysis.questions.length} 题`, '· 点击重新同步');
-          } catch (error) {
-            if (error instanceof RunSuperseded) throw error;
-            const message = error instanceof Error ? error.message : String(error);
-            console.warn('[GetTopic] 未提交：', message);
-            currentReportId = '0';
-            currentQuestions = [];
-            setBadge('error', '同步失败', message);
-          }
+        if (result.reportId !== '0') {
+          console.log('[GetTopic] 已同步云端', {
+            reportId: result.reportId,
+            questionIds: result.questionIds,
+            chargedCents: result.chargedCents,
+            balanceCents: result.balanceCents,
+          });
+          currentReportId = result.reportId;
+          currentQuestions = analysis.questions.map((q, i) => ({
+            questionId: result.questionIds[i] ?? '',
+            index: q.index,
+            type: q.type,
+            ref: q.ref,
+            options: q.options.map((o) => ({ label: o.label, ref: o.ref })),
+          }));
+          lastAnswerSnapshot.clear();
+          remoteTracker.reset();
+          latestRemoteAnswers = [];
+          renderPanel();
+          const fmt = (cents: number): string => (cents / 100).toFixed(2);
+          setBadge(
+            'done',
+            `已同步 · ${analysis.questions.length} 题`,
+            `· 本次 ¥${fmt(result.chargedCents)} · 余额 ¥${fmt(result.balanceCents)}`,
+          );
         } else {
           currentReportId = '0';
           currentQuestions = [];

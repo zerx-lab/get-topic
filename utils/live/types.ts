@@ -1,4 +1,4 @@
-import type { QuestionType } from '../agent/types';
+import type { QuestionType } from '../analysis';
 
 /** 一个选项的 label 与其对应可点击元素的 data-gt 锚点；抽题阶段没能定位则为 null。 */
 export interface LiveOptionRef {
