@@ -55,7 +55,7 @@ function logAnalysis(analysis: PageAnalysis): void {
 type BadgeStatus = 'idle' | 'running' | 'done' | 'error' | 'paused';
 
 const BADGE_CSS = `
-::host { all: initial; }
+:host { all: initial; }
 .stack {
   position: fixed; right: 16px; bottom: 16px; z-index: 2147483647;
   display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
@@ -63,22 +63,35 @@ const BADGE_CSS = `
 }
 .stack.dragging { transition: none; }
 .stack.dragging .badge { cursor: grabbing; }
-.badge {
-  position: relative;
-  display: inline-flex; align-items: center; gap: 8px;
-  padding: 8px 12px 8px 10px; border-radius: 999px;
-  font: 500 12px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-  color: #1f2329; background: #fff; border: 1px solid #e5e6eb;
-  transition: transform .15s, box-shadow .15s; max-width: 320px; cursor: grab;
+/* 折叠态：横向双灯胶囊（左连接、右同步）；hover / 进行中 / 出错时展开成两行文字。 */
+.pill {
+  display: flex; flex-direction: row; align-items: stretch;
+  padding: 4px; border-radius: 999px;
+  background: #fff; border: 1px solid #e5e6eb;
+  box-shadow: 0 2px 8px rgba(0,0,0,.08);
+  transition: box-shadow .15s, border-color .15s;
 }
-.badge:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(0,0,0,.16); }
+.pill:hover { box-shadow: 0 6px 20px rgba(0,0,0,.16); }
+.pill:hover, .pill[data-expanded] { flex-direction: column; border-radius: 14px; }
+.pill[data-alert] { border-color: #c9363e; }
+.badge {
+  display: inline-flex; align-items: center; gap: 0;
+  padding: 6px; border-radius: 999px; border: 0; background: transparent;
+  font: 500 12px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: #1f2329; max-width: 320px; cursor: grab;
+}
+.badge:hover { background: rgba(0,0,0,.05); }
 .badge[data-status="running"] { cursor: progress; }
+.pill:hover .badge, .pill[data-expanded] .badge { gap: 8px; padding: 6px 10px 6px 6px; }
 .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: #9aa3af; }
 [data-status="running"] .dot { background: #1677ff; animation: pulse 1s ease-in-out infinite; }
 [data-status="done"] .dot { background: #3fa266; }
 [data-status="error"] .dot { background: #c9363e; }
 [data-status="paused"] .dot { background: #e6a23c; }
-.text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.text, .hint { display: none; white-space: nowrap; }
+.pill:hover .text, .pill[data-expanded] .text,
+.pill:hover .hint, .pill[data-expanded] .hint { display: inline; }
+.text { overflow: hidden; text-overflow: ellipsis; }
 .hint { color: #646a73; font-weight: 400; }
 @keyframes pulse { 0%,100% { opacity: 1; transform: scale(1);} 50% { opacity: .4; transform: scale(.7);} }
 .panel {
@@ -91,12 +104,18 @@ const BADGE_CSS = `
 .panel-row { padding: 2px 0; white-space: pre-wrap; word-break: break-word; }
 .panel-row + .panel-row { border-top: 1px dashed #e5e6eb; }
 @media (prefers-color-scheme: dark) {
-  .badge { color: #e7eaf0; background: #181b21; border-color: #303640; box-shadow: 0 4px 16px rgba(0,0,0,.5); }
+  .pill { background: #181b21; border-color: #303640; box-shadow: 0 4px 16px rgba(0,0,0,.5); }
+  .pill[data-alert] { border-color: #c9363e; }
+  .badge { color: #e7eaf0; }
+  .badge:hover { background: rgba(255,255,255,.08); }
   .hint { color: #9aa3af; }
   .panel { color: #e7eaf0; background: #181b21; border-color: #303640; box-shadow: 0 4px 16px rgba(0,0,0,.5); }
   .panel-row + .panel-row { border-top-color: #303640; }
 }
 `;
+
+/** 状态离开 running/error 后，展开态再停留多久自动折叠。 */
+const BADGE_COLLAPSE_DELAY_MS = 2500;
 
 const BADGE_POS_KEY = 'gettopic:badge:pos';
 const DRAG_THRESHOLD_PX = 4;
@@ -191,12 +210,32 @@ function installDrag(stack: HTMLElement): void {
   });
 }
 
-/** 页面右下角两个悬浮按钮（上：远程协助状态；下：检测/上传）+ 远程答案面板，Shadow DOM 隔离样式。 */
+/** 页面右下角双灯胶囊（左：远程协助状态；右：检测/上传）+ 远程答案面板，Shadow DOM 隔离样式。稳态只显示两颗色灯；hover / 进行中 / 出错时展开为两行文字。 */
 function mountBadge(handlers: { onDetect: () => void; onAssist: () => void }) {
   const host = document.createElement('gettopic-badge');
   const root = host.attachShadow({ mode: 'closed' });
   const style = document.createElement('style');
   style.textContent = BADGE_CSS;
+  const pill = document.createElement('div');
+  pill.className = 'pill';
+
+  // 任一按钮处于 running/error 即保持展开；离开后延迟折叠，让「已同步 · N 题」之类结果被看到。
+  const holds = new Set<object>();
+  const errors = new Set<object>();
+  let collapseTimer: number | undefined;
+  const render = () => {
+    pill.toggleAttribute('data-alert', errors.size > 0);
+    if (holds.size > 0) {
+      clearTimeout(collapseTimer);
+      collapseTimer = undefined;
+      pill.setAttribute('data-expanded', '');
+    } else if (collapseTimer === undefined) {
+      collapseTimer = window.setTimeout(() => {
+        collapseTimer = undefined;
+        pill.removeAttribute('data-expanded');
+      }, BADGE_COLLAPSE_DELAY_MS);
+    }
+  };
 
   const makeButton = (onClick: () => void) => {
     const button = document.createElement('button');
@@ -214,7 +253,13 @@ function mountBadge(handlers: { onDetect: () => void; onAssist: () => void }) {
       button.dataset.status = status;
       text.textContent = label;
       hint.textContent = extra;
-      button.title = title;
+      // 折叠态只剩色灯，把完整文案放进 title 兜底。
+      button.title = title || (extra ? `${label} ${extra}` : label);
+      if (status === 'running' || status === 'error') holds.add(button);
+      else holds.delete(button);
+      if (status === 'error') errors.add(button);
+      else errors.delete(button);
+      render();
     };
     return { button, set };
   };
@@ -223,9 +268,10 @@ function mountBadge(handlers: { onDetect: () => void; onAssist: () => void }) {
   const panel = document.createElement('div');
   panel.className = 'panel';
   panel.hidden = true;
+  pill.append(assist.button, detect.button);
   const stack = document.createElement('div');
   stack.className = 'stack';
-  stack.append(panel, assist.button, detect.button);
+  stack.append(panel, pill);
   root.append(style, stack);
   document.documentElement.appendChild(host);
   installDrag(stack);
