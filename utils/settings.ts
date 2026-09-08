@@ -52,6 +52,11 @@ function isHttpUrl(value: string): boolean {
   }
 }
 
+/** 去掉 Linux 终端 / 网页复制常带的零宽字符、BOM、控制符与内部空白；密钥本身不会含这些字符。 */
+const API_KEY_NOISE = /[\s\u200B-\u200D\u2060\uFEFF\p{Cc}]/gu;
+/** HTTP 头只接受可见 ASCII，否则 fetch 直接抛 "Invalid value"。 */
+const HEADER_SAFE = /^[\x21-\x7e]+$/;
+
 /** 返回字段级校验信息；空对象表示可用。 */
 export function validateSettings(settings: Settings): SettingsIssues {
   const issues: SettingsIssues = {};
@@ -65,7 +70,9 @@ export function validateSettings(settings: Settings): SettingsIssues {
   if (!AI_API_FORMATS.includes(ai.format)) issues['ai.format'] = '未知的 API 格式';
   if (!ai.baseUrl.trim()) issues['ai.baseUrl'] = '请填写 API 地址';
   else if (!isHttpUrl(ai.baseUrl)) issues['ai.baseUrl'] = '必须是 http(s) 地址';
-  if (!ai.apiKey.trim()) issues['ai.apiKey'] = '请填写 API Key';
+  const apiKey = ai.apiKey.replace(API_KEY_NOISE, '');
+  if (!apiKey) issues['ai.apiKey'] = '请填写 API Key';
+  else if (!HEADER_SAFE.test(apiKey)) issues['ai.apiKey'] = 'API Key 含非 ASCII 字符（如中文或全角符号），请重新复制';
   if (!ai.model.trim()) issues['ai.model'] = '请填写模型名称';
   if (!Number.isInteger(ai.maxTokens) || ai.maxTokens < 1) {
     issues['ai.maxTokens'] = '必须是正整数';
@@ -87,7 +94,7 @@ export function normalizeSettings(settings: Settings): Settings {
     ai: {
       format,
       baseUrl: settings.ai.baseUrl.trim().replace(/\/+$/, ''),
-      apiKey: settings.ai.apiKey.trim(),
+      apiKey: settings.ai.apiKey.replace(API_KEY_NOISE, ''),
       model: settings.ai.model.trim(),
       maxTokens: Math.max(1, Math.floor(settings.ai.maxTokens) || 0),
     },
