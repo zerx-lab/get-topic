@@ -10,6 +10,11 @@ import { QuestionService } from "./exam_pb";
 export const analyzePage = QuestionService.method.analyzePage;
 
 /**
+ * @generated from rpc zerx.v1.QuestionService.SubmitPage
+ */
+export const submitPage = QuestionService.method.submitPage;
+
+/**
  * @generated from rpc zerx.v1.QuestionService.ListQuestions
  */
 export const listQuestions = QuestionService.method.listQuestions;

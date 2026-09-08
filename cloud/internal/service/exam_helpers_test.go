@@ -45,13 +45,14 @@ const testStartingBalance = 100_000
 // fresh in-memory DB, a local-disk storage backend under a temp dir, and a
 // fakeAI.
 type examTestEnv struct {
-	db       *gorm.DB
-	store    storage.Storage
-	ai       *fakeAI
-	rooms    *ExamRoomService
-	question *QuestionService
-	live     *LiveService
-	billing  *BillingService
+	db        *gorm.DB
+	store     storage.Storage
+	ai        *fakeAI
+	rooms     *ExamRoomService
+	question  *QuestionService
+	live      *LiveService
+	billing   *BillingService
+	templates *PageTemplateService
 }
 
 func newExamTestEnv(t *testing.T) *examTestEnv {
@@ -76,13 +77,14 @@ func newExamTestEnv(t *testing.T) *examTestEnv {
 	fake := &fakeAI{text: oneQuestionJSON}
 
 	return &examTestEnv{
-		db:       db,
-		store:    store,
-		ai:       fake,
-		rooms:    NewExamRoomService(db, store),
-		question: NewQuestionService(db, store, m, fake, cache),
-		live:     NewLiveService(db, m),
-		billing:  NewBillingService(db, cache),
+		db:        db,
+		store:     store,
+		ai:        fake,
+		rooms:     NewExamRoomService(db, store),
+		question:  NewQuestionService(db, store, m, fake, cache),
+		live:      NewLiveService(db, m),
+		billing:   NewBillingService(db, cache),
+		templates: NewPageTemplateService(db),
 	}
 }
 

@@ -14,7 +14,8 @@ export interface SerializeOptions {
   isVisible?: (el: Element) => boolean;
 }
 
-const SKIP_TAGS: Record<string, true> = {
+/** 序列化与结构签名都跳过的标签（大写 tagName）。 */
+export const SKIP_TAGS: Record<string, true> = {
   SCRIPT: true,
   STYLE: true,
   NOSCRIPT: true,
@@ -64,7 +65,8 @@ function escapeText(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 }
 
-function defaultIsVisible(el: Element): boolean {
+/** 默认可见性判定：有布局盒即可见。 */
+export function defaultIsVisible(el: Element): boolean {
   return el.getClientRects().length > 0;
 }
 

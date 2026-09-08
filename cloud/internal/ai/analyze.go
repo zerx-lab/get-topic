@@ -51,7 +51,7 @@ const SystemPrompt = `你是网页题目抽取助手。输入是一个网页的�
 - 选项 label 使用页面上的标号（A/B/C/1/2/3…）；页面没有标号时按顺序生成 A、B、C…。
 - 判断题 type 为 "judge"，选项通常为对/错、正确/错误、是/否。
 - ref 字段只能填 HTML 中真实出现的 data-gt 属性值（字符串形式的数字），不确定或页面上没有就填 null，绝不臆造；options[].ref 填可点击选中该选项的元素（input/label/role=radio/role=checkbox/role=option 等）的 data-gt，Question.ref 只对 fill/short 题型填其输入框（input/textarea）的 data-gt。
-- navigation.next/prev 填页面上「下一题/上一题」或「Next/Prev」「下一页/上一页」等导航按钮元素的 data-gt，没有对应按钮或不确定填 null；navigation.jumps 列出答题卡/题号导航中每个可点击题号对应元素的 index 与 data-gt，题号或元素不确定的不列入该数组。
+- navigation.next/prev 填页面上「下一题/上一题」或「Next/Prev」「下一页/上一页」等导航按钮元素的 data-gt，没有对应按钮或不确定填 null；navigation.jumps 必须完整列出答题卡/题号导航中全部可点击题号对应元素的 index 与 data-gt（即使有上百个也逐个列出，不要省略、不要只列部分、不要用省略号），题号或元素不确定的不列入该数组；页面没有答题卡/题号导航时 jumps 为空数组。
 - 答题卡、题号导航、进度条、按钮等不是题目，但其中的下一题/上一题按钮与题号跳转元素需按上面的规则填入 navigation。
 - 不是答题页面时 questions 为空数组。
 - 只输出 JSON，不要输出任何解释、Markdown 代码块或其他文字。`

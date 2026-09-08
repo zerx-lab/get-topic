@@ -92,15 +92,42 @@ export function formatQuestionText(q: Question, t: TranslateFn = defaultTranslat
   return sections.filter(Boolean).join("\n\n");
 }
 
+// formatQuestionFull is formatQuestionText plus the live-answering state:
+// what the plugin last observed the user selecting on the page and what the
+// operator sent remotely (with its note). Used by the live "copy everything"
+// action so nothing the cloud knows about the question is left out.
+export function formatQuestionFull(q: Question, t: TranslateFn = defaultTranslate): string {
+  const sections: string[] = [formatQuestionText(q, t)];
+  sections.push(`${t("live.userAnswerLabel")}: ${q.userAnswer?.trim() || t("live.userAnswerEmpty")}`);
+  const remote = q.remoteAnswer?.trim();
+  sections.push(`${t("live.remoteAnswerLabel")}: ${remote || t("live.remoteAnswerNone")}`);
+  if (q.remoteNote.trim()) sections.push(`${t("live.remoteNoteSent")}: ${q.remoteNote.trim()}`);
+  return sections.join("\n");
+}
+
+export interface PageContext {
+  title: string;
+  url?: string;
+  capturedAt?: string;
+}
+
 // formatQuestionsPage joins every question on a page into one copy-paste
-// block, prefixed with the page/exam title.
+// block, prefixed with the page/exam title and, when known, the source URL
+// and capture time; each question carries its live-answering state.
 export function formatQuestionsPage(
   questions: Question[],
-  title: string,
+  page: PageContext,
   t: TranslateFn = defaultTranslate,
 ): string {
-  const body = questions.map((q) => formatQuestionText(q, t)).join("\n\n");
-  return [title.trim(), body].filter(Boolean).join("\n\n");
+  const header = [
+    page.title.trim(),
+    page.url ? `${t("questions.pageUrl")}: ${page.url}` : "",
+    page.capturedAt ? `${t("questions.capturedAt")}: ${page.capturedAt}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+  const body = questions.map((q) => formatQuestionFull(q, t)).join("\n\n");
+  return [header, body].filter(Boolean).join("\n\n");
 }
 
 // getQuestionImages extracts the `extra.images` string array (if present) so

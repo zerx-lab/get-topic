@@ -19,15 +19,15 @@ import (
 // (password hash intentionally omitted).
 func toProtoUser(u model.User, roles []string, totpEnabled bool, m *media.Media) *zerxv1.User {
 	return &zerxv1.User{
-		Id:          u.ID,
-		Email:       u.Email,
-		Name:        u.Name,
-		Roles:       roles,
-		CreatedAt:   u.CreatedAt.Format(time.RFC3339),
-		Nickname:    u.Nickname,
-		Avatar:      m.ResolveAvatar(u.Avatar),
-		Phone:       u.Phone,
-		Status:      u.Status,
+		Id:           u.ID,
+		Email:        u.Email,
+		Name:         u.Name,
+		Roles:        roles,
+		CreatedAt:    u.CreatedAt.Format(time.RFC3339),
+		Nickname:     u.Nickname,
+		Avatar:       m.ResolveAvatar(u.Avatar),
+		Phone:        u.Phone,
+		Status:       u.Status,
 		TotpEnabled:  totpEnabled,
 		BalanceCents: u.BalanceCents,
 	}
@@ -279,6 +279,23 @@ func toProtoRedeemCode(c model.RedeemCode) *zerxv1.RedeemCode {
 	return out
 }
 
+func toProtoPageTemplate(t model.PageTemplate) *zerxv1.PageTemplate {
+	return &zerxv1.PageTemplate{
+		Id:        t.ID,
+		Host:      t.Host,
+		Signature: t.Signature,
+		Body:      t.Body,
+		Version:   t.Version,
+		CreatedBy: t.CreatedBy,
+		Hits:      t.Hits,
+		Failures:  t.Failures,
+		Disabled:  t.Disabled(),
+		CreatedAt: t.CreatedAt.Format(time.RFC3339),
+		UpdatedAt: t.UpdatedAt.Format(time.RFC3339),
+		LastHitAt: optionalTime(t.LastHitAt),
+	}
+}
+
 // toProtoReport maps a report row to its proto representation. f is the
 // screenshot's file row (nil when the report has no screenshot); count is the
 // report's question count, batched by the caller.
@@ -295,6 +312,9 @@ func toProtoReport(r model.Report, f *model.File, count int64, m *media.Media) *
 	}
 	if r.AnalysisTitle != nil {
 		out.AnalysisTitle = r.AnalysisTitle
+	}
+	if r.TemplateID != nil {
+		out.TemplateId = *r.TemplateID
 	}
 	if f != nil {
 		out.Screenshot = &zerxv1.Screenshot{

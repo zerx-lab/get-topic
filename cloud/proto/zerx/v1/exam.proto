@@ -25,6 +25,7 @@ service ExamRoomService {
 // (selfServe) and is authorised by exam room ownership.
 service QuestionService {
   rpc AnalyzePage(AnalyzePageRequest) returns (AnalyzePageResponse);
+  rpc SubmitPage(SubmitPageRequest) returns (SubmitPageResponse);
   rpc ListQuestions(ListQuestionsRequest) returns (ListQuestionsResponse);
   rpc GetQuestion(GetQuestionRequest) returns (GetQuestionResponse);
   rpc DeleteQuestion(DeleteQuestionRequest) returns (DeleteQuestionResponse);
@@ -156,7 +157,7 @@ message PageAnalysis {
   bool is_quiz_page = 1;
   string reason = 2;
   optional string title = 3;
-  repeated QuestionInput questions = 4;
+  repeated QuestionInput questions = 4 [(buf.validate.field).repeated.max_items = 200];
   PageNavigation navigation = 5;
 }
 
@@ -187,6 +188,29 @@ message AnalyzePageResponse {
   int64 balance_cents = 5;
 }
 
+// SubmitPage:插件用已学习模板在本地抽取后直接提交结构化结果,不经 AI;
+// 入库与扣费与 AnalyzePage 相同。模板须属于页面 url 的 host。
+message SubmitPageRequest {
+  uint64 exam_room_id = 1 [(buf.validate.field).uint64.gt = 0];
+  string url = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 2048
+  }];
+  string title = 3 [(buf.validate.field).string.max_len = 512];
+  PageAnalysis analysis = 4 [(buf.validate.field).required = true];
+  optional ScreenshotInput screenshot = 5;
+  // 见 live.proto;空 = 无会话。须属于同一考场。
+  string session_token = 6;
+  uint64 template_id = 7 [(buf.validate.field).uint64.gt = 0];
+}
+
+message SubmitPageResponse {
+  uint64 report_id = 1;
+  repeated uint64 question_ids = 2;
+  int64 charged_cents = 3;
+  int64 balance_cents = 4;
+}
+
 // ---------------------------------------------------------------------------
 // Stored shapes returned to the admin UI.
 // ---------------------------------------------------------------------------
@@ -213,6 +237,8 @@ message Report {
   int64 question_count = 9;
   string created_at = 10;
   NavigationInput navigation = 11;
+  // 抽取该页所用的页面模板;0 = AI 解析。
+  uint64 template_id = 12;
 }
 
 message Question {

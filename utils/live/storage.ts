@@ -1,35 +1,27 @@
+import { storage } from 'wxt/utils/storage';
+
 export interface LiveSessionRef {
   sessionId: string;
   sessionToken: string;
 }
 
-const STORAGE_KEY = 'gettopic:live';
-
-function isLiveSessionRef(value: unknown): value is LiveSessionRef {
-  return (
-    !!value &&
-    typeof value === 'object' &&
-    typeof (value as LiveSessionRef).sessionId === 'string' &&
-    typeof (value as LiveSessionRef).sessionToken === 'string'
-  );
+/**
+ * 实时会话按标签页 id 存在 `storage.session`，只在 background 读写：
+ * - 同一标签页刷新 / 同源跳转复用会话；复制标签页、从页面新开的标签页拿不到（不像 sessionStorage 会被复制）；
+ * - 扩展重载 / 浏览器重启后清空，页面不会自动恢复连接，连接只由用户手动触发。
+ */
+function key(tabId: number): `session:${string}` {
+  return `session:gettopic:live:${tabId}`;
 }
 
-/** 读取当前 tab 的 live 会话（同源跳转/刷新复用）；没有或数据损坏时返回 null。 */
-export function readStoredSession(storage: Pick<Storage, 'getItem'>): LiveSessionRef | null {
-  const raw = storage.getItem(STORAGE_KEY);
-  if (!raw) return null;
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    return isLiveSessionRef(parsed) ? parsed : null;
-  } catch {
-    return null;
-  }
+export function readTabSession(tabId: number): Promise<LiveSessionRef | null> {
+  return storage.getItem<LiveSessionRef>(key(tabId));
 }
 
-export function writeStoredSession(storage: Pick<Storage, 'setItem'>, ref: LiveSessionRef): void {
-  storage.setItem(STORAGE_KEY, JSON.stringify(ref));
+export function writeTabSession(tabId: number, ref: LiveSessionRef): Promise<void> {
+  return storage.setItem(key(tabId), ref);
 }
 
-export function clearStoredSession(storage: Pick<Storage, 'removeItem'>): void {
-  storage.removeItem(STORAGE_KEY);
+export function clearTabSession(tabId: number): Promise<void> {
+  return storage.removeItem(key(tabId));
 }

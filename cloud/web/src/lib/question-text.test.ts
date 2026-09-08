@@ -2,7 +2,7 @@ import { create } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
 
 import { QuestionSchema, type Question } from "@/gen/zerx/v1/exam_pb";
-import { formatQuestionExtra, formatQuestionText, getQuestionImages } from "@/lib/question-text";
+import { formatQuestionExtra, formatQuestionText, formatQuestionsPage, getQuestionImages } from "@/lib/question-text";
 
 function makeQuestion(overrides: Partial<Question>): Question {
   return create(QuestionSchema, {
@@ -91,5 +91,38 @@ describe("formatQuestionText", () => {
     const q = makeQuestion({ answer: "B" });
 
     expect(formatQuestionText(q)).toContain("Answer: B");
+  });
+});
+
+describe("formatQuestionsPage", () => {
+  it("includes page context, extra info and live answering state for every question", () => {
+    const q = makeQuestion({
+      extra: { topic: "GenAI" },
+      userAnswer: "B",
+      remoteAnswer: "C",
+      remoteNote: "double-check",
+    });
+
+    const text = formatQuestionsPage([q], {
+      title: "Exam 1",
+      url: "https://example.com/quiz",
+      capturedAt: "2026/9/8 23:18:20",
+    });
+
+    expect(text).toMatch(/^Exam 1\n/);
+    expect(text).toContain("https://example.com/quiz");
+    expect(text).toContain("2026/9/8 23:18:20");
+    expect(text).toContain("topic: GenAI");
+    expect(text).toContain(": B");
+    expect(text).toContain(": C");
+    expect(text).toContain("double-check");
+  });
+
+  it("falls back to placeholders when no answer was observed or sent", () => {
+    const text = formatQuestionsPage([makeQuestion({})], { title: "" });
+
+    expect(text).not.toMatch(/^\n/);
+    expect(text).toContain("Not answered yet");
+    expect(text).toContain("No remote answer sent yet");
   });
 });

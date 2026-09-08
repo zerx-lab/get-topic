@@ -57,6 +57,7 @@ func Migrate(db *gorm.DB, extra []*gormigrate.Migration) error {
 					&model.LiveSession{},
 					&model.BalanceTransaction{},
 					&model.RedeemCode{},
+					&model.PageTemplate{},
 				)
 			},
 			Rollback: func(*gorm.DB) error { return nil },
@@ -229,6 +230,13 @@ func Migrate(db *gorm.DB, extra []*gormigrate.Migration) error {
 				}
 
 				return nil
+			},
+			Rollback: func(*gorm.DB) error { return nil },
+		},
+		{
+			ID: "0014_page_templates",
+			Migrate: func(tx *gorm.DB) error {
+				return tx.AutoMigrate(&model.PageTemplate{}, &model.Report{})
 			},
 			Rollback: func(*gorm.DB) error { return nil },
 		},

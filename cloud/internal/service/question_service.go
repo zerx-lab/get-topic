@@ -7,7 +7,9 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/url"
 	"path"
+	"strings"
 	"time"
 
 	"connectrpc.com/connect"
@@ -51,40 +53,9 @@ func NewQuestionService(db *gorm.DB, store storage.Storage, m *media.Media, aiCl
 // The caller must hold at least one question's worth of balance up front;
 // the actual charge may push the balance negative.
 func (s *QuestionService) AnalyzePage(ctx context.Context, req *connect.Request[zerxv1.AnalyzePageRequest]) (*connect.Response[zerxv1.AnalyzePageResponse], error) {
-	userID, _, err := caller(ctx)
+	userID, room, session, price, balance, err := s.prepareAnalysis(ctx, req.Msg.GetExamRoomId(), req.Msg.GetSessionToken())
 	if err != nil {
 		return nil, err
-	}
-	room, err := requireEnabledRoom(ctx, s.db, req.Msg.GetExamRoomId())
-	if err != nil {
-		return nil, err
-	}
-
-	price := questionPriceCents(s.param)
-	balance, err := balanceOf(s.db.WithContext(ctx), userID)
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, connect.NewError(connect.CodeUnauthenticated, errors.New("user not found"))
-		}
-		return nil, connect.NewError(connect.CodeInternal, err)
-	}
-	if price > 0 && balance < price {
-		return nil, connect.NewError(connect.CodeResourceExhausted, errors.New("余额不足"))
-	}
-
-	var session *model.LiveSession
-	if token := req.Msg.GetSessionToken(); token != "" {
-		sess, err := gorm.G[model.LiveSession](s.db).Where("token = ?", token).First(ctx)
-		if err != nil {
-			if errors.Is(err, gorm.ErrRecordNotFound) {
-				return nil, connect.NewError(connect.CodePermissionDenied, errors.New("live session not found"))
-			}
-			return nil, connect.NewError(connect.CodeInternal, err)
-		}
-		if sess.ExamRoomID != room.ID {
-			return nil, connect.NewError(connect.CodePermissionDenied, errors.New("live session belongs to a different exam room"))
-		}
-		session = &sess
 	}
 
 	text, err := s.ai.Complete(ctx, ai.SystemPrompt, ai.UserMessage(req.Msg.GetUrl(), req.Msg.GetTitle(), req.Msg.GetHtml(), req.Msg.GetTruncated()))
@@ -109,49 +80,10 @@ func (s *QuestionService) AnalyzePage(ctx context.Context, req *connect.Request[
 		return connect.NewResponse(&zerxv1.AnalyzePageResponse{Analysis: analysis, BalanceCents: balance}), nil
 	}
 
-	// The AI result exists and costs money regardless of whether the plugin
-	// is still listening: storing + charging must not be cut short by a
-	// client cancellation.
-	pctx := context.WithoutCancel(ctx)
-	var (
-		rep          model.Report
-		questions    []model.Question
-		savedBlobKey string
-		charge       int64
-		balanceAfter int64
-	)
-	txErr := s.db.WithContext(pctx).Transaction(func(tx *gorm.DB) error {
-		var err error
-		rep, questions, savedBlobKey, err = s.storeReport(pctx, tx, room, session, req.Msg.GetUrl(), req.Msg.GetTitle(), analysis, req.Msg.GetScreenshot())
-		if err != nil {
-			return err
-		}
-		charge = int64(len(questions)) * price
-		entry, err := credit(tx, model.BalanceTransaction{
-			UserID:      userID,
-			AmountCents: -charge,
-			Kind:        model.TxKindAnalysis,
-			RefID:       rep.ID,
-			Note:        fmt.Sprintf("%d 题 × %d 分", len(questions), price),
-		})
-		balanceAfter = entry.BalanceAfter
-
-		return err
-	})
-	if txErr != nil {
-		if savedBlobKey != "" {
-			_ = s.store.Delete(pctx, savedBlobKey) // best-effort cleanup; the DB rolled back
-		}
-		return nil, connect.NewError(connect.CodeInternal, txErr)
+	rep, ids, charge, balanceAfter, err := s.storeAndCharge(ctx, userID, room, session, req.Msg.GetUrl(), req.Msg.GetTitle(), analysis, req.Msg.GetScreenshot(), nil, price)
+	if err != nil {
+		return nil, err
 	}
-
-	ids := make([]uint64, 0, len(questions))
-	for _, q := range questions {
-		ids = append(ids, q.ID)
-	}
-	audit.Record(ctx, auditJSON(map[string]any{"after": map[string]any{
-		"report_id": rep.ID, "exam_room_id": room.ID, "question_count": len(questions), "charged_cents": charge,
-	}}))
 
 	return connect.NewResponse(&zerxv1.AnalyzePageResponse{
 		Analysis:     analysis,
@@ -162,13 +94,173 @@ func (s *QuestionService) AnalyzePage(ctx context.Context, req *connect.Request[
 	}), nil
 }
 
+// SubmitPage is called by the browser plugin when it extracted the page
+// locally with a learned PageTemplate (login required; the exam room must
+// belong to the caller). It skips the AI and stores / charges exactly like
+// AnalyzePage; the template must belong to the page's host and gets its hit
+// counter bumped.
+func (s *QuestionService) SubmitPage(ctx context.Context, req *connect.Request[zerxv1.SubmitPageRequest]) (*connect.Response[zerxv1.SubmitPageResponse], error) {
+	userID, room, session, price, _, err := s.prepareAnalysis(ctx, req.Msg.GetExamRoomId(), req.Msg.GetSessionToken())
+	if err != nil {
+		return nil, err
+	}
+
+	analysis := req.Msg.GetAnalysis()
+	if !analysis.GetIsQuizPage() || len(analysis.GetQuestions()) == 0 {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("analysis 没有题目"))
+	}
+	for i, q := range analysis.GetQuestions() {
+		if q.Index == nil {
+			idx := int32(i + 1) //nolint:gosec // bounded by the max_items validation
+			q.Index = &idx
+		}
+	}
+	if analysis.Navigation == nil {
+		analysis.Navigation = &zerxv1.PageNavigation{Jumps: []*zerxv1.NavigationJump{}}
+	}
+
+	tpl, err := gorm.G[model.PageTemplate](s.db).Where("id = ?", req.Msg.GetTemplateId()).First(ctx)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("模板不存在"))
+		}
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	if tpl.Host != hostOf(req.Msg.GetUrl()) {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("模板与页面站点不符"))
+	}
+
+	rep, ids, charge, balanceAfter, err := s.storeAndCharge(ctx, userID, room, session, req.Msg.GetUrl(), req.Msg.GetTitle(), analysis, req.Msg.GetScreenshot(), &tpl.ID, price)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.db.WithContext(context.WithoutCancel(ctx)).Model(&model.PageTemplate{}).Where("id = ?", tpl.ID).Updates(map[string]any{
+		"hits":        gorm.Expr("hits + 1"),
+		"last_hit_at": time.Now(),
+	}).Error; err != nil {
+		slog.Warn("page template hit update failed", "error", err, "template_id", tpl.ID)
+	}
+
+	return connect.NewResponse(&zerxv1.SubmitPageResponse{
+		ReportId:     rep.ID,
+		QuestionIds:  ids,
+		ChargedCents: charge,
+		BalanceCents: balanceAfter,
+	}), nil
+}
+
+// hostOf returns the lower-cased hostname of a page URL ("" when unparsable),
+// matching the plugin's location.hostname.
+func hostOf(rawURL string) string {
+	u, err := url.Parse(rawURL)
+	if err != nil {
+		return ""
+	}
+
+	return strings.ToLower(u.Hostname())
+}
+
+// prepareAnalysis runs the checks shared by AnalyzePage and SubmitPage:
+// caller identity, exam room ownership / enabled state, the up-front balance
+// gate (at least one question's worth) and the optional live session, which
+// must belong to the same exam room.
+func (s *QuestionService) prepareAnalysis(ctx context.Context, examRoomID uint64, sessionToken string) (userID uint64, room model.ExamRoom, session *model.LiveSession, price, balance int64, err error) {
+	userID, _, err = caller(ctx)
+	if err != nil {
+		return 0, room, nil, 0, 0, err
+	}
+	room, err = requireEnabledRoom(ctx, s.db, examRoomID)
+	if err != nil {
+		return 0, room, nil, 0, 0, err
+	}
+
+	price = questionPriceCents(s.param)
+	balance, err = balanceOf(s.db.WithContext(ctx), userID)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return 0, room, nil, 0, 0, connect.NewError(connect.CodeUnauthenticated, errors.New("user not found"))
+		}
+		return 0, room, nil, 0, 0, connect.NewError(connect.CodeInternal, err)
+	}
+	if price > 0 && balance < price {
+		return 0, room, nil, 0, 0, connect.NewError(connect.CodeResourceExhausted, errors.New("余额不足"))
+	}
+
+	if sessionToken != "" {
+		sess, err := gorm.G[model.LiveSession](s.db).Where("token = ?", sessionToken).First(ctx)
+		if err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return 0, room, nil, 0, 0, connect.NewError(connect.CodePermissionDenied, errors.New("live session not found"))
+			}
+			return 0, room, nil, 0, 0, connect.NewError(connect.CodeInternal, err)
+		}
+		if sess.ExamRoomID != room.ID {
+			return 0, room, nil, 0, 0, connect.NewError(connect.CodePermissionDenied, errors.New("live session belongs to a different exam room"))
+		}
+		session = &sess
+	}
+
+	return userID, room, session, price, balance, nil
+}
+
+// storeAndCharge persists the analysed page and debits len(questions) x price
+// from the caller's wallet in one transaction. The result exists and costs
+// money regardless of whether the plugin is still listening, so the work runs
+// under context.WithoutCancel. templateID marks a template-extracted page
+// (nil = AI).
+func (s *QuestionService) storeAndCharge(ctx context.Context, userID uint64, room model.ExamRoom, session *model.LiveSession, pageURL, title string, analysis *zerxv1.PageAnalysis, screenshot *zerxv1.ScreenshotInput, templateID *uint64, price int64) (rep model.Report, questionIDs []uint64, charge, balanceAfter int64, err error) {
+	pctx := context.WithoutCancel(ctx)
+	var (
+		questions    []model.Question
+		savedBlobKey string
+	)
+	txErr := s.db.WithContext(pctx).Transaction(func(tx *gorm.DB) error {
+		var err error
+		rep, questions, savedBlobKey, err = s.storeReport(pctx, tx, room, session, pageURL, title, analysis, screenshot, templateID)
+		if err != nil {
+			return err
+		}
+		charge = int64(len(questions)) * price
+		note := fmt.Sprintf("%d 题 × %d 分", len(questions), price)
+		if templateID != nil {
+			note += "(模板)"
+		}
+		entry, err := credit(tx, model.BalanceTransaction{
+			UserID:      userID,
+			AmountCents: -charge,
+			Kind:        model.TxKindAnalysis,
+			RefID:       rep.ID,
+			Note:        note,
+		})
+		balanceAfter = entry.BalanceAfter
+
+		return err
+	})
+	if txErr != nil {
+		if savedBlobKey != "" {
+			_ = s.store.Delete(pctx, savedBlobKey) // best-effort cleanup; the DB rolled back
+		}
+		return rep, nil, 0, 0, connect.NewError(connect.CodeInternal, txErr)
+	}
+
+	questionIDs = make([]uint64, 0, len(questions))
+	for _, q := range questions {
+		questionIDs = append(questionIDs, q.ID)
+	}
+	audit.Record(ctx, auditJSON(map[string]any{"after": map[string]any{
+		"report_id": rep.ID, "exam_room_id": room.ID, "question_count": len(questions), "charged_cents": charge, "template_id": templateID,
+	}}))
+
+	return rep, questionIDs, charge, balanceAfter, nil
+}
+
 // storeReport persists one analysed page inside the caller's transaction tx:
 // the report row, its optional screenshot (blob saved before commit; the key
 // is returned so the caller can delete it on rollback), every question, and
 // the live session pointer when session is set. Plugin-local DOM refs
 // (questions[].ref / options[].ref / navigation refs) are never stored; the
 // navigation is reduced to NavigationInput-shaped columns.
-func (s *QuestionService) storeReport(ctx context.Context, tx *gorm.DB, room model.ExamRoom, session *model.LiveSession, url, title string, analysis *zerxv1.PageAnalysis, screenshot *zerxv1.ScreenshotInput) (rep model.Report, questions []model.Question, savedBlobKey string, err error) {
+func (s *QuestionService) storeReport(ctx context.Context, tx *gorm.DB, room model.ExamRoom, session *model.LiveSession, pageURL, title string, analysis *zerxv1.PageAnalysis, screenshot *zerxv1.ScreenshotInput, templateID *uint64) (rep model.Report, questions []model.Question, savedBlobKey string, err error) {
 	nav := analysis.GetNavigation()
 	navJumpIndexes := "[]"
 	if jumps := nav.GetJumps(); len(jumps) > 0 {
@@ -185,13 +277,14 @@ func (s *QuestionService) storeReport(ctx context.Context, tx *gorm.DB, room mod
 
 	rep = model.Report{
 		ExamRoomID:     room.ID,
-		URL:            url,
+		URL:            pageURL,
 		Title:          title,
 		IsQuizPage:     analysis.GetIsQuizPage(),
 		Reason:         analysis.GetReason(),
 		NavHasNext:     nav != nil && nav.Next != nil,
 		NavHasPrev:     nav != nil && nav.Prev != nil,
 		NavJumpIndexes: navJumpIndexes,
+		TemplateID:     templateID,
 	}
 	if session != nil {
 		rep.SessionID = &session.ID
@@ -285,7 +378,7 @@ func (s *QuestionService) storeReport(ctx context.Context, tx *gorm.DB, room mod
 	if session != nil {
 		if err := tx.Model(&model.LiveSession{}).Where("id = ?", session.ID).Updates(map[string]any{
 			"current_report_id": rep.ID,
-			"page_url":          url,
+			"page_url":          pageURL,
 			"page_title":        title,
 			"last_seen_at":      time.Now(),
 		}).Error; err != nil {

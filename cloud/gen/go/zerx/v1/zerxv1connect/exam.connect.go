@@ -50,6 +50,9 @@ const (
 	// QuestionServiceAnalyzePageProcedure is the fully-qualified name of the QuestionService's
 	// AnalyzePage RPC.
 	QuestionServiceAnalyzePageProcedure = "/zerx.v1.QuestionService/AnalyzePage"
+	// QuestionServiceSubmitPageProcedure is the fully-qualified name of the QuestionService's
+	// SubmitPage RPC.
+	QuestionServiceSubmitPageProcedure = "/zerx.v1.QuestionService/SubmitPage"
 	// QuestionServiceListQuestionsProcedure is the fully-qualified name of the QuestionService's
 	// ListQuestions RPC.
 	QuestionServiceListQuestionsProcedure = "/zerx.v1.QuestionService/ListQuestions"
@@ -215,6 +218,7 @@ func (UnimplementedExamRoomServiceHandler) DeleteExamRoom(context.Context, *conn
 // QuestionServiceClient is a client for the zerx.v1.QuestionService service.
 type QuestionServiceClient interface {
 	AnalyzePage(context.Context, *connect.Request[v1.AnalyzePageRequest]) (*connect.Response[v1.AnalyzePageResponse], error)
+	SubmitPage(context.Context, *connect.Request[v1.SubmitPageRequest]) (*connect.Response[v1.SubmitPageResponse], error)
 	ListQuestions(context.Context, *connect.Request[v1.ListQuestionsRequest]) (*connect.Response[v1.ListQuestionsResponse], error)
 	GetQuestion(context.Context, *connect.Request[v1.GetQuestionRequest]) (*connect.Response[v1.GetQuestionResponse], error)
 	DeleteQuestion(context.Context, *connect.Request[v1.DeleteQuestionRequest]) (*connect.Response[v1.DeleteQuestionResponse], error)
@@ -236,6 +240,12 @@ func NewQuestionServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			httpClient,
 			baseURL+QuestionServiceAnalyzePageProcedure,
 			connect.WithSchema(questionServiceMethods.ByName("AnalyzePage")),
+			connect.WithClientOptions(opts...),
+		),
+		submitPage: connect.NewClient[v1.SubmitPageRequest, v1.SubmitPageResponse](
+			httpClient,
+			baseURL+QuestionServiceSubmitPageProcedure,
+			connect.WithSchema(questionServiceMethods.ByName("SubmitPage")),
 			connect.WithClientOptions(opts...),
 		),
 		listQuestions: connect.NewClient[v1.ListQuestionsRequest, v1.ListQuestionsResponse](
@@ -268,6 +278,7 @@ func NewQuestionServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 // questionServiceClient implements QuestionServiceClient.
 type questionServiceClient struct {
 	analyzePage     *connect.Client[v1.AnalyzePageRequest, v1.AnalyzePageResponse]
+	submitPage      *connect.Client[v1.SubmitPageRequest, v1.SubmitPageResponse]
 	listQuestions   *connect.Client[v1.ListQuestionsRequest, v1.ListQuestionsResponse]
 	getQuestion     *connect.Client[v1.GetQuestionRequest, v1.GetQuestionResponse]
 	deleteQuestion  *connect.Client[v1.DeleteQuestionRequest, v1.DeleteQuestionResponse]
@@ -277,6 +288,11 @@ type questionServiceClient struct {
 // AnalyzePage calls zerx.v1.QuestionService.AnalyzePage.
 func (c *questionServiceClient) AnalyzePage(ctx context.Context, req *connect.Request[v1.AnalyzePageRequest]) (*connect.Response[v1.AnalyzePageResponse], error) {
 	return c.analyzePage.CallUnary(ctx, req)
+}
+
+// SubmitPage calls zerx.v1.QuestionService.SubmitPage.
+func (c *questionServiceClient) SubmitPage(ctx context.Context, req *connect.Request[v1.SubmitPageRequest]) (*connect.Response[v1.SubmitPageResponse], error) {
+	return c.submitPage.CallUnary(ctx, req)
 }
 
 // ListQuestions calls zerx.v1.QuestionService.ListQuestions.
@@ -302,6 +318,7 @@ func (c *questionServiceClient) DeleteQuestions(ctx context.Context, req *connec
 // QuestionServiceHandler is an implementation of the zerx.v1.QuestionService service.
 type QuestionServiceHandler interface {
 	AnalyzePage(context.Context, *connect.Request[v1.AnalyzePageRequest]) (*connect.Response[v1.AnalyzePageResponse], error)
+	SubmitPage(context.Context, *connect.Request[v1.SubmitPageRequest]) (*connect.Response[v1.SubmitPageResponse], error)
 	ListQuestions(context.Context, *connect.Request[v1.ListQuestionsRequest]) (*connect.Response[v1.ListQuestionsResponse], error)
 	GetQuestion(context.Context, *connect.Request[v1.GetQuestionRequest]) (*connect.Response[v1.GetQuestionResponse], error)
 	DeleteQuestion(context.Context, *connect.Request[v1.DeleteQuestionRequest]) (*connect.Response[v1.DeleteQuestionResponse], error)
@@ -319,6 +336,12 @@ func NewQuestionServiceHandler(svc QuestionServiceHandler, opts ...connect.Handl
 		QuestionServiceAnalyzePageProcedure,
 		svc.AnalyzePage,
 		connect.WithSchema(questionServiceMethods.ByName("AnalyzePage")),
+		connect.WithHandlerOptions(opts...),
+	)
+	questionServiceSubmitPageHandler := connect.NewUnaryHandler(
+		QuestionServiceSubmitPageProcedure,
+		svc.SubmitPage,
+		connect.WithSchema(questionServiceMethods.ByName("SubmitPage")),
 		connect.WithHandlerOptions(opts...),
 	)
 	questionServiceListQuestionsHandler := connect.NewUnaryHandler(
@@ -349,6 +372,8 @@ func NewQuestionServiceHandler(svc QuestionServiceHandler, opts ...connect.Handl
 		switch r.URL.Path {
 		case QuestionServiceAnalyzePageProcedure:
 			questionServiceAnalyzePageHandler.ServeHTTP(w, r)
+		case QuestionServiceSubmitPageProcedure:
+			questionServiceSubmitPageHandler.ServeHTTP(w, r)
 		case QuestionServiceListQuestionsProcedure:
 			questionServiceListQuestionsHandler.ServeHTTP(w, r)
 		case QuestionServiceGetQuestionProcedure:
@@ -368,6 +393,10 @@ type UnimplementedQuestionServiceHandler struct{}
 
 func (UnimplementedQuestionServiceHandler) AnalyzePage(context.Context, *connect.Request[v1.AnalyzePageRequest]) (*connect.Response[v1.AnalyzePageResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zerx.v1.QuestionService.AnalyzePage is not implemented"))
+}
+
+func (UnimplementedQuestionServiceHandler) SubmitPage(context.Context, *connect.Request[v1.SubmitPageRequest]) (*connect.Response[v1.SubmitPageResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zerx.v1.QuestionService.SubmitPage is not implemented"))
 }
 
 func (UnimplementedQuestionServiceHandler) ListQuestions(context.Context, *connect.Request[v1.ListQuestionsRequest]) (*connect.Response[v1.ListQuestionsResponse], error) {

@@ -67,6 +67,7 @@ var seedMenuTree = []seedMenuNode{
 			{node: seedMenu{menu: model.Menu{Path: "/jobs", Name: "jobs", Title: "nav.jobs", Icon: "ClockIcon", Sort: 10}, buttons: append(crudButtons("job", "任务"), model.MenuButton{Code: "job:run", Name: "立即执行"})}},
 			{node: seedMenu{menu: model.Menu{Path: "/plugins", Name: "plugins", Title: "nav.plugins", Icon: "PuzzleIcon", Sort: 11, Component: "plugins"}, buttons: []model.MenuButton{{Code: "plugin:manage", Name: "插件启停"}}}},
 			{node: seedMenu{menu: model.Menu{Path: "/redeem-codes", Name: "redeem-codes", Title: "nav.redeemCodes", Icon: "TicketIcon", Sort: 12}, buttons: []model.MenuButton{{Code: "redeemCode:create", Name: "兑换码生成"}}}},
+			{node: seedMenu{menu: model.Menu{Path: "/page-templates", Name: "page-templates", Title: "nav.pageTemplates", Icon: "LayoutTemplateIcon", Sort: 13}, buttons: []model.MenuButton{{Code: "pageTemplate:delete", Name: "页面模板删除"}}}},
 		},
 	},
 	{

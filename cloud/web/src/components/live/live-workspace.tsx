@@ -3,6 +3,7 @@ import { createConnectQueryKey, useMutation, useQuery } from "@connectrpc/connec
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import {
+  ArrowRightToLineIcon,
   CheckCircle2Icon,
   ChevronDownIcon,
   ChevronLeftIcon,
@@ -10,9 +11,9 @@ import {
   CopyIcon,
   ExternalLinkIcon,
   ImageIcon,
+  ListOrderedIcon,
   Maximize2Icon,
   Minimize2Icon,
-  MoreHorizontalIcon,
   SendIcon,
   Trash2Icon,
 } from "lucide-react";
@@ -25,6 +26,15 @@ import { ScreenshotLightbox } from "@/components/screenshot-lightbox";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -283,6 +293,7 @@ function SessionRow({
   const invalidate = useInvalidateLive();
   const mutation = useMutation(setLiveAssisting);
   const deletion = useMutation(deleteLiveSession);
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
   const toggleAssisting = async (next: boolean) => {
     try {
@@ -295,9 +306,9 @@ function SessionRow({
   };
 
   const remove = async () => {
-    if (!window.confirm(t("live.deleteConfirm"))) return;
     try {
       await deletion.mutateAsync({ sessionId: session.id });
+      setDeleteOpen(false);
       if (selected) onDeleted();
       invalidate();
       toast.success(t("live.deletedToast"));
@@ -359,20 +370,36 @@ function SessionRow({
             >
               {session.assisting ? t("live.stopAssisting") : t("live.startAssisting")}
             </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="xs"
-              aria-label={t("live.deleteSession")}
-              title={t("live.deleteSession")}
-              disabled={deletion.isPending}
-              onClick={(e) => {
-                e.stopPropagation();
-                void remove();
-              }}
-            >
-              <Trash2Icon className="size-3.5" />
-            </Button>
+            <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+              <DialogTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  aria-label={t("live.deleteSession")}
+                  title={t("live.deleteSession")}
+                  disabled={deletion.isPending}
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <Trash2Icon className="size-3.5" />
+                </Button>
+              </DialogTrigger>
+              {/* Portal 内的 React 事件仍沿组件树冒泡到行的 onClick/onKeyDown，会误触选中。 */}
+              <DialogContent onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+                <DialogHeader>
+                  <DialogTitle>{t("live.deleteSession")}</DialogTitle>
+                  <DialogDescription>{t("live.deleteConfirm")}</DialogDescription>
+                </DialogHeader>
+                <DialogFooter>
+                  <Button variant="outline" onClick={() => setDeleteOpen(false)}>
+                    {t("common.cancel")}
+                  </Button>
+                  <Button variant="destructive" disabled={deletion.isPending} onClick={() => void remove()}>
+                    {t("common.delete")}
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
           </div>
         </Can>
       </div>
@@ -428,7 +455,9 @@ function SessionDetailPanel({ sessionId }: { sessionId: bigint | null }) {
 
   const handleCopyPage = async () => {
     const title = report?.analysisTitle || report?.title || session.pageTitle || "";
-    const ok = await copyText(formatQuestionsPage(questions, title, t));
+    const url = report?.url || session.pageUrl;
+    const capturedAt = report?.createdAt ? new Date(report.createdAt).toLocaleString(locale) : "";
+    const ok = await copyText(formatQuestionsPage(questions, { title, url, capturedAt }, t));
     if (ok) toast.success(t("live.copy.copiedToast"));
     else toast.error(t("live.copy.copyFailedToast"));
   };
@@ -497,23 +526,22 @@ function SessionDetailPanel({ sessionId }: { sessionId: bigint | null }) {
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <LiveNavToolbar session={session} report={report} />
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button type="button" variant="ghost" size="icon-xs" aria-label={t("live.more")} title={t("live.more")}>
-                    <MoreHorizontalIcon className="size-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem onClick={() => void handleCopyPage()}>
-                    <CopyIcon />
-                    {t("live.copy.copyPage")}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem disabled={!report.screenshot?.url} onClick={() => void handleCopyScreenshot()}>
-                    <ImageIcon />
-                    {t("live.copy.copyScreenshot")}
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <div className="flex items-center gap-1.5">
+                <Button type="button" variant="outline" size="xs" onClick={() => void handleCopyPage()}>
+                  <CopyIcon />
+                  {t("live.copy.copyPage")}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="xs"
+                  disabled={!report.screenshot?.url}
+                  onClick={() => void handleCopyScreenshot()}
+                >
+                  <ImageIcon />
+                  {t("live.copy.copyScreenshot")}
+                </Button>
+              </div>
             </div>
 
             {!session.assisting && (
@@ -561,6 +589,11 @@ function SessionDetailPanel({ sessionId }: { sessionId: bigint | null }) {
 // jump_indexes) and disabled entirely while a command is pending ack, so an
 // operator can't queue a second command before the plugin executes the
 // first (SendLiveNav overwrites any unacknowledged command anyway).
+//
+// Jumping is only possible when the AI extracted the page's answer-sheet
+// index list (jump_indexes): without it the plugin has no DOM ref to click,
+// so the jump input stays visible but disabled with an explanatory tooltip,
+// and a typed target is only accepted if it is in that list.
 function LiveNavToolbar({ session, report }: { session: LiveSession; report: Report }) {
   const { t } = useI18n();
   const invalidate = useInvalidateLive();
@@ -571,6 +604,7 @@ function LiveNavToolbar({ session, report }: { session: LiveSession; report: Rep
 
   const pending = session.pendingNav;
   const jumpIndexes = report.navigation?.jumpIndexes ?? [];
+  const hasJumps = jumpIndexes.length > 0;
   const hasNext = report.navigation?.hasNext ?? false;
   const hasPrev = report.navigation?.hasPrev ?? false;
   const jumpTarget = Number(jumpValue);
@@ -595,7 +629,13 @@ function LiveNavToolbar({ session, report }: { session: LiveSession; report: Rep
         ? t("live.nav.kindPrev")
         : t("live.nav.kindNext");
 
-  const canJump = !locked && jumpIndexes.includes(jumpTarget);
+  const canJump = !locked && hasJumps && jumpIndexes.includes(jumpTarget);
+  const jumpInvalid = hasJumps && jumpValue !== "" && !jumpIndexes.includes(jumpTarget);
+  const jumpTitle = !hasJumps
+    ? t("live.nav.noJumps")
+    : jumpInvalid
+      ? t("live.nav.jumpNotInList")
+      : t("live.nav.jumpButton");
 
   return (
     <div className="flex flex-col gap-2">
@@ -604,65 +644,72 @@ function LiveNavToolbar({ session, report }: { session: LiveSession; report: Rep
           <Button
             type="button"
             variant="outline"
-            size="xs"
+            size="icon-xs"
+            aria-label={t("live.nav.prev")}
+            title={t("live.nav.prev")}
             disabled={locked || !hasPrev}
             onClick={() => void send("prev")}
           >
             <ChevronLeftIcon />
-            {t("live.nav.prev")}
           </Button>
         </Can>
         <Can code="live:answer">
           <Button
             type="button"
             variant="outline"
-            size="xs"
+            size="icon-xs"
+            aria-label={t("live.nav.next")}
+            title={t("live.nav.next")}
             disabled={locked || !hasNext}
             onClick={() => void send("next")}
           >
-            {t("live.nav.next")}
             <ChevronRightIcon />
           </Button>
         </Can>
-        {jumpIndexes.length > 0 && (
-          <>
+        <Can code="live:answer">
+          <div className="flex items-center gap-1" title={jumpTitle}>
             <Input
               type="number"
+              inputMode="numeric"
               value={jumpValue}
               onChange={(e) => setJumpValue(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && canJump) void send("jump", jumpTarget);
               }}
               placeholder={t("live.nav.jumpPlaceholder")}
-              disabled={locked}
+              aria-label={t("live.nav.jumpButton")}
+              aria-invalid={jumpInvalid || undefined}
+              disabled={locked || !hasJumps}
               className="h-6 w-16 px-2 text-xs"
             />
-            <Can code="live:answer">
-              <Button
-                type="button"
-                variant="outline"
-                size="xs"
-                disabled={!canJump}
-                onClick={() => void send("jump", jumpTarget)}
-              >
-                {t("live.nav.jumpButton")}
-              </Button>
-            </Can>
-            <button
+            <Button
               type="button"
-              onClick={() => setShowJumps((v) => !v)}
-              className="inline-flex items-center gap-0.5 text-xs text-muted-foreground hover:text-foreground"
+              variant="outline"
+              size="icon-xs"
+              aria-label={t("live.nav.jumpButton")}
+              disabled={!canJump}
+              onClick={() => void send("jump", jumpTarget)}
             >
-              {t("live.nav.showJumps", { count: jumpIndexes.length })}
-              <ChevronDownIcon className={cn("size-3.5 transition-transform", showJumps && "rotate-180")} />
-            </button>
-          </>
+              <ArrowRightToLineIcon />
+            </Button>
+          </div>
+        </Can>
+        {hasJumps && (
+          <button
+            type="button"
+            onClick={() => setShowJumps((v) => !v)}
+            className="inline-flex items-center gap-0.5 text-xs text-muted-foreground hover:text-foreground"
+          >
+            <ListOrderedIcon className="size-3.5" />
+            {t("live.nav.showJumps", { count: jumpIndexes.length })}
+            <ChevronDownIcon className={cn("size-3.5 transition-transform", showJumps && "rotate-180")} />
+          </button>
         )}
         {pendingCommand && (
           <span className="text-xs text-muted-foreground">{t("live.nav.pendingHint", { command: pendingCommand })}</span>
         )}
       </div>
-      {showJumps && jumpIndexes.length > 0 && (
+      {showJumps && hasJumps && (
         <div className="flex flex-wrap gap-1">
           {jumpIndexes.map((idx) => (
             <button

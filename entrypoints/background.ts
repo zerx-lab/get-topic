@@ -9,14 +9,20 @@ import {
   getCaptcha,
   getMyWallet,
   listExamRooms,
+  listPageTemplates,
   login,
   logout,
   openLiveSession,
   redeemCode,
   register,
+  reportPageTemplateFailure,
+  savePageTemplate,
+  submitPage,
   syncLiveSession,
 } from '@/utils/cloud';
 import { captureTab } from '@/utils/capture';
+import { clearTabSession, readTabSession, writeTabSession } from '@/utils/live/storage';
+import type { PageTemplate, StoredTemplate } from '@/utils/template/types';
 import { isHttpUrl, settingsItem, type CloudConfig } from '@/utils/settings';
 
 /** 读取已保存的云端地址；缺失或非法时拒绝（账户 / 考场 / 钱包操作只需地址）。 */
@@ -43,6 +49,27 @@ async function requireAccount(baseUrl: string): Promise<Account> {
 /** 进行中的页面解析；content script 用 requestId 取消（切题/重新点击时放弃旧请求）。 */
 const analyses = new Map<string, AbortController>();
 
+/** 按站点缓存云端模板列表;保存 / 上报失败 / 提交失败后失效,避免反复拉取。 */
+const TEMPLATE_CACHE_TTL_MS = 5 * 60_000;
+const templateCache = new Map<string, { at: number; templates: StoredTemplate[] }>();
+
+async function loadTemplates(host: string): Promise<StoredTemplate[]> {
+  const hit = templateCache.get(host);
+  if (hit && Date.now() - hit.at < TEMPLATE_CACHE_TTL_MS) return hit.templates;
+  const cloud = await loadCloudConfig();
+  await requireAccount(cloud.baseUrl);
+  const templates: StoredTemplate[] = [];
+  for (const t of await listPageTemplates(cloud, host)) {
+    try {
+      templates.push({ id: t.id, signature: t.signature, body: JSON.parse(t.body) as PageTemplate });
+    } catch (error) {
+      console.warn('[GetTopic] 页面模板 body 无法解析,已跳过', t.id, error);
+    }
+  }
+  templateCache.set(host, { at: Date.now(), templates });
+  return templates;
+}
+
 async function handle<M extends Message>(
   message: M,
   sender: Browser.runtime.MessageSender,
@@ -66,6 +93,34 @@ async function handle(message: Message, sender: Browser.runtime.MessageSender): 
         if (message.requestId) analyses.delete(message.requestId);
       }
     }
+    case 'cloud:submit': {
+      const cloud = await loadCloudConfig();
+      await requireAccount(cloud.baseUrl);
+      const controller = new AbortController();
+      if (message.requestId) analyses.set(message.requestId, controller);
+      try {
+        const result = await submitPage(
+          cloud,
+          {
+            url: message.url,
+            title: message.title,
+            analysis: message.analysis,
+            screenshot: message.screenshot,
+            sessionToken: message.sessionToken,
+            templateId: message.templateId,
+          },
+          controller.signal,
+        );
+        console.log('[GetTopic] 模板提交', message.url, result);
+        return result;
+      } catch (error) {
+        // 模板不存在 / 站点不符等云端拒绝:让下一次检测重新拉取模板。
+        if (error instanceof CloudError) templateCache.delete(new URL(message.url).hostname);
+        throw error;
+      } finally {
+        if (message.requestId) analyses.delete(message.requestId);
+      }
+    }
     case 'cloud:cancel':
       analyses.get(message.requestId)?.abort();
       analyses.delete(message.requestId);
@@ -79,11 +134,18 @@ async function handle(message: Message, sender: Browser.runtime.MessageSender): 
     case 'cloud:live-open': {
       const cloud = await loadCloudConfig();
       await requireAccount(cloud.baseUrl);
-      return openLiveSession(cloud, {
+      const opened = await openLiveSession(cloud, {
         clientLabel: message.clientLabel,
         pageUrl: message.pageUrl,
         pageTitle: message.pageTitle,
       });
+      const tabId = sender.tab?.id;
+      if (tabId !== undefined) await writeTabSession(tabId, opened);
+      return opened;
+    }
+    case 'cloud:live-restore': {
+      const tabId = sender.tab?.id;
+      return tabId === undefined ? null : readTabSession(tabId);
     }
     case 'cloud:live-sync': {
       const cloud = await loadCloudConfig();
@@ -98,8 +160,13 @@ async function handle(message: Message, sender: Browser.runtime.MessageSender): 
           navAckSeq: message.navAckSeq,
         });
       } catch (error) {
-        // session_token 失效（如插件重装、会话过期、云端删除连接）时不当作错误，让 content script 清空本地会话后自愈。
-        if (error instanceof CloudError && error.code === Code.NotFound) return { notFound: true };
+        // session_token 失效（会话过期、云端删除连接）时不当作错误：忘掉这个标签页的会话，
+        // content script 回到「未连接」，由用户决定是否重新连接。
+        if (error instanceof CloudError && error.code === Code.NotFound) {
+          const tabId = sender.tab?.id;
+          if (tabId !== undefined) await clearTabSession(tabId);
+          return { notFound: true };
+        }
         throw error;
       }
     }
@@ -151,6 +218,22 @@ async function handle(message: Message, sender: Browser.runtime.MessageSender): 
       await requireAccount(cloud.baseUrl);
       return redeemCode(cloud, message.code);
     }
+    case 'templates:list':
+      return loadTemplates(message.host);
+    case 'templates:save': {
+      const cloud = await loadCloudBase();
+      await requireAccount(cloud.baseUrl);
+      const saved = await savePageTemplate(cloud, { host: message.host, signature: message.signature, body: message.body });
+      templateCache.delete(message.host);
+      return saved;
+    }
+    case 'templates:report-failure': {
+      const cloud = await loadCloudBase();
+      await requireAccount(cloud.baseUrl);
+      await reportPageTemplateFailure(cloud, message.templateId);
+      templateCache.clear();
+      return;
+    }
   }
 }
 
@@ -159,6 +242,11 @@ export default defineBackground(() => {
     (message: Message, sender, sendResponse: (r: MessageResponse<unknown>) => void) =>
       respondWith(handle(message, sender), sendResponse),
   );
+
+  // 标签页关闭即忘掉它的实时会话；云端靠心跳超时判定离线。
+  browser.tabs.onRemoved.addListener((tabId) => {
+    void clearTabSession(tabId);
+  });
 
   // 快捷键触发；结果与错误由 content script 的悬浮按钮和控制台呈现。
   browser.commands.onCommand.addListener((command) => {

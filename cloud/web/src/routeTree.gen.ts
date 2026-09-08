@@ -27,6 +27,7 @@ import { Route as AuthedLiveRouteImport } from './routes/_authed/live'
 import { Route as AuthedLoginLogsRouteImport } from './routes/_authed/login-logs'
 import { Route as AuthedMenusRouteImport } from './routes/_authed/menus'
 import { Route as AuthedOperationLogsRouteImport } from './routes/_authed/operation-logs'
+import { Route as AuthedPageTemplatesRouteImport } from './routes/_authed/page-templates'
 import { Route as AuthedParamsRouteImport } from './routes/_authed/params'
 import { Route as AuthedPluginsRouteImport } from './routes/_authed/plugins'
 import { Route as AuthedProfileRouteImport } from './routes/_authed/profile'
@@ -133,6 +134,11 @@ const AuthedMenusRoute = AuthedMenusRouteImport.update({
 const AuthedOperationLogsRoute = AuthedOperationLogsRouteImport.update({
   id: '/operation-logs',
   path: '/operation-logs',
+  getParentRoute: () => AuthedRouteRoute,
+} as any)
+const AuthedPageTemplatesRoute = AuthedPageTemplatesRouteImport.update({
+  id: '/page-templates',
+  path: '/page-templates',
   getParentRoute: () => AuthedRouteRoute,
 } as any)
 const AuthedParamsRoute = AuthedParamsRouteImport.update({
@@ -244,6 +250,7 @@ export interface FileRoutesByFullPath {
   '/login-logs': typeof AuthedLoginLogsRoute
   '/menus': typeof AuthedMenusRoute
   '/operation-logs': typeof AuthedOperationLogsRoute
+  '/page-templates': typeof AuthedPageTemplatesRoute
   '/params': typeof AuthedParamsRoute
   '/plugins': typeof AuthedPluginsRoute
   '/profile': typeof AuthedProfileRoute
@@ -280,6 +287,7 @@ export interface FileRoutesByTo {
   '/login-logs': typeof AuthedLoginLogsRoute
   '/menus': typeof AuthedMenusRoute
   '/operation-logs': typeof AuthedOperationLogsRoute
+  '/page-templates': typeof AuthedPageTemplatesRoute
   '/params': typeof AuthedParamsRoute
   '/plugins': typeof AuthedPluginsRoute
   '/profile': typeof AuthedProfileRoute
@@ -319,6 +327,7 @@ export interface FileRoutesById {
   '/_authed/login-logs': typeof AuthedLoginLogsRoute
   '/_authed/menus': typeof AuthedMenusRoute
   '/_authed/operation-logs': typeof AuthedOperationLogsRoute
+  '/_authed/page-templates': typeof AuthedPageTemplatesRoute
   '/_authed/params': typeof AuthedParamsRoute
   '/_authed/plugins': typeof AuthedPluginsRoute
   '/_authed/profile': typeof AuthedProfileRoute
@@ -358,6 +367,7 @@ export interface FileRouteTypes {
     | '/login-logs'
     | '/menus'
     | '/operation-logs'
+    | '/page-templates'
     | '/params'
     | '/plugins'
     | '/profile'
@@ -394,6 +404,7 @@ export interface FileRouteTypes {
     | '/login-logs'
     | '/menus'
     | '/operation-logs'
+    | '/page-templates'
     | '/params'
     | '/plugins'
     | '/profile'
@@ -432,6 +443,7 @@ export interface FileRouteTypes {
     | '/_authed/login-logs'
     | '/_authed/menus'
     | '/_authed/operation-logs'
+    | '/_authed/page-templates'
     | '/_authed/params'
     | '/_authed/plugins'
     | '/_authed/profile'
@@ -591,6 +603,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedOperationLogsRouteImport
       parentRoute: typeof AuthedRouteRoute
     }
+    '/_authed/page-templates': {
+      id: '/_authed/page-templates'
+      path: '/page-templates'
+      fullPath: '/page-templates'
+      preLoaderRoute: typeof AuthedPageTemplatesRouteImport
+      parentRoute: typeof AuthedRouteRoute
+    }
     '/_authed/params': {
       id: '/_authed/params'
       path: '/params'
@@ -732,6 +751,7 @@ interface AuthedRouteRouteChildren {
   AuthedLoginLogsRoute: typeof AuthedLoginLogsRoute
   AuthedMenusRoute: typeof AuthedMenusRoute
   AuthedOperationLogsRoute: typeof AuthedOperationLogsRoute
+  AuthedPageTemplatesRoute: typeof AuthedPageTemplatesRoute
   AuthedParamsRoute: typeof AuthedParamsRoute
   AuthedPluginsRoute: typeof AuthedPluginsRoute
   AuthedProfileRoute: typeof AuthedProfileRoute
@@ -757,6 +777,7 @@ const AuthedRouteRouteChildren: AuthedRouteRouteChildren = {
   AuthedLoginLogsRoute: AuthedLoginLogsRoute,
   AuthedMenusRoute: AuthedMenusRoute,
   AuthedOperationLogsRoute: AuthedOperationLogsRoute,
+  AuthedPageTemplatesRoute: AuthedPageTemplatesRoute,
   AuthedParamsRoute: AuthedParamsRoute,
   AuthedPluginsRoute: AuthedPluginsRoute,
   AuthedProfileRoute: AuthedProfileRoute,

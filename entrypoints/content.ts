@@ -8,11 +8,12 @@ import { pageFingerprint } from '@/utils/live/fingerprint';
 import { planNavigate } from '@/utils/live/navigate';
 import { AnswerQueue, RemoteAnswerTracker } from '@/utils/live/queue';
 import { stampRefs } from '@/utils/live/refs';
-import { clearStoredSession, readStoredSession, writeStoredSession, type LiveSessionRef } from '@/utils/live/storage';
+import type { LiveSessionRef } from '@/utils/live/storage';
 import type { LiveQuestion } from '@/utils/live/types';
 import {
   respondWith,
   sendMessage,
+  type AnalyzeResult,
   type LiveAnswerDto,
   type LiveNavDto,
   type LiveSyncResult,
@@ -22,6 +23,9 @@ import {
 } from '@/utils/messages';
 import { serializePage } from '@/utils/page-snapshot';
 import { screenshotBytes, type Screenshot } from '@/utils/screenshot';
+import { applyTemplates } from '@/utils/template/apply';
+import { learnTemplates } from '@/utils/template/learn';
+import type { StoredTemplate } from '@/utils/template/types';
 
 /** 把分析结果打印到页面控制台，便于开发期核对抽取质量。 */
 function logAnalysis(analysis: PageAnalysis): void {
@@ -316,7 +320,7 @@ export default defineContentScript({
     let activeRequestId: string | null = null;
 
     // ---- 实时答题会话状态 ----
-    let liveSession: LiveSessionRef | null = readStoredSession(sessionStorage);
+    let liveSession: LiveSessionRef | null = null;
     let assisting = false;
     let currentReportId = '0';
     let currentQuestions: LiveQuestion[] = [];
@@ -398,7 +402,6 @@ export default defineContentScript({
           pageTitle: document.title,
         });
         liveSession = opened;
-        writeStoredSession(sessionStorage, opened);
         startSync();
         void tick();
         return true;
@@ -521,18 +524,15 @@ export default defineContentScript({
       }
       syncError = null;
       if (result.notFound) {
-        // 云端删除了这个连接：丢弃旧会话并立刻重连。旧报告属于旧会话，云端不再接受它做指针，
-        // 所以若当前页已同步过题目就强制重采一次，让新连接马上拿到当前题。
-        clearStoredSession(sessionStorage);
+        // 云端删除了这个连接（background 已忘掉本 tab 的会话）：停止心跳，回到「未连接」。不自动重连——
+        // 连接只由用户手动触发（点同步/连接按钮、popup、快捷键），否则后台删掉的连接会立刻复活。
         liveSession = null;
-        const hadReport = currentReportId !== '0';
         currentQuestions = [];
         currentReportId = '0';
         stopSync();
         cloudAssisting = false;
         assistPaused = false;
         updateAssisting();
-        if ((await connect()) && hadReport) void run({ force: true }).catch(() => {});
         return;
       }
       answerQueue.markSent(pending);
@@ -628,7 +628,8 @@ export default defineContentScript({
     // ---- 检测主流程 ----
 
     // 同一时间只跑一次；按钮/快捷键/popup 重复触发默认共用同一请求，`force` 则放弃旧解析重新采集。
-    // 解析、入库与扣费在云端一次完成（AnalyzePage）。
+    // 先用本站已学习的页面模板在本地抽题（命中 → SubmitPage，不送 HTML 不调 AI），
+    // 未命中 → 云端 AnalyzePage；AI 成功后从 DOM 归纳模板上传。入库与扣费两条路径相同。
     const run = (options: { force?: boolean } = {}): Promise<PageReport> => {
       if (inFlight && !options.force) return inFlight;
       if (inFlight && activeRequestId) {
@@ -645,25 +646,66 @@ export default defineContentScript({
         const screenshot = await captureScreenshot(badge);
         ensureCurrent();
         stampRefs(document);
-        const snapshot = serializePage(document);
+        const snapshot = serializePage(document); // 指纹与 AI 路径都要
         lastAnalyzedFingerprint = pageFingerprint(snapshot.html);
-        console.log(
-          `[GetTopic] 已采集页面：${snapshot.html.length} 字符${snapshot.truncated ? '（已截断）' : ''}，正在请求云端解析…`,
-        );
+        const host = location.hostname;
+        let templates: StoredTemplate[] = [];
+        try {
+          templates = await sendMessage({ type: 'templates:list', host });
+        } catch (error) {
+          console.warn('[GetTopic] 模板拉取失败：', error instanceof Error ? error.message : error);
+        }
+        ensureCurrent();
+        const extraction = applyTemplates(document, templates);
+        if (!extraction.ok && extraction.reason === 'invalid') {
+          void sendMessage({ type: 'templates:report-failure', templateId: extraction.templateId }).catch(() => {});
+        }
         // 先连上实时会话，让本次解析产生的报告直接成为会话当前页；连接失败不阻断解析。
         if (!liveSession) await connect();
         ensureCurrent();
-        setBadge('running', '同步中…', '· 正在分析');
-        const result = await sendMessage({
-          type: 'cloud:analyze',
-          snapshot,
-          screenshot,
-          sessionToken: liveSession?.sessionToken,
-          requestId,
-        });
+        let result: AnalyzeResult;
+        let viaTemplate = false;
+        if (extraction.ok) {
+          setBadge('running', '同步中…', '· 正在分析');
+          result = await sendMessage({
+            type: 'cloud:submit',
+            url: snapshot.url,
+            title: snapshot.title,
+            analysis: extraction.analysis,
+            screenshot,
+            sessionToken: liveSession?.sessionToken,
+            templateId: extraction.templateId,
+            requestId,
+          });
+          viaTemplate = true;
+        } else {
+          console.log(
+            `[GetTopic] 已采集页面：${snapshot.html.length} 字符${snapshot.truncated ? '（已截断）' : ''}，正在请求云端解析…`,
+          );
+          setBadge('running', '同步中…', '· 正在分析');
+          result = await sendMessage({
+            type: 'cloud:analyze',
+            snapshot,
+            screenshot,
+            sessionToken: liveSession?.sessionToken,
+            requestId,
+          });
+        }
         ensureCurrent();
         const { analysis } = result;
+        if (!viaTemplate && result.reportId !== '0') {
+          for (const tpl of learnTemplates(document, analysis)) {
+            const body = JSON.stringify(tpl);
+            if (templates.some((t) => t.signature === tpl.signature && JSON.stringify(t.body) === body)) continue;
+            void sendMessage({ type: 'templates:save', host, signature: tpl.signature, body })
+              .then((r) => console.log('[GetTopic] 已上传页面模板', r))
+              .catch((error: unknown) =>
+                console.warn('[GetTopic] 模板上传失败：', error instanceof Error ? error.message : error),
+              );
+          }
+        }
         currentNavigation = analysis.navigation;
+        console.log('[GetTopic] 抽取方式', viaTemplate ? '模板' : 'AI');
         logAnalysis(analysis);
         logScreenshot(screenshot);
         const report: PageReport = { url: snapshot.url, title: snapshot.title, analysis, screenshot };
@@ -719,8 +761,16 @@ export default defineContentScript({
       return promise;
     };
 
-    // 同源跳转/刷新复用已有会话：立即开始心跳，不必等下次检测到答题页。
-    if (liveSession) startSync();
+    // 同一标签页刷新/同源跳转复用 background 记着的会话（新标签页、扩展重载后没有）：只续心跳，不新建连接。
+    void sendMessage({ type: 'cloud:live-restore' })
+      .then((restored) => {
+        if (!restored || liveSession || connecting || ctx.isInvalid) return;
+        liveSession = restored;
+        renderAssist();
+        startSync();
+        void tick();
+      })
+      .catch((error: unknown) => warnOnce('恢复失败', error));
 
     ctx.onInvalidated(() => {
       stopSync();

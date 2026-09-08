@@ -1,0 +1,98 @@
+syntax = "proto3";
+
+package zerx.v1;
+
+import "buf/validate/validate.proto";
+import "zerx/v1/common.proto";
+
+option go_package = "github.com/zerx-lab/get-topic/gen/go/zerx/v1;zerxv1";
+
+// PageTemplateService:插件学习到的页面抽取模板,按站点 host 共享。
+//
+// 插件在 AI 解析成功后从真实 DOM 归纳出题目容器的结构签名与各字段的相对路径,
+// 上传为一条模板;同 host 的页面此后先在插件本地用模板抽取,命中即走
+// QuestionService.SubmitPage,不再送 HTML、不调 AI。body 是插件定义的 JSON,
+// 云端只存不解释。
+//
+// List / Save / ReportFailure 登录即用(selfServe);ListAll / Delete 为管理端
+// (Casbin,admin 绕过)。
+service PageTemplateService {
+  rpc ListPageTemplates(ListPageTemplatesRequest) returns (ListPageTemplatesResponse);
+  rpc SavePageTemplate(SavePageTemplateRequest) returns (SavePageTemplateResponse);
+  rpc ReportPageTemplateFailure(ReportPageTemplateFailureRequest) returns (ReportPageTemplateFailureResponse);
+  rpc ListAllPageTemplates(ListAllPageTemplatesRequest) returns (ListAllPageTemplatesResponse);
+  rpc DeletePageTemplate(DeletePageTemplateRequest) returns (DeletePageTemplateResponse);
+}
+
+message PageTemplate {
+  uint64 id = 1;
+  string host = 2;
+  // 题目容器的结构签名(插件 skeletonSignature);(host, signature) 唯一。
+  string signature = 3;
+  // 插件定义的 JSON,云端不解释;ListAll 时也返回。
+  string body = 4;
+  int32 version = 5;
+  uint64 created_by = 6;
+  int64 hits = 7;
+  int32 failures = 8;
+  // 计算值:failures >= 3,禁用后不再下发给插件。
+  bool disabled = 9;
+  // RFC3339;"" = 无。
+  string created_at = 10;
+  string updated_at = 11;
+  string last_hit_at = 12;
+}
+
+message ListPageTemplatesRequest {
+  string host = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 253
+  }];
+}
+
+message ListPageTemplatesResponse {
+  repeated PageTemplate templates = 1;
+}
+
+message SavePageTemplateRequest {
+  string host = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 253
+  }];
+  string signature = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 64
+  }];
+  string body = 3 [(buf.validate.field).string = {
+    min_len: 2
+    max_len: 65536
+  }];
+}
+
+message SavePageTemplateResponse {
+  PageTemplate template = 1;
+}
+
+message ReportPageTemplateFailureRequest {
+  uint64 template_id = 1 [(buf.validate.field).uint64.gt = 0];
+}
+
+message ReportPageTemplateFailureResponse {
+  bool disabled = 1;
+}
+
+message ListAllPageTemplatesRequest {
+  zerx.v1.PageRequest page = 1;
+  string host = 2 [(buf.validate.field).string.max_len = 253];
+}
+
+message ListAllPageTemplatesResponse {
+  repeated PageTemplate templates = 1;
+  int64 total = 2;
+}
+
+message DeletePageTemplateRequest {
+  uint64 id = 1 [(buf.validate.field).uint64.gt = 0];
+}
+
+message DeletePageTemplateResponse {}

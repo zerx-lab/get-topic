@@ -7,6 +7,7 @@ import {
   GlobeIcon,
   GraduationCapIcon,
   LayoutDashboardIcon,
+  LayoutTemplateIcon,
   ListChecksIcon,
   ListTreeIcon,
   LogInIcon,
@@ -52,6 +53,7 @@ export const iconByName: Record<string, LucideIcon> = {
   RadioIcon,
   WalletIcon,
   TicketIcon,
+  LayoutTemplateIcon,
 };
 
 export function menuIcon(name: string): LucideIcon {

@@ -2468,6 +2468,181 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/zerx.v1.Menu'
+  /zerx.v1.PageTemplateService/DeletePageTemplate:
+    post:
+      tags:
+        - zerx.v1.PageTemplateService
+      summary: DeletePageTemplate
+      operationId: zerx.v1.PageTemplateService.DeletePageTemplate
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+        - name: Connect-Timeout-Ms
+          in: header
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/zerx.v1.DeletePageTemplateRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/zerx.v1.DeletePageTemplateResponse'
+  /zerx.v1.PageTemplateService/ListAllPageTemplates:
+    post:
+      tags:
+        - zerx.v1.PageTemplateService
+      summary: ListAllPageTemplates
+      operationId: zerx.v1.PageTemplateService.ListAllPageTemplates
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+        - name: Connect-Timeout-Ms
+          in: header
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/zerx.v1.ListAllPageTemplatesRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/zerx.v1.ListAllPageTemplatesResponse'
+  /zerx.v1.PageTemplateService/ListPageTemplates:
+    post:
+      tags:
+        - zerx.v1.PageTemplateService
+      summary: ListPageTemplates
+      operationId: zerx.v1.PageTemplateService.ListPageTemplates
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+        - name: Connect-Timeout-Ms
+          in: header
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/zerx.v1.ListPageTemplatesRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/zerx.v1.ListPageTemplatesResponse'
+  /zerx.v1.PageTemplateService/ReportPageTemplateFailure:
+    post:
+      tags:
+        - zerx.v1.PageTemplateService
+      summary: ReportPageTemplateFailure
+      operationId: zerx.v1.PageTemplateService.ReportPageTemplateFailure
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+        - name: Connect-Timeout-Ms
+          in: header
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/zerx.v1.ReportPageTemplateFailureRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/zerx.v1.ReportPageTemplateFailureResponse'
+  /zerx.v1.PageTemplateService/SavePageTemplate:
+    post:
+      tags:
+        - zerx.v1.PageTemplateService
+      summary: SavePageTemplate
+      operationId: zerx.v1.PageTemplateService.SavePageTemplate
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+        - name: Connect-Timeout-Ms
+          in: header
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/zerx.v1.SavePageTemplateRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/zerx.v1.SavePageTemplateResponse'
   /zerx.v1.PluginService/InstallPlugin:
     post:
       tags:
@@ -2821,6 +2996,41 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/zerx.v1.ListQuestionsResponse'
+  /zerx.v1.QuestionService/SubmitPage:
+    post:
+      tags:
+        - zerx.v1.QuestionService
+      summary: SubmitPage
+      operationId: zerx.v1.QuestionService.SubmitPage
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+        - name: Connect-Timeout-Ms
+          in: header
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/zerx.v1.SubmitPageRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/zerx.v1.SubmitPageResponse'
   /zerx.v1.RoleService/CreateRole:
     post:
       tags:
@@ -4644,6 +4854,22 @@ components:
       type: object
       title: DeleteMenuResponse
       additionalProperties: false
+    zerx.v1.DeletePageTemplateRequest:
+      type: object
+      properties:
+        id:
+          exclusiveMinimum: 0
+          type:
+            - integer
+            - string
+          title: id
+          format: int64
+      title: DeletePageTemplateRequest
+      additionalProperties: false
+    zerx.v1.DeletePageTemplateResponse:
+      type: object
+      title: DeletePageTemplateResponse
+      additionalProperties: false
     zerx.v1.DeleteParamRequest:
       type: object
       properties:
@@ -5290,6 +5516,34 @@ components:
           title: description
       title: JobHandler
       additionalProperties: false
+    zerx.v1.ListAllPageTemplatesRequest:
+      type: object
+      properties:
+        page:
+          title: page
+          $ref: '#/components/schemas/zerx.v1.PageRequest'
+        host:
+          type: string
+          title: host
+          maxLength: 253
+      title: ListAllPageTemplatesRequest
+      additionalProperties: false
+    zerx.v1.ListAllPageTemplatesResponse:
+      type: object
+      properties:
+        templates:
+          type: array
+          items:
+            $ref: '#/components/schemas/zerx.v1.PageTemplate'
+          title: templates
+        total:
+          type:
+            - integer
+            - string
+          title: total
+          format: int64
+      title: ListAllPageTemplatesResponse
+      additionalProperties: false
     zerx.v1.ListApisRequest:
       type: object
       title: ListApisRequest
@@ -5660,6 +5914,26 @@ components:
           title: total
           format: int64
       title: ListOperationLogsResponse
+      additionalProperties: false
+    zerx.v1.ListPageTemplatesRequest:
+      type: object
+      properties:
+        host:
+          type: string
+          title: host
+          maxLength: 253
+          minLength: 1
+      title: ListPageTemplatesRequest
+      additionalProperties: false
+    zerx.v1.ListPageTemplatesResponse:
+      type: object
+      properties:
+        templates:
+          type: array
+          items:
+            $ref: '#/components/schemas/zerx.v1.PageTemplate'
+          title: templates
+      title: ListPageTemplatesResponse
       additionalProperties: false
     zerx.v1.ListParamsRequest:
       type: object
@@ -6386,6 +6660,7 @@ components:
           items:
             $ref: '#/components/schemas/zerx.v1.QuestionInput'
           title: questions
+          maxItems: 200
         navigation:
           title: navigation
           $ref: '#/components/schemas/zerx.v1.PageNavigation'
@@ -6445,6 +6720,62 @@ components:
       title: PageResponse
       additionalProperties: false
       description: PageResponse is a reusable pagination response fragment.
+    zerx.v1.PageTemplate:
+      type: object
+      properties:
+        id:
+          type:
+            - integer
+            - string
+          title: id
+          format: int64
+        host:
+          type: string
+          title: host
+        signature:
+          type: string
+          title: signature
+          description: 题目容器的结构签名(插件 skeletonSignature);(host, signature) 唯一。
+        body:
+          type: string
+          title: body
+          description: 插件定义的 JSON,云端不解释;ListAll 时也返回。
+        version:
+          type: integer
+          title: version
+          format: int32
+        createdBy:
+          type:
+            - integer
+            - string
+          title: created_by
+          format: int64
+        hits:
+          type:
+            - integer
+            - string
+          title: hits
+          format: int64
+        failures:
+          type: integer
+          title: failures
+          format: int32
+        disabled:
+          type: boolean
+          title: disabled
+          description: 计算值:failures >= 3,禁用后不再下发给插件。
+        createdAt:
+          type: string
+          title: created_at
+          description: RFC3339;"" = 无。
+        updatedAt:
+          type: string
+          title: updated_at
+        lastHitAt:
+          type: string
+          title: last_hit_at
+      title: PageTemplate
+      additionalProperties: false
     zerx.v1.PluginInfo:
       type: object
       properties:
@@ -6879,9 +7210,36 @@ components:
         navigation:
           title: navigation
           $ref: '#/components/schemas/zerx.v1.NavigationInput'
+        templateId:
+          type:
+            - integer
+            - string
+          title: template_id
+          format: int64
+          description: 抽取该页所用的页面模板;0 = AI 解析。
       title: Report
       additionalProperties: false
       description: Report is one submitted page (PageReport minus the questions).
+    zerx.v1.ReportPageTemplateFailureRequest:
+      type: object
+      properties:
+        templateId:
+          exclusiveMinimum: 0
+          type:
+            - integer
+            - string
+          title: template_id
+          format: int64
+      title: ReportPageTemplateFailureRequest
+      additionalProperties: false
+    zerx.v1.ReportPageTemplateFailureResponse:
+      type: object
+      properties:
+        disabled:
+          type: boolean
+          title: disabled
+      title: ReportPageTemplateFailureResponse
+      additionalProperties: false
     zerx.v1.RequestPasswordResetRequest:
       type: object
       properties:
@@ -6973,6 +7331,34 @@ components:
     zerx.v1.RunJobNowResponse:
       type: object
       title: RunJobNowResponse
+      additionalProperties: false
+    zerx.v1.SavePageTemplateRequest:
+      type: object
+      properties:
+        host:
+          type: string
+          title: host
+          maxLength: 253
+          minLength: 1
+        signature:
+          type: string
+          title: signature
+          maxLength: 64
+          minLength: 1
+        body:
+          type: string
+          title: body
+          maxLength: 65536
+          minLength: 2
+      title: SavePageTemplateRequest
+      additionalProperties: false
+    zerx.v1.SavePageTemplateResponse:
+      type: object
+      properties:
+        template:
+          title: template
+          $ref: '#/components/schemas/zerx.v1.PageTemplate'
+      title: SavePageTemplateResponse
       additionalProperties: false
     zerx.v1.Screenshot:
       type: object
@@ -7259,6 +7645,82 @@ components:
           format: int64
           description: 'Computed, public: per-question analysis price in cents (billing.question_price_cents, default 10).'
       title: SiteSettings
+      additionalProperties: false
+    zerx.v1.SubmitPageRequest:
+      type: object
+      properties:
+        examRoomId:
+          exclusiveMinimum: 0
+          type:
+            - integer
+            - string
+          title: exam_room_id
+          format: int64
+        url:
+          type: string
+          title: url
+          maxLength: 2048
+          minLength: 1
+        title:
+          type: string
+          title: title
+          maxLength: 512
+        analysis:
+          title: analysis
+          $ref: '#/components/schemas/zerx.v1.PageAnalysis'
+        screenshot:
+          oneOf:
+            - $ref: '#/components/schemas/zerx.v1.ScreenshotInput'
+            - type: "null"
+          title: screenshot
+        sessionToken:
+          type: string
+          title: session_token
+          description: 见 live.proto;空 = 无会话。须属于同一考场。
+        templateId:
+          exclusiveMinimum: 0
+          type:
+            - integer
+            - string
+          title: template_id
+          format: int64
+      title: SubmitPageRequest
+      required:
+        - analysis
+      additionalProperties: false
+      description: |-
+        SubmitPage:插件用已学习模板在本地抽取后直接提交结构化结果,不经 AI;
+         入库与扣费与 AnalyzePage 相同。模板须属于页面 url 的 host。
+    zerx.v1.SubmitPageResponse:
+      type: object
+      properties:
+        reportId:
+          type:
+            - integer
+            - string
+          title: report_id
+          format: int64
+        questionIds:
+          type: array
+          items:
+            type:
+              - integer
+              - string
+            format: int64
+          title: question_ids
+        chargedCents:
+          type:
+            - integer
+            - string
+          title: charged_cents
+          format: int64
+        balanceCents:
+          type:
+            - integer
+            - string
+          title: balance_cents
+          format: int64
+      title: SubmitPageResponse
       additionalProperties: false
     zerx.v1.SyncApisRequest:
       type: object
@@ -7820,3 +8282,14 @@ tags:
     description: "ShopCategoryService is the second sub-page of the grouped \"shop\" plugin,\r\n demonstrating a one-group / multiple-sub-page navigation layout."
   - name: zerx.v1.SiteSettingsService
     description: "SiteSettingsService manages site-wide presentation settings (name, logo,\r\n access domain), stored as fixed-key system parameters."
+  - name: zerx.v1.PageTemplateService
+    description: |-
+      PageTemplateService:插件学习到的页面抽取模板,按站点 host 共享。
+
+       插件在 AI 解析成功后从真实 DOM 归纳出题目容器的结构签名与各字段的相对路径,
+       上传为一条模板;同 host 的页面此后先在插件本地用模板抽取,命中即走
+       QuestionService.SubmitPage,不再送 HTML、不调 AI。body 是插件定义的 JSON,
+       云端只存不解释。
+
+       List / Save / ReportFailure 登录即用(selfServe);ListAll / Delete 为管理端
+       (Casbin,admin 绕过)。

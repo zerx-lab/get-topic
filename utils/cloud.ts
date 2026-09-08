@@ -8,11 +8,16 @@ import { BillingService } from './gen/zerx/v1/billing_pb';
 import {
   AnalyzePageRequestSchema,
   ExamRoomService,
+  PageAnalysisSchema,
   QuestionService,
   ScreenshotInputSchema,
+  SubmitPageRequestSchema,
   type AnalyzePageRequest,
   type AnalyzePageResponse,
   type QuestionInput,
+  type ScreenshotInput,
+  type SubmitPageRequest,
+  type SubmitPageResponse,
 } from './gen/zerx/v1/exam_pb';
 import {
   LiveAnswerStateSchema,
@@ -20,6 +25,7 @@ import {
   OpenLiveSessionRequestSchema,
   SyncLiveSessionRequestSchema,
 } from './gen/zerx/v1/live_pb';
+import { PageTemplateService } from './gen/zerx/v1/template_pb';
 import type { AnalyzeResult, LiveAnswerDto, LiveAnswerStateDto, LiveNavDto } from './messages';
 import type { PageSnapshot } from './page-snapshot';
 import type { Screenshot } from './screenshot';
@@ -256,6 +262,16 @@ export interface AnalyzeInput {
   sessionToken?: string;
 }
 
+function toScreenshotInput(screenshot: Screenshot): ScreenshotInput {
+  return create(ScreenshotInputSchema, {
+    data: decodeDataUrl(screenshot.dataUrl),
+    mimeType: screenshot.mimeType,
+    width: screenshot.width,
+    height: screenshot.height,
+    capturedAt: screenshot.capturedAt,
+  });
+}
+
 /** 页面快照 → AnalyzePageRequest 的纯函数映射；insulates proto 生成物细节。 */
 export function toAnalyzePageRequest(examRoomId: string, input: AnalyzeInput): AnalyzePageRequest {
   const { snapshot, screenshot } = input;
@@ -266,17 +282,7 @@ export function toAnalyzePageRequest(examRoomId: string, input: AnalyzeInput): A
     html: snapshot.html,
     truncated: snapshot.truncated,
     sessionToken: input.sessionToken ?? '',
-    ...(screenshot
-      ? {
-          screenshot: create(ScreenshotInputSchema, {
-            data: decodeDataUrl(screenshot.dataUrl),
-            mimeType: screenshot.mimeType,
-            width: screenshot.width,
-            height: screenshot.height,
-            capturedAt: screenshot.capturedAt,
-          }),
-        }
-      : {}),
+    ...(screenshot ? { screenshot: toScreenshotInput(screenshot) } : {}),
   });
 }
 
@@ -322,6 +328,104 @@ export function analyzePage(cloud: CloudConfig, input: AnalyzeInput, signal?: Ab
   return call(async () => {
     const client = createClient(QuestionService, createTransport(cloud.baseUrl));
     return fromAnalyzePageResponse(await client.analyzePage(toAnalyzePageRequest(cloud.examRoomId, input), { signal }));
+  });
+}
+
+export interface SubmitInput {
+  url: string;
+  title: string;
+  analysis: PageAnalysis;
+  screenshot: Screenshot | null;
+  sessionToken?: string;
+  templateId: string;
+}
+
+/** 本地模板抽取结果 → SubmitPageRequest 的纯函数映射(`null → undefined`,`extra` 直接作为 Struct JSON)。 */
+export function toSubmitPageRequest(examRoomId: string, input: SubmitInput): SubmitPageRequest {
+  const { analysis, screenshot } = input;
+  return create(SubmitPageRequestSchema, {
+    examRoomId: BigInt(examRoomId),
+    url: input.url,
+    title: input.title,
+    sessionToken: input.sessionToken ?? '',
+    templateId: BigInt(input.templateId),
+    analysis: create(PageAnalysisSchema, {
+      isQuizPage: analysis.isQuizPage,
+      reason: analysis.reason,
+      ...(analysis.title === null ? {} : { title: analysis.title }),
+      questions: analysis.questions.map((q) => ({
+        index: q.index,
+        type: q.type,
+        stem: q.stem,
+        options: q.options.map((o) => ({ label: o.label, text: o.text, ...(o.ref === null ? {} : { ref: o.ref }) })),
+        ...(q.score === null ? {} : { score: q.score }),
+        ...(q.answer === null ? {} : { answer: q.answer }),
+        extra: q.extra,
+        ...(q.ref === null ? {} : { ref: q.ref }),
+      })),
+      navigation: {
+        ...(analysis.navigation.next === null ? {} : { next: analysis.navigation.next }),
+        ...(analysis.navigation.prev === null ? {} : { prev: analysis.navigation.prev }),
+        jumps: analysis.navigation.jumps.map((j) => ({ index: j.index, ref: j.ref })),
+      },
+    }),
+    ...(screenshot ? { screenshot: toScreenshotInput(screenshot) } : {}),
+  });
+}
+
+/** SubmitPageResponse → AnalyzeResult;`analysis` 原样回填(云端不返回解析)。 */
+export function fromSubmitPageResponse(res: SubmitPageResponse, analysis: PageAnalysis): AnalyzeResult {
+  return {
+    analysis,
+    reportId: res.reportId.toString(),
+    questionIds: res.questionIds.map((id) => id.toString()),
+    chargedCents: Number(res.chargedCents),
+    balanceCents: Number(res.balanceCents),
+  };
+}
+
+/** 提交本地模板抽取结果(入库 + 扣费,不经 AI)。抛出 CloudError。 */
+export function submitPage(cloud: CloudConfig, input: SubmitInput, signal?: AbortSignal): Promise<AnalyzeResult> {
+  return call(async () => {
+    const client = createClient(QuestionService, createTransport(cloud.baseUrl));
+    return fromSubmitPageResponse(await client.submitPage(toSubmitPageRequest(cloud.examRoomId, input), { signal }), input.analysis);
+  });
+}
+
+// ---------------------------------------------------------------------------
+// 页面模板
+// ---------------------------------------------------------------------------
+
+export interface PageTemplateDto {
+  id: string;
+  signature: string;
+  body: string;
+}
+
+/** 该站点可用的模板(云端已过滤禁用项,按命中数降序)。 */
+export function listPageTemplates(cloud: CloudConfig, host: string): Promise<PageTemplateDto[]> {
+  return call(async () => {
+    const res = await createClient(PageTemplateService, createTransport(cloud.baseUrl)).listPageTemplates({ host });
+    return res.templates.map((t) => ({ id: t.id.toString(), signature: t.signature, body: t.body }));
+  });
+}
+
+export function savePageTemplate(
+  cloud: CloudConfig,
+  params: { host: string; signature: string; body: string },
+): Promise<{ id: string; version: number }> {
+  return call(async () => {
+    const res = await createClient(PageTemplateService, createTransport(cloud.baseUrl)).savePageTemplate(params);
+    return { id: res.template?.id.toString() ?? '0', version: res.template?.version ?? 0 };
+  });
+}
+
+export function reportPageTemplateFailure(cloud: CloudConfig, templateId: string): Promise<{ disabled: boolean }> {
+  return call(async () => {
+    const res = await createClient(PageTemplateService, createTransport(cloud.baseUrl)).reportPageTemplateFailure({
+      templateId: BigInt(templateId),
+    });
+    return { disabled: res.disabled };
   });
 }
 

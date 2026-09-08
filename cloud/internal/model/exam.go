@@ -32,6 +32,8 @@ type ExamRoom struct {
 // LiveSession that submitted it (nil when submitted without a session token).
 // NavJumpIndexes is a JSON array of int32 question numbers reachable via an
 // answer-sheet / index control (SubmitReport always writes "[]" when empty).
+// TemplateID is the PageTemplate the plugin extracted the page with; nil when
+// the page went through the AI.
 type Report struct {
 	ID                   uint64  `gorm:"primaryKey"`
 	ExamRoomID           uint64  `gorm:"index;not null"`
@@ -47,7 +49,8 @@ type Report struct {
 	ScreenshotCapturedAt string
 	NavHasNext           bool
 	NavHasPrev           bool
-	NavJumpIndexes       string `gorm:"type:text"`
+	NavJumpIndexes       string  `gorm:"type:text"`
+	TemplateID           *uint64 `gorm:"index"`
 	CreatedAt            time.Time
 	UpdatedAt            time.Time
 	DeletedAt            gorm.DeletedAt `gorm:"index"`

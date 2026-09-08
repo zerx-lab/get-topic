@@ -10,6 +10,7 @@ inputs:
       - proto/zerx/v1/live.proto
       - proto/zerx/v1/auth.proto
       - proto/zerx/v1/billing.proto
+      - proto/zerx/v1/template.proto
 plugins:
   - local: ["bun", "./web/node_modules/@bufbuild/protoc-gen-es/bin/protoc-gen-es"]
     out: ../utils/gen

@@ -3,6 +3,7 @@ import type { Account } from './account';
 import type { PageAnalysis } from './analysis';
 import type { PageSnapshot } from './page-snapshot';
 import type { Screenshot } from './screenshot';
+import type { StoredTemplate } from './template/types';
 
 /** 一次检测的完整产物：云端解析结果 + 截图；popup 展示用。 */
 export interface PageReport {
@@ -58,10 +59,22 @@ export type Message =
       sessionToken?: string;
       requestId?: string;
     }
+  | {
+      type: 'cloud:submit';
+      url: string;
+      title: string;
+      analysis: PageAnalysis;
+      screenshot: Screenshot | null;
+      sessionToken?: string;
+      templateId: string;
+      requestId?: string;
+    }
   | { type: 'cloud:cancel'; requestId: string }
   | { type: 'tab:capture' }
   | { type: 'settings:open' }
   | { type: 'cloud:live-open'; clientLabel: string; pageUrl: string; pageTitle: string }
+  /** 取发送方标签页上次打开的会话（同 tab 刷新 / 跳转复用）；没有则 null，不会新建。 */
+  | { type: 'cloud:live-restore' }
   | {
       type: 'cloud:live-sync';
       sessionToken: string;
@@ -86,15 +99,20 @@ export type Message =
   | { type: 'rooms:list' }
   | { type: 'rooms:create'; name: string }
   | { type: 'billing:wallet' }
-  | { type: 'billing:redeem'; code: string };
+  | { type: 'billing:redeem'; code: string }
+  | { type: 'templates:list'; host: string }
+  | { type: 'templates:save'; host: string; signature: string; body: string }
+  | { type: 'templates:report-failure'; templateId: string };
 
 export interface MessageResults {
   'cloud:analyze': AnalyzeResult;
+  'cloud:submit': AnalyzeResult;
   'cloud:cancel': void;
   /** 发送方所在标签页的可视区域截图 data URL。 */
   'tab:capture': string;
   'settings:open': void;
   'cloud:live-open': { sessionId: string; sessionToken: string };
+  'cloud:live-restore': { sessionId: string; sessionToken: string } | null;
   'cloud:live-sync': LiveSyncResult;
   'auth:login': { totpRequired: true } | { totpRequired: false; account: Account };
   'auth:register': Account;
@@ -104,6 +122,10 @@ export interface MessageResults {
   'rooms:create': { id: string; name: string };
   'billing:wallet': { balanceCents: number; priceCents: number };
   'billing:redeem': { amountCents: number; balanceCents: number };
+  /** background 已 JSON.parse body;解析失败的条目已丢弃。 */
+  'templates:list': StoredTemplate[];
+  'templates:save': { id: string; version: number };
+  'templates:report-failure': void;
 }
 
 /** 发往页面 content script 的消息。 */
