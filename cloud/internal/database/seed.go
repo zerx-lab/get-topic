@@ -18,6 +18,9 @@ type seedMenu struct {
 	buttons []model.MenuButton
 	// userVisible: granted to the built-in "user" role's menu set.
 	userVisible bool
+	// userButtons: every button of this menu is also granted to the "user"
+	// role (self-serve modules where row-level ownership lives in the handler).
+	userButtons bool
 }
 
 // crudButtons builds the standard create/update/delete button set for a resource.
@@ -41,17 +44,18 @@ var seedMenuTree = []seedMenuNode{
 	{node: seedMenu{menu: model.Menu{Path: "/dashboard", Name: "dashboard", Title: "nav.dashboard", Icon: "LayoutDashboardIcon", Sort: 1}, userVisible: true}},
 	{node: seedMenu{menu: model.Menu{Path: "/profile", Name: "profile", Title: "nav.profile", Icon: "UserIcon", Sort: 99, Hidden: true}, userVisible: true}},
 	{
-		node: seedMenu{menu: model.Menu{Path: "", Name: "exam", Title: "nav.exam", Icon: "GraduationCapIcon", Sort: 5}},
+		node: seedMenu{menu: model.Menu{Path: "", Name: "exam", Title: "nav.exam", Icon: "GraduationCapIcon", Sort: 5}, userVisible: true, userButtons: true},
 		children: []seedMenuNode{
-			{node: seedMenu{menu: model.Menu{Path: "/exam-rooms", Name: "exam_rooms", Title: "nav.examRooms", Icon: "DoorOpenIcon", Sort: 1}, buttons: append(crudButtons("examRoom", "考场"), model.MenuButton{Code: "examRoom:export", Name: "考场题目导出"})}},
-			{node: seedMenu{menu: model.Menu{Path: "/questions", Name: "questions", Title: "nav.questions", Icon: "ListChecksIcon", Sort: 2}, buttons: []model.MenuButton{{Code: "question:delete", Name: "题目删除"}}}},
-			{node: seedMenu{menu: model.Menu{Path: "/live", Name: "live", Title: "nav.live", Icon: "RadioIcon", Sort: 3}, buttons: []model.MenuButton{{Code: "live:answer", Name: "远程作答"}}}},
+			{node: seedMenu{menu: model.Menu{Path: "/exam-rooms", Name: "exam_rooms", Title: "nav.examRooms", Icon: "DoorOpenIcon", Sort: 1}, buttons: append(crudButtons("examRoom", "考场"), model.MenuButton{Code: "examRoom:export", Name: "考场题目导出"}), userVisible: true, userButtons: true}},
+			{node: seedMenu{menu: model.Menu{Path: "/questions", Name: "questions", Title: "nav.questions", Icon: "ListChecksIcon", Sort: 2}, buttons: []model.MenuButton{{Code: "question:delete", Name: "题目删除"}}, userVisible: true, userButtons: true}},
+			{node: seedMenu{menu: model.Menu{Path: "/live", Name: "live", Title: "nav.live", Icon: "RadioIcon", Sort: 3}, buttons: []model.MenuButton{{Code: "live:answer", Name: "远程作答"}}, userVisible: true, userButtons: true}},
 		},
 	},
+	{node: seedMenu{menu: model.Menu{Path: "/wallet", Name: "wallet", Title: "nav.wallet", Icon: "WalletIcon", Sort: 6}, userVisible: true}},
 	{
 		node: seedMenu{menu: model.Menu{Path: "", Name: "system", Title: "nav.system", Icon: "SettingsIcon", Sort: 10}},
 		children: []seedMenuNode{
-			{node: seedMenu{menu: model.Menu{Path: "/users", Name: "users", Title: "nav.users", Icon: "UsersIcon", Sort: 1}, buttons: append(crudButtons("user", "用户"), model.MenuButton{Code: "user:reset", Name: "用户重置密码"}, model.MenuButton{Code: "user:export", Name: "用户导出"}, model.MenuButton{Code: "user:import", Name: "用户导入"})}},
+			{node: seedMenu{menu: model.Menu{Path: "/users", Name: "users", Title: "nav.users", Icon: "UsersIcon", Sort: 1}, buttons: append(crudButtons("user", "用户"), model.MenuButton{Code: "user:reset", Name: "用户重置密码"}, model.MenuButton{Code: "user:export", Name: "用户导出"}, model.MenuButton{Code: "user:import", Name: "用户导入"}, model.MenuButton{Code: "user:recharge", Name: "用户充值"}, model.MenuButton{Code: "user:billing", Name: "用户账单"})}},
 			{node: seedMenu{menu: model.Menu{Path: "/roles", Name: "roles", Title: "nav.roles", Icon: "ShieldIcon", Sort: 2}, buttons: crudButtons("role", "角色")}},
 			{node: seedMenu{menu: model.Menu{Path: "/menus", Name: "menus", Title: "nav.menus", Icon: "ListTreeIcon", Sort: 3}, buttons: crudButtons("menu", "菜单")}},
 			{node: seedMenu{menu: model.Menu{Path: "/apis", Name: "apis", Title: "nav.apis", Icon: "PlugIcon", Sort: 4}, buttons: crudButtons("api", "接口")}},
@@ -62,6 +66,7 @@ var seedMenuTree = []seedMenuNode{
 			{node: seedMenu{menu: model.Menu{Path: "/sessions", Name: "sessions", Title: "nav.sessions", Icon: "MonitorIcon", Sort: 9}}},
 			{node: seedMenu{menu: model.Menu{Path: "/jobs", Name: "jobs", Title: "nav.jobs", Icon: "ClockIcon", Sort: 10}, buttons: append(crudButtons("job", "任务"), model.MenuButton{Code: "job:run", Name: "立即执行"})}},
 			{node: seedMenu{menu: model.Menu{Path: "/plugins", Name: "plugins", Title: "nav.plugins", Icon: "PuzzleIcon", Sort: 11, Component: "plugins"}, buttons: []model.MenuButton{{Code: "plugin:manage", Name: "插件启停"}}}},
+			{node: seedMenu{menu: model.Menu{Path: "/redeem-codes", Name: "redeem-codes", Title: "nav.redeemCodes", Icon: "TicketIcon", Sort: 12}, buttons: []model.MenuButton{{Code: "redeemCode:create", Name: "兑换码生成"}}}},
 		},
 	},
 	{
@@ -92,6 +97,7 @@ type MenuSeed struct {
 	Sort        int
 	Hidden      bool
 	UserVisible bool
+	UserButtons bool
 	Buttons     []MenuButtonSeed
 	Children    []MenuSeed
 }
@@ -125,6 +131,7 @@ func toSeedNodes(in []MenuSeed) []seedMenuNode {
 				},
 				buttons:     buttons,
 				userVisible: n.UserVisible,
+				userButtons: n.UserButtons,
 			},
 			children: toSeedNodes(n.Children),
 		})
@@ -194,6 +201,7 @@ func Seed(db *gorm.DB, extraMenus []MenuSeed) error {
 		adminMenuIDs   []uint64
 		userMenuIDs    []uint64
 		adminButtonIDs []uint64
+		userButtonIDs  []uint64
 	)
 
 	dashboardSort := 1
@@ -226,6 +234,9 @@ func Seed(db *gorm.DB, extraMenus []MenuSeed) error {
 					return fmt.Errorf("seed button %q: %w", b.Code, err)
 				}
 				adminButtonIDs = append(adminButtonIDs, b.ID)
+				if nodes[i].node.userButtons {
+					userButtonIDs = append(userButtonIDs, b.ID)
+				}
 			}
 
 			if err := insertTree(nodes[i].children, m.ID); err != nil {
@@ -244,7 +255,7 @@ func Seed(db *gorm.DB, extraMenus []MenuSeed) error {
 	for _, id := range adminMenuIDs {
 		roleMenus = append(roleMenus, model.RoleMenu{RoleCode: model.RoleAdmin, MenuID: id})
 	}
-	// user: dashboard only.
+	// user: menus flagged userVisible.
 	for _, id := range userMenuIDs {
 		roleMenus = append(roleMenus, model.RoleMenu{RoleCode: model.RoleUser, MenuID: id})
 	}
@@ -254,9 +265,12 @@ func Seed(db *gorm.DB, extraMenus []MenuSeed) error {
 		}
 	}
 
-	roleButtons := make([]model.RoleButton, 0, len(adminButtonIDs))
+	roleButtons := make([]model.RoleButton, 0, len(adminButtonIDs)+len(userButtonIDs))
 	for _, id := range adminButtonIDs {
 		roleButtons = append(roleButtons, model.RoleButton{RoleCode: model.RoleAdmin, ButtonID: id})
+	}
+	for _, id := range userButtonIDs {
+		roleButtons = append(roleButtons, model.RoleButton{RoleCode: model.RoleUser, ButtonID: id})
 	}
 	if len(roleButtons) > 0 {
 		if err := gorm.G[model.RoleButton](db).CreateInBatches(ctx, &roleButtons, len(roleButtons)); err != nil {
@@ -274,9 +288,11 @@ func Seed(db *gorm.DB, extraMenus []MenuSeed) error {
 // which prunes stale rows: menus carry RoleMenu/RoleButton associations and may
 // be hand-edited by admins, so removal is left to manual operation. Newly
 // inserted rows receive the same role grants a fresh seed would create (admin:
-// every menu+button; user: menus flagged userVisible) so admin sees them
-// immediately and the DB state matches a fresh seed. Idempotent: a second run
-// inserts nothing.
+// every menu+button; user: menus flagged userVisible, buttons of menus flagged
+// userButtons). The user grants are also back-filled for menus / buttons that
+// already exist, so a module that becomes self-serve in a later release shows
+// up for existing users without a DB reset. Idempotent: a second run inserts
+// nothing.
 func syncMenus(db *gorm.DB, tree []seedMenuNode) error {
 	ctx := context.Background()
 
@@ -297,9 +313,47 @@ func syncMenus(db *gorm.DB, tree []seedMenuNode) error {
 	if err != nil {
 		return fmt.Errorf("sync menus: load buttons: %w", err)
 	}
-	haveButton := make(map[string]bool, len(existingButtons))
+	buttonIDs := make(map[string]uint64, len(existingButtons))
 	for i := range existingButtons {
-		haveButton[buttonKey(existingButtons[i].MenuID, existingButtons[i].Code)] = true
+		buttonIDs[buttonKey(existingButtons[i].MenuID, existingButtons[i].Code)] = existingButtons[i].ID
+	}
+
+	userMenus, err := gorm.G[model.RoleMenu](db).Where("role_code = ?", model.RoleUser).Find(ctx)
+	if err != nil {
+		return fmt.Errorf("sync menus: load user menus: %w", err)
+	}
+	userHasMenu := make(map[uint64]bool, len(userMenus))
+	for i := range userMenus {
+		userHasMenu[userMenus[i].MenuID] = true
+	}
+	userButtons, err := gorm.G[model.RoleButton](db).Where("role_code = ?", model.RoleUser).Find(ctx)
+	if err != nil {
+		return fmt.Errorf("sync menus: load user buttons: %w", err)
+	}
+	userHasButton := make(map[uint64]bool, len(userButtons))
+	for i := range userButtons {
+		userHasButton[userButtons[i].ButtonID] = true
+	}
+
+	grantUserMenu := func(menuID uint64, name string) error {
+		if userHasMenu[menuID] {
+			return nil
+		}
+		if err := gorm.G[model.RoleMenu](db).Create(ctx, &model.RoleMenu{RoleCode: model.RoleUser, MenuID: menuID}); err != nil {
+			return fmt.Errorf("sync menu grant user %q: %w", name, err)
+		}
+		userHasMenu[menuID] = true
+		return nil
+	}
+	grantUserButton := func(buttonID uint64, code string) error {
+		if userHasButton[buttonID] {
+			return nil
+		}
+		if err := gorm.G[model.RoleButton](db).Create(ctx, &model.RoleButton{RoleCode: model.RoleUser, ButtonID: buttonID}); err != nil {
+			return fmt.Errorf("sync button grant user %q: %w", code, err)
+		}
+		userHasButton[buttonID] = true
+		return nil
 	}
 
 	var walk func(nodes []seedMenuNode, parentName string) error
@@ -323,11 +377,6 @@ func syncMenus(db *gorm.DB, tree []seedMenuNode) error {
 				if err := gorm.G[model.RoleMenu](db).Create(ctx, &model.RoleMenu{RoleCode: model.RoleAdmin, MenuID: menuID}); err != nil {
 					return fmt.Errorf("sync menu grant admin %q: %w", m.Name, err)
 				}
-				if seed.userVisible {
-					if err := gorm.G[model.RoleMenu](db).Create(ctx, &model.RoleMenu{RoleCode: model.RoleUser, MenuID: menuID}); err != nil {
-						return fmt.Errorf("sync menu grant user %q: %w", m.Name, err)
-					}
-				}
 			} else if isPluginMenuName(seed.menu.Name) {
 				// Plugin menus are reconciled (not insert-only): path/component/
 				// parent/title/icon/hidden stay owned by SeedMenus so a flat page
@@ -349,19 +398,31 @@ func syncMenus(db *gorm.DB, tree []seedMenuNode) error {
 					return fmt.Errorf("sync menu reconcile %q: %w", seed.menu.Name, err)
 				}
 			}
+			if seed.userVisible {
+				if err := grantUserMenu(menuID, seed.menu.Name); err != nil {
+					return err
+				}
+			}
 
 			for j := range seed.buttons {
 				b := seed.buttons[j]
-				if haveButton[buttonKey(menuID, b.Code)] {
-					continue
+				key := buttonKey(menuID, b.Code)
+				id, have := buttonIDs[key]
+				if !have {
+					b.MenuID = menuID
+					if err := gorm.G[model.MenuButton](db).Create(ctx, &b); err != nil {
+						return fmt.Errorf("sync button %q: %w", b.Code, err)
+					}
+					id = b.ID
+					buttonIDs[key] = id
+					if err := gorm.G[model.RoleButton](db).Create(ctx, &model.RoleButton{RoleCode: model.RoleAdmin, ButtonID: id}); err != nil {
+						return fmt.Errorf("sync button grant admin %q: %w", b.Code, err)
+					}
 				}
-				b.MenuID = menuID
-				if err := gorm.G[model.MenuButton](db).Create(ctx, &b); err != nil {
-					return fmt.Errorf("sync button %q: %w", b.Code, err)
-				}
-				haveButton[buttonKey(menuID, b.Code)] = true
-				if err := gorm.G[model.RoleButton](db).Create(ctx, &model.RoleButton{RoleCode: model.RoleAdmin, ButtonID: b.ID}); err != nil {
-					return fmt.Errorf("sync button grant admin %q: %w", b.Code, err)
+				if seed.userButtons {
+					if err := grantUserButton(id, b.Code); err != nil {
+						return err
+					}
 				}
 			}
 

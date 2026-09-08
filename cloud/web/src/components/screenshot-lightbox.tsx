@@ -12,11 +12,19 @@ import {
 } from "@/components/ui/dialog";
 import type { Screenshot } from "@/gen/zerx/v1/exam_pb";
 import { useI18n } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 
 // ScreenshotLightbox renders a report screenshot thumbnail that expands into a
 // full-size dialog on click. Shared by the question detail dialog and the
 // live session detail panel — both display the same zerx.v1.Screenshot.
-export function ScreenshotLightbox({ screenshot }: { screenshot: Screenshot | undefined }) {
+// thumbnailClassName overrides the thumbnail's size constraint (default max-h-72).
+export function ScreenshotLightbox({
+  screenshot,
+  thumbnailClassName = "max-h-72",
+}: {
+  screenshot: Screenshot | undefined;
+  thumbnailClassName?: string;
+}) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   if (!screenshot) {
@@ -32,7 +40,7 @@ export function ScreenshotLightbox({ screenshot }: { screenshot: Screenshot | un
         title={t("questions.screenshotZoomHint")}
         className="group relative block w-full cursor-zoom-in overflow-hidden rounded-md border bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
       >
-        <img src={screenshot.url} alt="" className="block max-h-72 w-full object-contain object-top" />
+        <img src={screenshot.url} alt="" className={cn("block w-full object-contain object-top", thumbnailClassName)} />
         <span className="absolute inset-0 flex items-center justify-center bg-black/0 opacity-0 transition group-hover:bg-black/30 group-hover:opacity-100">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-background/90 px-3 py-1 text-xs font-medium text-foreground shadow">
             <ZoomInIcon className="size-3.5" />

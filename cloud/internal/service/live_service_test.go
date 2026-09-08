@@ -1,72 +1,25 @@
 package service
 
 import (
-	"context"
 	"testing"
-	"time"
 
 	"connectrpc.com/connect"
 
 	zerxv1 "github.com/zerx-lab/get-topic/gen/go/zerx/v1"
-	"github.com/zerx-lab/get-topic/internal/config"
-	"github.com/zerx-lab/get-topic/internal/media"
-	"github.com/zerx-lab/get-topic/internal/storage"
+	"github.com/zerx-lab/get-topic/internal/model"
 )
 
-// newLiveTestServices wires an ExamRoomService, QuestionService, and
-// LiveService against a fresh in-memory DB and a local-disk storage backend
-// under a temp dir (same wiring as newExamTestServices, plus LiveService).
-func newLiveTestServices(t *testing.T) (*ExamRoomService, *QuestionService, *LiveService) {
-	t.Helper()
-	db := newTestDB(t)
-
-	storageCfg := config.StorageConfig{
-		Driver:       "local",
-		LocalDir:     t.TempDir(),
-		LocalBaseURL: "/uploads",
-		SignedURLTTL: time.Hour,
-	}
-	store, err := storage.New(storageCfg)
-	if err != nil {
-		t.Fatalf("storage.New: %v", err)
-	}
-	m := media.New(store, storageCfg, []byte("test-sign-key"))
-
-	return NewExamRoomService(db, store), NewQuestionService(db, store, m), NewLiveService(db, m)
-}
-
-// oneQuestionReport builds a minimal SubmitReportRequest for examCode with a
-// single question, optionally carrying a live session token.
-func oneQuestionReport(examCode, sessionToken string) *zerxv1.SubmitReportRequest {
-	return &zerxv1.SubmitReportRequest{
-		ExamCode:     examCode,
-		SessionToken: sessionToken,
-		Url:          "https://example.com/quiz",
-		Title:        "Quiz Page",
-		Analysis: &zerxv1.PageAnalysisInput{
-			IsQuizPage: true,
-			Reason:     "looks like a quiz",
-			Questions: []*zerxv1.QuestionInput{
-				{Type: "single", Stem: "What is 2+2?", Options: []*zerxv1.QuestionOption{
-					{Label: "A", Text: "3"},
-					{Label: "B", Text: "4"},
-				}},
-			},
-		},
-	}
-}
-
 func TestLiveSessionOpenAndSyncMirrorsReport(t *testing.T) {
-	ctx := context.Background()
-	roomSvc, qSvc, liveSvc := newLiveTestServices(t)
+	env := newExamTestEnv(t)
+	ctx, _ := userCtx(t, env.db, "a@b.com", model.RoleUser)
 
-	room, err := roomSvc.CreateExamRoom(ctx, connect.NewRequest(&zerxv1.CreateExamRoomRequest{Name: "Room A", Status: true}))
+	room, err := env.rooms.CreateExamRoom(ctx, connect.NewRequest(&zerxv1.CreateExamRoomRequest{Name: "Room A", Status: true}))
 	if err != nil {
 		t.Fatalf("CreateExamRoom: %v", err)
 	}
 
-	openResp, err := liveSvc.OpenLiveSession(ctx, connect.NewRequest(&zerxv1.OpenLiveSessionRequest{
-		ExamCode: room.Msg.GetCode(), ClientLabel: "Chrome / plugin", PageUrl: "https://example.com", PageTitle: "start",
+	openResp, err := env.live.OpenLiveSession(ctx, connect.NewRequest(&zerxv1.OpenLiveSessionRequest{
+		ExamRoomId: room.Msg.GetId(), ClientLabel: "Chrome / plugin", PageUrl: "https://example.com", PageTitle: "start",
 	}))
 	if err != nil {
 		t.Fatalf("OpenLiveSession: %v", err)
@@ -75,15 +28,15 @@ func TestLiveSessionOpenAndSyncMirrorsReport(t *testing.T) {
 		t.Fatalf("OpenLiveSession response = %+v, want non-zero id and token", openResp.Msg)
 	}
 
-	submitResp, err := qSvc.SubmitReport(ctx, connect.NewRequest(oneQuestionReport(room.Msg.GetCode(), openResp.Msg.GetSessionToken())))
+	analyzeResp, err := env.question.AnalyzePage(ctx, connect.NewRequest(analyzeReq(room.Msg.GetId(), openResp.Msg.GetSessionToken())))
 	if err != nil {
-		t.Fatalf("SubmitReport: %v", err)
+		t.Fatalf("AnalyzePage: %v", err)
 	}
-	reportID := submitResp.Msg.GetReportId()
-	questionID := submitResp.Msg.GetQuestionIds()[0]
+	reportID := analyzeResp.Msg.GetReportId()
+	questionID := analyzeResp.Msg.GetQuestionIds()[0]
 
-	// SubmitReport with a session token mirrors the report into the session.
-	get1, err := liveSvc.GetLiveSession(ctx, connect.NewRequest(&zerxv1.GetLiveSessionRequest{SessionId: openResp.Msg.GetSessionId()}))
+	// AnalyzePage with a session token mirrors the report into the session.
+	get1, err := env.live.GetLiveSession(ctx, connect.NewRequest(&zerxv1.GetLiveSessionRequest{SessionId: openResp.Msg.GetSessionId()}))
 	if err != nil {
 		t.Fatalf("GetLiveSession(1): %v", err)
 	}
@@ -95,7 +48,7 @@ func TestLiveSessionOpenAndSyncMirrorsReport(t *testing.T) {
 	}
 
 	// Sync with report_id=0 (navigated away) clears the pointer; not assisting -> no answers.
-	sync1, err := liveSvc.SyncLiveSession(ctx, connect.NewRequest(&zerxv1.SyncLiveSessionRequest{
+	sync1, err := env.live.SyncLiveSession(ctx, connect.NewRequest(&zerxv1.SyncLiveSessionRequest{
 		SessionToken: openResp.Msg.GetSessionToken(), PageUrl: "https://example.com/other", PageTitle: "other", ReportId: 0,
 	}))
 	if err != nil {
@@ -105,7 +58,7 @@ func TestLiveSessionOpenAndSyncMirrorsReport(t *testing.T) {
 		t.Fatalf("sync1 = %+v, want assisting=false and no answers", sync1.Msg)
 	}
 
-	get2, err := liveSvc.GetLiveSession(ctx, connect.NewRequest(&zerxv1.GetLiveSessionRequest{SessionId: openResp.Msg.GetSessionId()}))
+	get2, err := env.live.GetLiveSession(ctx, connect.NewRequest(&zerxv1.GetLiveSessionRequest{SessionId: openResp.Msg.GetSessionId()}))
 	if err != nil {
 		t.Fatalf("GetLiveSession(2): %v", err)
 	}
@@ -114,7 +67,7 @@ func TestLiveSessionOpenAndSyncMirrorsReport(t *testing.T) {
 	}
 
 	// Sync back onto the report with a user answer writes user_answer.
-	sync2, err := liveSvc.SyncLiveSession(ctx, connect.NewRequest(&zerxv1.SyncLiveSessionRequest{
+	sync2, err := env.live.SyncLiveSession(ctx, connect.NewRequest(&zerxv1.SyncLiveSessionRequest{
 		SessionToken: openResp.Msg.GetSessionToken(), ReportId: reportID,
 		Answers: []*zerxv1.LiveAnswerState{{QuestionId: questionID, UserAnswer: "A"}},
 	}))
@@ -125,7 +78,7 @@ func TestLiveSessionOpenAndSyncMirrorsReport(t *testing.T) {
 		t.Fatalf("sync2 = %+v, want assisting=false and no answers (not assisting)", sync2.Msg)
 	}
 
-	get3, err := liveSvc.GetLiveSession(ctx, connect.NewRequest(&zerxv1.GetLiveSessionRequest{SessionId: openResp.Msg.GetSessionId()}))
+	get3, err := env.live.GetLiveSession(ctx, connect.NewRequest(&zerxv1.GetLiveSessionRequest{SessionId: openResp.Msg.GetSessionId()}))
 	if err != nil {
 		t.Fatalf("GetLiveSession(3): %v", err)
 	}
@@ -136,34 +89,80 @@ func TestLiveSessionOpenAndSyncMirrorsReport(t *testing.T) {
 }
 
 func TestLiveSyncRejectsUnknownToken(t *testing.T) {
-	ctx := context.Background()
-	_, _, liveSvc := newLiveTestServices(t)
+	env := newExamTestEnv(t)
+	ctx, _ := userCtx(t, env.db, "a@b.com", model.RoleUser)
 
-	_, err := liveSvc.SyncLiveSession(ctx, connect.NewRequest(&zerxv1.SyncLiveSessionRequest{SessionToken: "bogus-token"}))
+	_, err := env.live.SyncLiveSession(ctx, connect.NewRequest(&zerxv1.SyncLiveSessionRequest{SessionToken: "bogus-token"}))
 	if connect.CodeOf(err) != connect.CodeNotFound {
 		t.Fatalf("sync with unknown token error = %v, want CodeNotFound", err)
 	}
 }
 
-func TestLiveAssistingIsExclusivePerRoom(t *testing.T) {
-	ctx := context.Background()
-	roomSvc, _, liveSvc := newLiveTestServices(t)
+func TestOpenLiveSessionRejectsForeignRoom(t *testing.T) {
+	env := newExamTestEnv(t)
+	ctxA, _ := userCtx(t, env.db, "a@b.com", model.RoleUser)
+	ctxB, _ := userCtx(t, env.db, "b@b.com", model.RoleUser)
+	ctxAdmin, _ := userCtx(t, env.db, "admin@b.com", model.RoleAdmin)
 
-	room, err := roomSvc.CreateExamRoom(ctx, connect.NewRequest(&zerxv1.CreateExamRoomRequest{Name: "Room A", Status: true}))
+	roomA, err := env.rooms.CreateExamRoom(ctxA, connect.NewRequest(&zerxv1.CreateExamRoomRequest{Name: "A's", Status: true}))
+	if err != nil {
+		t.Fatalf("CreateExamRoom(A): %v", err)
+	}
+
+	if _, err := env.live.OpenLiveSession(ctxB, connect.NewRequest(&zerxv1.OpenLiveSessionRequest{ExamRoomId: roomA.Msg.GetId()})); connect.CodeOf(err) != connect.CodeNotFound {
+		t.Fatalf("B OpenLiveSession(A's room) = %v, want NotFound", err)
+	}
+	openA, err := env.live.OpenLiveSession(ctxA, connect.NewRequest(&zerxv1.OpenLiveSessionRequest{ExamRoomId: roomA.Msg.GetId()}))
+	if err != nil {
+		t.Fatalf("A OpenLiveSession: %v", err)
+	}
+
+	// B cannot sync, list, inspect, or steer A's session; the session appears missing.
+	if _, err := env.live.SyncLiveSession(ctxB, connect.NewRequest(&zerxv1.SyncLiveSessionRequest{SessionToken: openA.Msg.GetSessionToken()})); connect.CodeOf(err) != connect.CodeNotFound {
+		t.Fatalf("B SyncLiveSession(A's) = %v, want NotFound", err)
+	}
+	if _, err := env.live.ListLiveSessions(ctxB, connect.NewRequest(&zerxv1.ListLiveSessionsRequest{ExamRoomId: roomA.Msg.GetId()})); connect.CodeOf(err) != connect.CodeNotFound {
+		t.Fatalf("B ListLiveSessions(A's) = %v, want NotFound", err)
+	}
+	if _, err := env.live.GetLiveSession(ctxB, connect.NewRequest(&zerxv1.GetLiveSessionRequest{SessionId: openA.Msg.GetSessionId()})); connect.CodeOf(err) != connect.CodeNotFound {
+		t.Fatalf("B GetLiveSession(A's) = %v, want NotFound", err)
+	}
+	if _, err := env.live.SetLiveAssisting(ctxB, connect.NewRequest(&zerxv1.SetLiveAssistingRequest{SessionId: openA.Msg.GetSessionId(), Assisting: true})); connect.CodeOf(err) != connect.CodeNotFound {
+		t.Fatalf("B SetLiveAssisting(A's) = %v, want NotFound", err)
+	}
+	if _, err := env.live.DeleteLiveSession(ctxB, connect.NewRequest(&zerxv1.DeleteLiveSessionRequest{SessionId: openA.Msg.GetSessionId()})); connect.CodeOf(err) != connect.CodeNotFound {
+		t.Fatalf("B DeleteLiveSession(A's) = %v, want NotFound", err)
+	}
+
+	// The admin sees and operates every room's sessions.
+	list, err := env.live.ListLiveSessions(ctxAdmin, connect.NewRequest(&zerxv1.ListLiveSessionsRequest{ExamRoomId: roomA.Msg.GetId()}))
+	if err != nil || len(list.Msg.GetSessions()) != 1 {
+		t.Fatalf("admin ListLiveSessions = %v / %d sessions, want 1", err, len(list.Msg.GetSessions()))
+	}
+	if _, err := env.live.SetLiveAssisting(ctxAdmin, connect.NewRequest(&zerxv1.SetLiveAssistingRequest{SessionId: openA.Msg.GetSessionId(), Assisting: true})); err != nil {
+		t.Fatalf("admin SetLiveAssisting: %v", err)
+	}
+}
+
+func TestLiveAssistingIsExclusivePerRoom(t *testing.T) {
+	env := newExamTestEnv(t)
+	ctx, _ := userCtx(t, env.db, "a@b.com", model.RoleUser)
+
+	room, err := env.rooms.CreateExamRoom(ctx, connect.NewRequest(&zerxv1.CreateExamRoomRequest{Name: "Room A", Status: true}))
 	if err != nil {
 		t.Fatalf("CreateExamRoom: %v", err)
 	}
 
-	openA, err := liveSvc.OpenLiveSession(ctx, connect.NewRequest(&zerxv1.OpenLiveSessionRequest{ExamCode: room.Msg.GetCode(), ClientLabel: "A"}))
+	openA, err := env.live.OpenLiveSession(ctx, connect.NewRequest(&zerxv1.OpenLiveSessionRequest{ExamRoomId: room.Msg.GetId(), ClientLabel: "A"}))
 	if err != nil {
 		t.Fatalf("OpenLiveSession(A): %v", err)
 	}
-	openB, err := liveSvc.OpenLiveSession(ctx, connect.NewRequest(&zerxv1.OpenLiveSessionRequest{ExamCode: room.Msg.GetCode(), ClientLabel: "B"}))
+	openB, err := env.live.OpenLiveSession(ctx, connect.NewRequest(&zerxv1.OpenLiveSessionRequest{ExamRoomId: room.Msg.GetId(), ClientLabel: "B"}))
 	if err != nil {
 		t.Fatalf("OpenLiveSession(B): %v", err)
 	}
 
-	setA, err := liveSvc.SetLiveAssisting(ctx, connect.NewRequest(&zerxv1.SetLiveAssistingRequest{SessionId: openA.Msg.GetSessionId(), Assisting: true}))
+	setA, err := env.live.SetLiveAssisting(ctx, connect.NewRequest(&zerxv1.SetLiveAssistingRequest{SessionId: openA.Msg.GetSessionId(), Assisting: true}))
 	if err != nil {
 		t.Fatalf("SetLiveAssisting(A): %v", err)
 	}
@@ -171,7 +170,7 @@ func TestLiveAssistingIsExclusivePerRoom(t *testing.T) {
 		t.Fatalf("session A assisting = false, want true")
 	}
 
-	setB, err := liveSvc.SetLiveAssisting(ctx, connect.NewRequest(&zerxv1.SetLiveAssistingRequest{SessionId: openB.Msg.GetSessionId(), Assisting: true}))
+	setB, err := env.live.SetLiveAssisting(ctx, connect.NewRequest(&zerxv1.SetLiveAssistingRequest{SessionId: openB.Msg.GetSessionId(), Assisting: true}))
 	if err != nil {
 		t.Fatalf("SetLiveAssisting(B): %v", err)
 	}
@@ -179,7 +178,7 @@ func TestLiveAssistingIsExclusivePerRoom(t *testing.T) {
 		t.Fatalf("session B assisting = false, want true")
 	}
 
-	getA, err := liveSvc.GetLiveSession(ctx, connect.NewRequest(&zerxv1.GetLiveSessionRequest{SessionId: openA.Msg.GetSessionId()}))
+	getA, err := env.live.GetLiveSession(ctx, connect.NewRequest(&zerxv1.GetLiveSessionRequest{SessionId: openA.Msg.GetSessionId()}))
 	if err != nil {
 		t.Fatalf("GetLiveSession(A): %v", err)
 	}
@@ -189,29 +188,29 @@ func TestLiveAssistingIsExclusivePerRoom(t *testing.T) {
 }
 
 func TestLiveSetAnswerFlowsToSync(t *testing.T) {
-	ctx := context.Background()
-	roomSvc, qSvc, liveSvc := newLiveTestServices(t)
+	env := newExamTestEnv(t)
+	ctx, _ := userCtx(t, env.db, "a@b.com", model.RoleUser)
 
-	room, err := roomSvc.CreateExamRoom(ctx, connect.NewRequest(&zerxv1.CreateExamRoomRequest{Name: "Room A", Status: true}))
+	room, err := env.rooms.CreateExamRoom(ctx, connect.NewRequest(&zerxv1.CreateExamRoomRequest{Name: "Room A", Status: true}))
 	if err != nil {
 		t.Fatalf("CreateExamRoom: %v", err)
 	}
-	openResp, err := liveSvc.OpenLiveSession(ctx, connect.NewRequest(&zerxv1.OpenLiveSessionRequest{ExamCode: room.Msg.GetCode()}))
+	openResp, err := env.live.OpenLiveSession(ctx, connect.NewRequest(&zerxv1.OpenLiveSessionRequest{ExamRoomId: room.Msg.GetId()}))
 	if err != nil {
 		t.Fatalf("OpenLiveSession: %v", err)
 	}
-	submitResp, err := qSvc.SubmitReport(ctx, connect.NewRequest(oneQuestionReport(room.Msg.GetCode(), openResp.Msg.GetSessionToken())))
+	analyzeResp, err := env.question.AnalyzePage(ctx, connect.NewRequest(analyzeReq(room.Msg.GetId(), openResp.Msg.GetSessionToken())))
 	if err != nil {
-		t.Fatalf("SubmitReport: %v", err)
+		t.Fatalf("AnalyzePage: %v", err)
 	}
-	reportID := submitResp.Msg.GetReportId()
-	questionID := submitResp.Msg.GetQuestionIds()[0]
+	reportID := analyzeResp.Msg.GetReportId()
+	questionID := analyzeResp.Msg.GetQuestionIds()[0]
 
-	if _, err := liveSvc.SetLiveAssisting(ctx, connect.NewRequest(&zerxv1.SetLiveAssistingRequest{SessionId: openResp.Msg.GetSessionId(), Assisting: true})); err != nil {
+	if _, err := env.live.SetLiveAssisting(ctx, connect.NewRequest(&zerxv1.SetLiveAssistingRequest{SessionId: openResp.Msg.GetSessionId(), Assisting: true})); err != nil {
 		t.Fatalf("SetLiveAssisting: %v", err)
 	}
 
-	setResp, err := liveSvc.SetLiveAnswer(ctx, connect.NewRequest(&zerxv1.SetLiveAnswerRequest{QuestionId: questionID, Answer: "B", Note: "check this"}))
+	setResp, err := env.live.SetLiveAnswer(ctx, connect.NewRequest(&zerxv1.SetLiveAnswerRequest{QuestionId: questionID, Answer: "B", Note: "check this"}))
 	if err != nil {
 		t.Fatalf("SetLiveAnswer: %v", err)
 	}
@@ -219,7 +218,7 @@ func TestLiveSetAnswerFlowsToSync(t *testing.T) {
 		t.Fatalf("SetLiveAnswer question = %+v, want remote_answer=B remote_note='check this'", setResp.Msg.GetQuestion())
 	}
 
-	syncResp, err := liveSvc.SyncLiveSession(ctx, connect.NewRequest(&zerxv1.SyncLiveSessionRequest{SessionToken: openResp.Msg.GetSessionToken(), ReportId: reportID}))
+	syncResp, err := env.live.SyncLiveSession(ctx, connect.NewRequest(&zerxv1.SyncLiveSessionRequest{SessionToken: openResp.Msg.GetSessionToken(), ReportId: reportID}))
 	if err != nil {
 		t.Fatalf("SyncLiveSession: %v", err)
 	}
@@ -232,10 +231,10 @@ func TestLiveSetAnswerFlowsToSync(t *testing.T) {
 	}
 
 	// Clearing the remote answer (empty string) removes it from future syncs.
-	if _, err := liveSvc.SetLiveAnswer(ctx, connect.NewRequest(&zerxv1.SetLiveAnswerRequest{QuestionId: questionID, Answer: "", Note: ""})); err != nil {
+	if _, err := env.live.SetLiveAnswer(ctx, connect.NewRequest(&zerxv1.SetLiveAnswerRequest{QuestionId: questionID, Answer: "", Note: ""})); err != nil {
 		t.Fatalf("SetLiveAnswer(clear): %v", err)
 	}
-	syncResp2, err := liveSvc.SyncLiveSession(ctx, connect.NewRequest(&zerxv1.SyncLiveSessionRequest{SessionToken: openResp.Msg.GetSessionToken(), ReportId: reportID}))
+	syncResp2, err := env.live.SyncLiveSession(ctx, connect.NewRequest(&zerxv1.SyncLiveSessionRequest{SessionToken: openResp.Msg.GetSessionToken(), ReportId: reportID}))
 	if err != nil {
 		t.Fatalf("SyncLiveSession(after clear): %v", err)
 	}
@@ -244,39 +243,42 @@ func TestLiveSetAnswerFlowsToSync(t *testing.T) {
 	}
 }
 
-func TestSubmitReportRejectsForeignSessionToken(t *testing.T) {
-	ctx := context.Background()
-	roomSvc, qSvc, liveSvc := newLiveTestServices(t)
+func TestAnalyzePageRejectsForeignSessionToken(t *testing.T) {
+	env := newExamTestEnv(t)
+	ctx, _ := userCtx(t, env.db, "a@b.com", model.RoleUser)
 
-	roomA, err := roomSvc.CreateExamRoom(ctx, connect.NewRequest(&zerxv1.CreateExamRoomRequest{Name: "Room A", Status: true}))
+	roomA, err := env.rooms.CreateExamRoom(ctx, connect.NewRequest(&zerxv1.CreateExamRoomRequest{Name: "Room A", Status: true}))
 	if err != nil {
 		t.Fatalf("CreateExamRoom(A): %v", err)
 	}
-	roomB, err := roomSvc.CreateExamRoom(ctx, connect.NewRequest(&zerxv1.CreateExamRoomRequest{Name: "Room B", Status: true}))
+	roomB, err := env.rooms.CreateExamRoom(ctx, connect.NewRequest(&zerxv1.CreateExamRoomRequest{Name: "Room B", Status: true}))
 	if err != nil {
 		t.Fatalf("CreateExamRoom(B): %v", err)
 	}
 
-	openA, err := liveSvc.OpenLiveSession(ctx, connect.NewRequest(&zerxv1.OpenLiveSessionRequest{ExamCode: roomA.Msg.GetCode()}))
+	openA, err := env.live.OpenLiveSession(ctx, connect.NewRequest(&zerxv1.OpenLiveSessionRequest{ExamRoomId: roomA.Msg.GetId()}))
 	if err != nil {
 		t.Fatalf("OpenLiveSession(A): %v", err)
 	}
 
-	_, err = qSvc.SubmitReport(ctx, connect.NewRequest(oneQuestionReport(roomB.Msg.GetCode(), openA.Msg.GetSessionToken())))
+	_, err = env.question.AnalyzePage(ctx, connect.NewRequest(analyzeReq(roomB.Msg.GetId(), openA.Msg.GetSessionToken())))
 	if connect.CodeOf(err) != connect.CodePermissionDenied {
-		t.Fatalf("SubmitReport with foreign session token error = %v, want CodePermissionDenied", err)
+		t.Fatalf("AnalyzePage with foreign session token error = %v, want CodePermissionDenied", err)
+	}
+	if env.ai.calls != 0 {
+		t.Fatalf("AI called %d times, want 0", env.ai.calls)
 	}
 }
 
 func TestLiveNavRoundTrip(t *testing.T) {
-	ctx := context.Background()
-	roomSvc, _, liveSvc := newLiveTestServices(t)
+	env := newExamTestEnv(t)
+	ctx, _ := userCtx(t, env.db, "a@b.com", model.RoleUser)
 
-	room, err := roomSvc.CreateExamRoom(ctx, connect.NewRequest(&zerxv1.CreateExamRoomRequest{Name: "Room A", Status: true}))
+	room, err := env.rooms.CreateExamRoom(ctx, connect.NewRequest(&zerxv1.CreateExamRoomRequest{Name: "Room A", Status: true}))
 	if err != nil {
 		t.Fatalf("CreateExamRoom: %v", err)
 	}
-	openResp, err := liveSvc.OpenLiveSession(ctx, connect.NewRequest(&zerxv1.OpenLiveSessionRequest{ExamCode: room.Msg.GetCode()}))
+	openResp, err := env.live.OpenLiveSession(ctx, connect.NewRequest(&zerxv1.OpenLiveSessionRequest{ExamRoomId: room.Msg.GetId()}))
 	if err != nil {
 		t.Fatalf("OpenLiveSession: %v", err)
 	}
@@ -284,15 +286,15 @@ func TestLiveNavRoundTrip(t *testing.T) {
 	token := openResp.Msg.GetSessionToken()
 
 	// Not assisting yet: SendLiveNav is rejected.
-	if _, err := liveSvc.SendLiveNav(ctx, connect.NewRequest(&zerxv1.SendLiveNavRequest{SessionId: sessionID, Kind: "next"})); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+	if _, err := env.live.SendLiveNav(ctx, connect.NewRequest(&zerxv1.SendLiveNavRequest{SessionId: sessionID, Kind: "next"})); connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatalf("SendLiveNav before assisting = %v, want FailedPrecondition", err)
 	}
 
-	if _, err := liveSvc.SetLiveAssisting(ctx, connect.NewRequest(&zerxv1.SetLiveAssistingRequest{SessionId: sessionID, Assisting: true})); err != nil {
+	if _, err := env.live.SetLiveAssisting(ctx, connect.NewRequest(&zerxv1.SetLiveAssistingRequest{SessionId: sessionID, Assisting: true})); err != nil {
 		t.Fatalf("SetLiveAssisting: %v", err)
 	}
 
-	navResp, err := liveSvc.SendLiveNav(ctx, connect.NewRequest(&zerxv1.SendLiveNavRequest{SessionId: sessionID, Kind: "next"}))
+	navResp, err := env.live.SendLiveNav(ctx, connect.NewRequest(&zerxv1.SendLiveNavRequest{SessionId: sessionID, Kind: "next"}))
 	if err != nil {
 		t.Fatalf("SendLiveNav(next): %v", err)
 	}
@@ -300,7 +302,7 @@ func TestLiveNavRoundTrip(t *testing.T) {
 		t.Fatalf("SendLiveNav(next) pending_nav = %+v, want seq=1 kind=next", pn)
 	}
 
-	sync1, err := liveSvc.SyncLiveSession(ctx, connect.NewRequest(&zerxv1.SyncLiveSessionRequest{SessionToken: token}))
+	sync1, err := env.live.SyncLiveSession(ctx, connect.NewRequest(&zerxv1.SyncLiveSessionRequest{SessionToken: token}))
 	if err != nil {
 		t.Fatalf("SyncLiveSession(1): %v", err)
 	}
@@ -309,7 +311,7 @@ func TestLiveNavRoundTrip(t *testing.T) {
 	}
 
 	// A new command before the previous one is acknowledged replaces it.
-	navResp2, err := liveSvc.SendLiveNav(ctx, connect.NewRequest(&zerxv1.SendLiveNavRequest{SessionId: sessionID, Kind: "jump", Index: 3}))
+	navResp2, err := env.live.SendLiveNav(ctx, connect.NewRequest(&zerxv1.SendLiveNavRequest{SessionId: sessionID, Kind: "jump", Index: 3}))
 	if err != nil {
 		t.Fatalf("SendLiveNav(jump): %v", err)
 	}
@@ -317,7 +319,7 @@ func TestLiveNavRoundTrip(t *testing.T) {
 		t.Fatalf("SendLiveNav(jump) pending_nav = %+v, want seq=2 kind=jump index=3", pn)
 	}
 
-	sync2, err := liveSvc.SyncLiveSession(ctx, connect.NewRequest(&zerxv1.SyncLiveSessionRequest{SessionToken: token}))
+	sync2, err := env.live.SyncLiveSession(ctx, connect.NewRequest(&zerxv1.SyncLiveSessionRequest{SessionToken: token}))
 	if err != nil {
 		t.Fatalf("SyncLiveSession(2): %v", err)
 	}
@@ -326,7 +328,7 @@ func TestLiveNavRoundTrip(t *testing.T) {
 	}
 
 	// Acknowledging seq 2 clears the pending command everywhere.
-	sync3, err := liveSvc.SyncLiveSession(ctx, connect.NewRequest(&zerxv1.SyncLiveSessionRequest{SessionToken: token, NavAckSeq: 2}))
+	sync3, err := env.live.SyncLiveSession(ctx, connect.NewRequest(&zerxv1.SyncLiveSessionRequest{SessionToken: token, NavAckSeq: 2}))
 	if err != nil {
 		t.Fatalf("SyncLiveSession(ack): %v", err)
 	}
@@ -334,7 +336,7 @@ func TestLiveNavRoundTrip(t *testing.T) {
 		t.Fatalf("sync3 nav = %+v, want nil", sync3.Msg.GetNav())
 	}
 
-	sync4, err := liveSvc.SyncLiveSession(ctx, connect.NewRequest(&zerxv1.SyncLiveSessionRequest{SessionToken: token}))
+	sync4, err := env.live.SyncLiveSession(ctx, connect.NewRequest(&zerxv1.SyncLiveSessionRequest{SessionToken: token}))
 	if err != nil {
 		t.Fatalf("SyncLiveSession(after ack): %v", err)
 	}
@@ -342,7 +344,7 @@ func TestLiveNavRoundTrip(t *testing.T) {
 		t.Fatalf("sync4 nav = %+v, want nil", sync4.Msg.GetNav())
 	}
 
-	getResp, err := liveSvc.GetLiveSession(ctx, connect.NewRequest(&zerxv1.GetLiveSessionRequest{SessionId: sessionID}))
+	getResp, err := env.live.GetLiveSession(ctx, connect.NewRequest(&zerxv1.GetLiveSessionRequest{SessionId: sessionID}))
 	if err != nil {
 		t.Fatalf("GetLiveSession: %v", err)
 	}
@@ -350,7 +352,7 @@ func TestLiveNavRoundTrip(t *testing.T) {
 		t.Fatalf("GetLiveSession pending_nav = %+v, want nil", pn)
 	}
 
-	listResp, err := liveSvc.ListLiveSessions(ctx, connect.NewRequest(&zerxv1.ListLiveSessionsRequest{ExamRoomId: room.Msg.GetId()}))
+	listResp, err := env.live.ListLiveSessions(ctx, connect.NewRequest(&zerxv1.ListLiveSessionsRequest{ExamRoomId: room.Msg.GetId()}))
 	if err != nil {
 		t.Fatalf("ListLiveSessions: %v", err)
 	}
@@ -359,23 +361,22 @@ func TestLiveNavRoundTrip(t *testing.T) {
 	}
 }
 
-func TestSubmitReportStoresNavigation(t *testing.T) {
-	ctx := context.Background()
-	roomSvc, qSvc, _ := newLiveTestServices(t)
+func TestAnalyzePageStoresNavigation(t *testing.T) {
+	env := newExamTestEnv(t)
+	ctx, _ := userCtx(t, env.db, "a@b.com", model.RoleUser)
 
-	room, err := roomSvc.CreateExamRoom(ctx, connect.NewRequest(&zerxv1.CreateExamRoomRequest{Name: "Room A", Status: true}))
+	room, err := env.rooms.CreateExamRoom(ctx, connect.NewRequest(&zerxv1.CreateExamRoomRequest{Name: "Room A", Status: true}))
 	if err != nil {
 		t.Fatalf("CreateExamRoom: %v", err)
 	}
 
-	req := oneQuestionReport(room.Msg.GetCode(), "")
-	req.Analysis.Navigation = &zerxv1.NavigationInput{HasNext: true, HasPrev: false, JumpIndexes: []int32{1, 2, 3}}
-	submitResp, err := qSvc.SubmitReport(ctx, connect.NewRequest(req))
+	env.ai.text = `{"isQuizPage": true, "questions": [{"stem": "x"}], "navigation": {"next": "5", "prev": null, "jumps": [{"index": 1, "ref": "a"}, {"index": 2, "ref": "b"}, {"index": 3, "ref": "c"}]}}`
+	resp, err := env.question.AnalyzePage(ctx, connect.NewRequest(analyzeReq(room.Msg.GetId(), "")))
 	if err != nil {
-		t.Fatalf("SubmitReport: %v", err)
+		t.Fatalf("AnalyzePage: %v", err)
 	}
 
-	getResp, err := qSvc.GetQuestion(ctx, connect.NewRequest(&zerxv1.GetQuestionRequest{Id: submitResp.Msg.GetQuestionIds()[0]}))
+	getResp, err := env.question.GetQuestion(ctx, connect.NewRequest(&zerxv1.GetQuestionRequest{Id: resp.Msg.GetQuestionIds()[0]}))
 	if err != nil {
 		t.Fatalf("GetQuestion: %v", err)
 	}
@@ -389,13 +390,12 @@ func TestSubmitReportStoresNavigation(t *testing.T) {
 
 	// A report with no navigation info stores/reads back the zero value
 	// (has_next=false, has_prev=false, no jump indexes) rather than nil.
-	req2 := oneQuestionReport(room.Msg.GetCode(), "")
-	req2.Analysis.Navigation = nil
-	submitResp2, err := qSvc.SubmitReport(ctx, connect.NewRequest(req2))
+	env.ai.text = `{"isQuizPage": true, "questions": [{"stem": "x"}]}`
+	resp2, err := env.question.AnalyzePage(ctx, connect.NewRequest(analyzeReq(room.Msg.GetId(), "")))
 	if err != nil {
-		t.Fatalf("SubmitReport(no nav): %v", err)
+		t.Fatalf("AnalyzePage(no nav): %v", err)
 	}
-	getResp2, err := qSvc.GetQuestion(ctx, connect.NewRequest(&zerxv1.GetQuestionRequest{Id: submitResp2.Msg.GetQuestionIds()[0]}))
+	getResp2, err := env.question.GetQuestion(ctx, connect.NewRequest(&zerxv1.GetQuestionRequest{Id: resp2.Msg.GetQuestionIds()[0]}))
 	if err != nil {
 		t.Fatalf("GetQuestion(no nav): %v", err)
 	}

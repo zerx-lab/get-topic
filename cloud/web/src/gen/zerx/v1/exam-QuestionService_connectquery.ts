@@ -5,9 +5,9 @@
 import { QuestionService } from "./exam_pb";
 
 /**
- * @generated from rpc zerx.v1.QuestionService.SubmitReport
+ * @generated from rpc zerx.v1.QuestionService.AnalyzePage
  */
-export const submitReport = QuestionService.method.submitReport;
+export const analyzePage = QuestionService.method.analyzePage;
 
 /**
  * @generated from rpc zerx.v1.QuestionService.ListQuestions

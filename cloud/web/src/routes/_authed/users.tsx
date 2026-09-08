@@ -40,6 +40,11 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { User } from "@/gen/zerx/v1/user_pb";
+import type { BalanceTransaction } from "@/gen/zerx/v1/billing_pb";
+import {
+  adjustBalance,
+  listTransactions,
+} from "@/gen/zerx/v1/billing-BillingService_connectquery";
 import { listRoles } from "@/gen/zerx/v1/role-RoleService_connectquery";
 import {
   createUser,
@@ -53,6 +58,7 @@ import { Switch } from "@/components/ui/switch";
 import { firstErrorMessage } from "@/lib/form";
 import { useI18n, type TranslateFn } from "@/lib/i18n";
 import { downloadBlob } from "@/lib/download";
+import { formatCents } from "@/lib/money";
 import { authedFetch } from "@/lib/transport";
 
 const PAGE_SIZE = 10;
@@ -181,6 +187,14 @@ function UsersPage() {
           <Badge variant={info.getValue() ? "default" : "secondary"}>
             {info.getValue() ? t("common.enabled") : t("common.disabled")}
           </Badge>
+        ),
+      }),
+      columnHelper.accessor("balanceCents", {
+        header: t("common.balance"),
+        cell: (info) => (
+          <span className={info.getValue() < 0n ? "text-destructive" : undefined}>
+            {formatCents(info.getValue())}
+          </span>
         ),
       }),
       columnHelper.accessor("createdAt", {
@@ -415,10 +429,216 @@ function UserRowActions({ user }: { user: User }) {
           <DisableTotpButton user={user} />
         </Can>
       )}
+      <Can code="user:recharge">
+        <AdjustBalanceDialog user={user} />
+      </Can>
+      <Can code="user:billing">
+        <UserBillingDialog user={user} />
+      </Can>
       <Can code="user:delete">
         <DeleteUserDialog user={user} />
       </Can>
     </div>
+  );
+}
+
+function adjustBalanceSchema(t: TranslateFn) {
+  return z
+    .object({
+      amount: z.string().min(1, t("validation.amountInvalid")),
+      note: z.string().max(200, t("validation.noteMax")),
+    })
+    .refine((v) => Number.isFinite(Number(v.amount)), {
+      message: t("validation.amountInvalid"),
+      path: ["amount"],
+    })
+    .refine((v) => Number(v.amount) !== 0, {
+      message: t("validation.amountNonZero"),
+      path: ["amount"],
+    });
+}
+
+function AdjustBalanceDialog({ user }: { user: User }) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const invalidate = useInvalidateUsers();
+  const mutation = useMutation(adjustBalance);
+
+  const form = useForm({
+    defaultValues: { amount: "", note: "" },
+    validators: { onChange: adjustBalanceSchema(t) },
+    onSubmit: async ({ value }) => {
+      try {
+        const amountCents = BigInt(Math.round(Number(value.amount) * 100));
+        const res = await mutation.mutateAsync({ userId: user.id, amountCents, note: value.note });
+        toast.success(t("users.rechargedToast", { balance: formatCents(res.balanceCents) }));
+        await invalidate();
+        form.reset();
+        setOpen(false);
+      } catch (err) {
+        toast.error(err instanceof ConnectError ? err.message : t("register.failed"));
+      }
+    },
+  });
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant="ghost" size="sm">
+          {t("users.recharge")}
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{t("users.rechargeTitle")}</DialogTitle>
+          <DialogDescription>{user.email}</DialogDescription>
+        </DialogHeader>
+        <form
+          className="flex flex-col gap-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void form.handleSubmit();
+          }}
+        >
+          <form.Field name="amount">
+            {(field) => <TextField field={field} label={t("users.amount")} />}
+          </form.Field>
+          <form.Field name="note">
+            {(field) => <TextField field={field} label={t("users.note")} />}
+          </form.Field>
+          <DialogFooter>
+            <Button type="submit" disabled={mutation.isPending}>
+              {t("common.save")}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+const billingFeatures = tableFeatures({});
+const billingColumnHelper = createColumnHelper<typeof billingFeatures, BalanceTransaction>();
+
+function UserBillingDialog({ user }: { user: User }) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(PAGE_SIZE);
+
+  const { data, isPending } = useQuery(
+    listTransactions,
+    { page: { page, pageSize }, userId: user.id, kind: "" },
+    { enabled: open },
+  );
+  const transactions = data?.transactions ?? [];
+  const total = data ? Number(data.total) : 0;
+
+  const columns = useMemo(
+    () => billingColumnHelper.columns([
+      billingColumnHelper.accessor("createdAt", {
+        header: t("common.created"),
+        cell: (info) => new Date(info.getValue()).toLocaleString(),
+      }),
+      billingColumnHelper.accessor("kind", {
+        header: t("common.type"),
+        cell: (info) => t(`wallet.kind.${info.getValue()}`),
+      }),
+      billingColumnHelper.accessor("amountCents", {
+        header: t("users.amount"),
+        cell: (info) => (
+          <span className={info.getValue() < 0n ? "text-destructive" : "text-emerald-600"}>
+            {formatCents(info.getValue())}
+          </span>
+        ),
+      }),
+      billingColumnHelper.accessor("balanceAfterCents", {
+        header: t("common.balance"),
+        cell: (info) => (
+          <span className={info.getValue() < 0n ? "text-destructive" : undefined}>
+            {formatCents(info.getValue())}
+          </span>
+        ),
+      }),
+      billingColumnHelper.accessor("note", {
+        header: t("users.note"),
+        cell: (info) => info.getValue() || "—",
+      }),
+    ]),
+    [t],
+  );
+
+  const table = useTable({ features: billingFeatures, data: transactions, columns });
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(v) => {
+        setOpen(v);
+        if (v) setPage(1);
+      }}
+    >
+      <DialogTrigger asChild>
+        <Button variant="ghost" size="sm">
+          {t("users.billing")}
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-3xl">
+        <DialogHeader>
+          <DialogTitle>{t("users.billingTitle")}</DialogTitle>
+          <DialogDescription>{user.email}</DialogDescription>
+        </DialogHeader>
+        <div className="max-h-[60vh] overflow-y-auto">
+          <Table>
+            <TableHeader>{table.getHeaderGroups().map((headerGroup) => (
+              <TableRow key={headerGroup.id}>
+                {headerGroup.headers.map((header) => (
+                  <TableHead key={header.id}>
+                    {header.isPlaceholder
+                      ? null
+                      : flexRender(header.column.columnDef.header, header.getContext())}
+                  </TableHead>
+                ))}
+              </TableRow>
+            ))}</TableHeader>
+            <TableBody>
+              {isPending ? (
+                <TableRow>
+                  <TableCell colSpan={columns.length} className="h-24 text-center text-muted-foreground">
+                    {t("common.loading")}
+                  </TableCell>
+                </TableRow>
+              ) : table.getRowModel().rows.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={columns.length} className="h-24 text-center text-muted-foreground">
+                    {t("common.noData")}
+                  </TableCell>
+                </TableRow>
+              ) : (
+                table.getRowModel().rows.map((row) => (
+                  <TableRow key={row.id}>
+                    {row.getAllCells().map((cell) => (
+                      <TableCell key={cell.id}>
+                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </div>
+        <Pagination
+          page={page}
+          pageSize={pageSize}
+          total={total}
+          onChange={(p, ps) => {
+            setPage(p);
+            setPageSize(ps);
+          }}
+        />
+      </DialogContent>
+    </Dialog>
   );
 }
 

@@ -26,9 +26,9 @@ type importSummary struct {
 }
 
 // importUsersTemplateHandler returns an .xlsx template for user import.
-func importUsersTemplateHandler(issuer *auth.Issuer, enforcer *casbin.SyncedCachedEnforcer) http.HandlerFunc {
+func importUsersTemplateHandler(issuer *auth.Issuer, enforcer *casbin.SyncedCachedEnforcer, selfServe map[string]bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if _, ok := authorizeHTTP(w, r, issuer, enforcer, zerxv1connect.UserServiceCreateUserProcedure); !ok {
+		if _, ok := authorizeHTTP(w, r, issuer, enforcer, selfServe, zerxv1connect.UserServiceCreateUserProcedure); !ok {
 			return
 		}
 		f := excelize.NewFile()
@@ -44,13 +44,13 @@ func importUsersTemplateHandler(issuer *auth.Issuer, enforcer *casbin.SyncedCach
 
 // importUsersHandler bulk-creates users from an uploaded .xlsx. Each row is
 // validated independently; failures are reported per-row without aborting.
-func importUsersHandler(issuer *auth.Issuer, enforcer *casbin.SyncedCachedEnforcer, db *gorm.DB, policy *auth.Policy) http.HandlerFunc {
+func importUsersHandler(issuer *auth.Issuer, enforcer *casbin.SyncedCachedEnforcer, selfServe map[string]bool, db *gorm.DB, policy *auth.Policy) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 			return
 		}
-		if _, ok := authorizeHTTP(w, r, issuer, enforcer, zerxv1connect.UserServiceCreateUserProcedure); !ok {
+		if _, ok := authorizeHTTP(w, r, issuer, enforcer, selfServe, zerxv1connect.UserServiceCreateUserProcedure); !ok {
 			return
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, maxUploadBytes)

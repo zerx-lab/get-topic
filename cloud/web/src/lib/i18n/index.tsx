@@ -1,7 +1,32 @@
 import { createContext, use, useEffect, useMemo, useState, type ReactNode } from "react";
 
-import { en } from "./locales/en";
-import { zh } from "./locales/zh";
+import { appEn, appZh } from "./locales/app";
+import { appToolsEn, appToolsZh } from "./locales/app-tools";
+import { en as adminEn } from "./locales/en";
+import { landingEn, landingZh } from "./locales/landing";
+import { zh as adminZh } from "./locales/zh";
+
+// Admin dictionaries plus the public-site / user-workspace namespaces, which
+// live in their own modules so the surfaces evolve independently. `en.ts`
+// already owns a top-level `app` key (site branding: `app.name`/`app.tagline`,
+// used by login/register/password pages and the admin shell); app.ts's own
+// `app.*` keys (workspace shell/overview/rooms copy) share that namespace, so
+// the `app` key is merged one level deep instead of the later object
+// clobbering the former via the shallow spread below.
+const en = {
+  ...adminEn,
+  ...landingEn,
+  ...appEn,
+  ...appToolsEn,
+  app: { ...adminEn.app, ...appEn.app },
+};
+const zh: typeof en = {
+  ...adminZh,
+  ...landingZh,
+  ...appZh,
+  ...appToolsZh,
+  app: { ...adminZh.app, ...appZh.app },
+};
 
 export type Locale = "en" | "zh";
 

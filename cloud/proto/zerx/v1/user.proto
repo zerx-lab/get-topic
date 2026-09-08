@@ -20,6 +20,8 @@ message User {
   string phone = 8;
   bool status = 9;
   bool totp_enabled = 10;
+  // Wallet balance in cents; may go negative after an analysis.
+  int64 balance_cents = 11;
 }
 
 // UserService manages user accounts. Authorization is enforced by the Casbin

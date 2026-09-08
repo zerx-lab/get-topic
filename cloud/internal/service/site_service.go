@@ -81,6 +81,7 @@ func (s *SiteSettingsService) current(ctx context.Context) *zerxv1.SiteSettings 
 		RegisterEnabled:     enabled,
 		RegisterOpen:        open,
 		RegisterDefaultRole: siteRegisterDefaultRole(s.cache),
+		QuestionPriceCents:  questionPriceCents(s.cache),
 	}
 }
 

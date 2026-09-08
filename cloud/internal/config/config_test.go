@@ -12,7 +12,25 @@ func validProd() *Config {
 	c.Server.MaxRequestBytes = 1
 	c.DB.MaxOpenConns = 10
 	c.DB.MaxIdleConns = 2
+	c.AI = AIConfig{Format: AIFormatOpenAIChat, BaseURL: "https://api.example.com/v1", APIKey: "k", Model: "m", MaxTokens: 1}
 	return c
+}
+
+func TestValidateAI(t *testing.T) {
+	c := validProd()
+	c.AI.Format = "gemini"
+	if err := c.Validate(); err == nil {
+		t.Fatal("unknown AI_FORMAT accepted")
+	}
+	c = validProd()
+	c.AI.APIKey = ""
+	if err := c.Validate(); err == nil {
+		t.Fatal("prod without AI_API_KEY accepted")
+	}
+	c.Env = "dev"
+	if err := c.Validate(); err != nil {
+		t.Fatalf("dev should accept unset AI credentials: %v", err)
+	}
 }
 
 func TestValidateProdRejectsWeakSecret(t *testing.T) {

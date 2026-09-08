@@ -23,6 +23,8 @@ message SiteSettings {
   bool register_open = 5;
   // Role assigned to self-registered users after bootstrap. Empty means "user".
   string register_default_role = 6 [(buf.validate.field).string.max_len = 64];
+  // Computed, public: per-question analysis price in cents (billing.question_price_cents, default 10).
+  int64 question_price_cents = 7;
 }
 
 message GetSiteSettingsRequest {}

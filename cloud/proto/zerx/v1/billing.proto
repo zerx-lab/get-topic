@@ -1,0 +1,136 @@
+syntax = "proto3";
+
+package zerx.v1;
+
+import "buf/validate/validate.proto";
+import "zerx/v1/common.proto";
+
+option go_package = "github.com/zerx-lab/get-topic/gen/go/zerx/v1;zerxv1";
+
+// BillingService:余额、账单与兑换码。GetMyWallet / ListMyTransactions / RedeemCode
+// 为登录即用(selfServe);其余为管理端(Casbin,admin 绕过)。
+service BillingService {
+  rpc GetMyWallet(GetMyWalletRequest) returns (GetMyWalletResponse);
+  rpc ListMyTransactions(ListMyTransactionsRequest) returns (ListTransactionsResponse);
+  rpc RedeemCode(RedeemCodeRequest) returns (RedeemCodeResponse);
+  rpc AdjustBalance(AdjustBalanceRequest) returns (AdjustBalanceResponse);
+  rpc ListTransactions(ListTransactionsRequest) returns (ListTransactionsResponse);
+  rpc CreateRedeemCodes(CreateRedeemCodesRequest) returns (CreateRedeemCodesResponse);
+  rpc ListRedeemCodes(ListRedeemCodesRequest) returns (ListRedeemCodesResponse);
+}
+
+message GetMyWalletRequest {}
+
+message GetMyWalletResponse {
+  int64 balance_cents = 1;
+  int64 question_price_cents = 2;
+}
+
+message BalanceTransaction {
+  uint64 id = 1;
+  uint64 user_id = 2;
+  // 正=入账,负=扣费
+  int64 amount_cents = 3;
+  int64 balance_after_cents = 4;
+  // "analysis" | "redeem" | "adjust"
+  string kind = 5;
+  // analysis: report id;redeem: redeem code id;adjust: 0
+  uint64 ref_id = 6;
+  string note = 7;
+  // adjust 时的管理员 id,否则 0
+  uint64 operator_id = 8;
+  string created_at = 9;
+}
+
+message ListMyTransactionsRequest {
+  zerx.v1.PageRequest page = 1;
+}
+
+message ListTransactionsRequest {
+  zerx.v1.PageRequest page = 1;
+  // 0 = 全部
+  uint64 user_id = 2;
+  string kind = 3 [(buf.validate.field).string = {
+    in: [
+      "",
+      "analysis",
+      "redeem",
+      "adjust"
+    ]
+  }];
+}
+
+message ListTransactionsResponse {
+  repeated BalanceTransaction transactions = 1;
+  int64 total = 2;
+}
+
+message RedeemCodeRequest {
+  string code = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 64
+  }];
+}
+
+message RedeemCodeResponse {
+  int64 amount_cents = 1;
+  int64 balance_cents = 2;
+}
+
+message AdjustBalanceRequest {
+  uint64 user_id = 1 [(buf.validate.field).uint64.gt = 0];
+  // handler 校验 != 0
+  int64 amount_cents = 2;
+  string note = 3 [(buf.validate.field).string.max_len = 200];
+}
+
+message AdjustBalanceResponse {
+  int64 balance_cents = 1;
+  BalanceTransaction transaction = 2;
+}
+
+message RedeemCode {
+  uint64 id = 1;
+  string code = 2;
+  int64 amount_cents = 3;
+  string batch = 4;
+  // 0 = 未使用
+  uint64 redeemed_by = 5;
+  string redeemed_at = 6;
+  // 空 = 不过期
+  string expires_at = 7;
+  string created_at = 8;
+}
+
+message CreateRedeemCodesRequest {
+  int32 count = 1 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 500
+  }];
+  int64 amount_cents = 2 [(buf.validate.field).int64.gt = 0];
+  string batch = 3 [(buf.validate.field).string.max_len = 100];
+  // RFC3339,空 = 不过期
+  string expires_at = 4;
+}
+
+message CreateRedeemCodesResponse {
+  repeated RedeemCode codes = 1;
+}
+
+message ListRedeemCodesRequest {
+  zerx.v1.PageRequest page = 1;
+  string batch = 2;
+  string status = 3 [(buf.validate.field).string = {
+    in: [
+      "",
+      "unused",
+      "redeemed",
+      "expired"
+    ]
+  }];
+}
+
+message ListRedeemCodesResponse {
+  repeated RedeemCode codes = 1;
+  int64 total = 2;
+}

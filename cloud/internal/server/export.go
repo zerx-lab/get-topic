@@ -22,7 +22,7 @@ import (
 // / error-logs / exam-rooms/<id>. It performs manual JWT auth and Casbin
 // authorization against the corresponding List procedure (mirroring the
 // interceptor rules). store is read for exam room screenshots.
-func exportHandler(issuer *auth.Issuer, enforcer *casbin.SyncedCachedEnforcer, db *gorm.DB, store storage.Storage) http.HandlerFunc {
+func exportHandler(issuer *auth.Issuer, enforcer *casbin.SyncedCachedEnforcer, selfServe map[string]bool, db *gorm.DB, store storage.Storage) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet {
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
@@ -53,7 +53,8 @@ func exportHandler(issuer *auth.Issuer, enforcer *casbin.SyncedCachedEnforcer, d
 			http.Error(w, "unknown export", http.StatusNotFound)
 			return
 		}
-		if _, ok := authorizeHTTP(w, r, issuer, enforcer, proc); !ok {
+		claims, ok := authorizeHTTP(w, r, issuer, enforcer, selfServe, proc)
+		if !ok {
 			return
 		}
 
@@ -66,7 +67,7 @@ func exportHandler(issuer *auth.Issuer, enforcer *casbin.SyncedCachedEnforcer, d
 		switch {
 		case roomID > 0:
 			filename = "exam-room-" + strconv.FormatUint(roomID, 10) + ".xlsx"
-			err = writeExamRoomWorkbook(r.Context(), db, store, f, roomID)
+			err = writeExamRoomWorkbook(r.Context(), db, store, f, roomID, claims)
 		case resource == "users":
 			err = writeUsersSheet(r.Context(), db, f, sheet)
 		case resource == "login-logs":

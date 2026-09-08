@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthedRouteRouteImport } from './routes/_authed/route'
+import { Route as AppRouteRouteImport } from './routes/app/route'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as RegisterRouteImport } from './routes/register'
@@ -30,12 +31,20 @@ import { Route as AuthedParamsRouteImport } from './routes/_authed/params'
 import { Route as AuthedPluginsRouteImport } from './routes/_authed/plugins'
 import { Route as AuthedProfileRouteImport } from './routes/_authed/profile'
 import { Route as AuthedQuestionsRouteImport } from './routes/_authed/questions'
+import { Route as AuthedRedeemCodesRouteImport } from './routes/_authed/redeem-codes'
 import { Route as AuthedRolesRouteImport } from './routes/_authed/roles'
 import { Route as AuthedSessionsRouteImport } from './routes/_authed/sessions'
 import { Route as AuthedSiteSettingsRouteImport } from './routes/_authed/site-settings'
 import { Route as AuthedUsersRouteImport } from './routes/_authed/users'
+import { Route as AuthedWalletRouteImport } from './routes/_authed/wallet'
+import { Route as AppIndexRouteImport } from './routes/app/index'
+import { Route as AppAccountRouteImport } from './routes/app/account'
+import { Route as AppLiveRouteImport } from './routes/app/live'
+import { Route as AppRoomsRouteImport } from './routes/app/rooms'
+import { Route as AppWalletRouteImport } from './routes/app/wallet'
 import { Route as PubSplatRouteImport } from './routes/pub.$'
 import { Route as AuthedPSplatRouteImport } from './routes/_authed/p.$'
+import { Route as AppRoomsIdRouteImport } from './routes/app/rooms_.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -44,6 +53,11 @@ const IndexRoute = IndexRouteImport.update({
 } as any)
 const AuthedRouteRoute = AuthedRouteRouteImport.update({
   id: '/_authed',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppRouteRoute = AppRouteRouteImport.update({
+  id: '/app',
+  path: '/app',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
@@ -141,6 +155,11 @@ const AuthedQuestionsRoute = AuthedQuestionsRouteImport.update({
   path: '/questions',
   getParentRoute: () => AuthedRouteRoute,
 } as any)
+const AuthedRedeemCodesRoute = AuthedRedeemCodesRouteImport.update({
+  id: '/redeem-codes',
+  path: '/redeem-codes',
+  getParentRoute: () => AuthedRouteRoute,
+} as any)
 const AuthedRolesRoute = AuthedRolesRouteImport.update({
   id: '/roles',
   path: '/roles',
@@ -161,6 +180,36 @@ const AuthedUsersRoute = AuthedUsersRouteImport.update({
   path: '/users',
   getParentRoute: () => AuthedRouteRoute,
 } as any)
+const AuthedWalletRoute = AuthedWalletRouteImport.update({
+  id: '/wallet',
+  path: '/wallet',
+  getParentRoute: () => AuthedRouteRoute,
+} as any)
+const AppIndexRoute = AppIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppAccountRoute = AppAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppLiveRoute = AppLiveRouteImport.update({
+  id: '/live',
+  path: '/live',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppRoomsRoute = AppRoomsRouteImport.update({
+  id: '/rooms',
+  path: '/rooms',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppWalletRoute = AppWalletRouteImport.update({
+  id: '/wallet',
+  path: '/wallet',
+  getParentRoute: () => AppRouteRoute,
+} as any)
 const PubSplatRoute = PubSplatRouteImport.update({
   id: '/pub/$',
   path: '/pub/$',
@@ -171,9 +220,15 @@ const AuthedPSplatRoute = AuthedPSplatRouteImport.update({
   path: '/p/$',
   getParentRoute: () => AuthedRouteRoute,
 } as any)
+const AppRoomsIdRoute = AppRoomsIdRouteImport.update({
+  id: '/rooms_/$id',
+  path: '/rooms/$id',
+  getParentRoute: () => AppRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/app': typeof AppRouteRouteWithChildren
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
@@ -193,12 +248,20 @@ export interface FileRoutesByFullPath {
   '/plugins': typeof AuthedPluginsRoute
   '/profile': typeof AuthedProfileRoute
   '/questions': typeof AuthedQuestionsRoute
+  '/redeem-codes': typeof AuthedRedeemCodesRoute
   '/roles': typeof AuthedRolesRoute
   '/sessions': typeof AuthedSessionsRoute
   '/site-settings': typeof AuthedSiteSettingsRoute
   '/users': typeof AuthedUsersRoute
+  '/wallet': typeof AuthedWalletRoute
+  '/app/account': typeof AppAccountRoute
+  '/app/live': typeof AppLiveRoute
+  '/app/rooms': typeof AppRoomsRoute
+  '/app/wallet': typeof AppWalletRoute
   '/pub/$': typeof PubSplatRoute
+  '/app/': typeof AppIndexRoute
   '/p/$': typeof AuthedPSplatRoute
+  '/app/rooms/$id': typeof AppRoomsIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -221,17 +284,26 @@ export interface FileRoutesByTo {
   '/plugins': typeof AuthedPluginsRoute
   '/profile': typeof AuthedProfileRoute
   '/questions': typeof AuthedQuestionsRoute
+  '/redeem-codes': typeof AuthedRedeemCodesRoute
   '/roles': typeof AuthedRolesRoute
   '/sessions': typeof AuthedSessionsRoute
   '/site-settings': typeof AuthedSiteSettingsRoute
   '/users': typeof AuthedUsersRoute
+  '/wallet': typeof AuthedWalletRoute
+  '/app/account': typeof AppAccountRoute
+  '/app/live': typeof AppLiveRoute
+  '/app/rooms': typeof AppRoomsRoute
+  '/app/wallet': typeof AppWalletRoute
   '/pub/$': typeof PubSplatRoute
+  '/app': typeof AppIndexRoute
   '/p/$': typeof AuthedPSplatRoute
+  '/app/rooms/$id': typeof AppRoomsIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authed': typeof AuthedRouteRouteWithChildren
+  '/app': typeof AppRouteRouteWithChildren
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
@@ -251,17 +323,26 @@ export interface FileRoutesById {
   '/_authed/plugins': typeof AuthedPluginsRoute
   '/_authed/profile': typeof AuthedProfileRoute
   '/_authed/questions': typeof AuthedQuestionsRoute
+  '/_authed/redeem-codes': typeof AuthedRedeemCodesRoute
   '/_authed/roles': typeof AuthedRolesRoute
   '/_authed/sessions': typeof AuthedSessionsRoute
   '/_authed/site-settings': typeof AuthedSiteSettingsRoute
   '/_authed/users': typeof AuthedUsersRoute
+  '/_authed/wallet': typeof AuthedWalletRoute
+  '/app/account': typeof AppAccountRoute
+  '/app/live': typeof AppLiveRoute
+  '/app/rooms': typeof AppRoomsRoute
+  '/app/wallet': typeof AppWalletRoute
   '/pub/$': typeof PubSplatRoute
+  '/app/': typeof AppIndexRoute
   '/_authed/p/$': typeof AuthedPSplatRoute
+  '/app/rooms_/$id': typeof AppRoomsIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/app'
     | '/forgot-password'
     | '/login'
     | '/register'
@@ -281,12 +362,20 @@ export interface FileRouteTypes {
     | '/plugins'
     | '/profile'
     | '/questions'
+    | '/redeem-codes'
     | '/roles'
     | '/sessions'
     | '/site-settings'
     | '/users'
+    | '/wallet'
+    | '/app/account'
+    | '/app/live'
+    | '/app/rooms'
+    | '/app/wallet'
     | '/pub/$'
+    | '/app/'
     | '/p/$'
+    | '/app/rooms/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -309,16 +398,25 @@ export interface FileRouteTypes {
     | '/plugins'
     | '/profile'
     | '/questions'
+    | '/redeem-codes'
     | '/roles'
     | '/sessions'
     | '/site-settings'
     | '/users'
+    | '/wallet'
+    | '/app/account'
+    | '/app/live'
+    | '/app/rooms'
+    | '/app/wallet'
     | '/pub/$'
+    | '/app'
     | '/p/$'
+    | '/app/rooms/$id'
   id:
     | '__root__'
     | '/'
     | '/_authed'
+    | '/app'
     | '/forgot-password'
     | '/login'
     | '/register'
@@ -338,17 +436,26 @@ export interface FileRouteTypes {
     | '/_authed/plugins'
     | '/_authed/profile'
     | '/_authed/questions'
+    | '/_authed/redeem-codes'
     | '/_authed/roles'
     | '/_authed/sessions'
     | '/_authed/site-settings'
     | '/_authed/users'
+    | '/_authed/wallet'
+    | '/app/account'
+    | '/app/live'
+    | '/app/rooms'
+    | '/app/wallet'
     | '/pub/$'
+    | '/app/'
     | '/_authed/p/$'
+    | '/app/rooms_/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthedRouteRoute: typeof AuthedRouteRouteWithChildren
+  AppRouteRoute: typeof AppRouteRouteWithChildren
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   LoginRoute: typeof LoginRoute
   RegisterRoute: typeof RegisterRoute
@@ -370,6 +477,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AuthedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app': {
+      id: '/app'
+      path: '/app'
+      fullPath: '/app'
+      preLoaderRoute: typeof AppRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/forgot-password': {
@@ -505,6 +619,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedQuestionsRouteImport
       parentRoute: typeof AuthedRouteRoute
     }
+    '/_authed/redeem-codes': {
+      id: '/_authed/redeem-codes'
+      path: '/redeem-codes'
+      fullPath: '/redeem-codes'
+      preLoaderRoute: typeof AuthedRedeemCodesRouteImport
+      parentRoute: typeof AuthedRouteRoute
+    }
     '/_authed/roles': {
       id: '/_authed/roles'
       path: '/roles'
@@ -533,6 +654,48 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedUsersRouteImport
       parentRoute: typeof AuthedRouteRoute
     }
+    '/_authed/wallet': {
+      id: '/_authed/wallet'
+      path: '/wallet'
+      fullPath: '/wallet'
+      preLoaderRoute: typeof AuthedWalletRouteImport
+      parentRoute: typeof AuthedRouteRoute
+    }
+    '/app/': {
+      id: '/app/'
+      path: '/'
+      fullPath: '/app/'
+      preLoaderRoute: typeof AppIndexRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/app/account': {
+      id: '/app/account'
+      path: '/account'
+      fullPath: '/app/account'
+      preLoaderRoute: typeof AppAccountRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/app/live': {
+      id: '/app/live'
+      path: '/live'
+      fullPath: '/app/live'
+      preLoaderRoute: typeof AppLiveRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/app/rooms': {
+      id: '/app/rooms'
+      path: '/rooms'
+      fullPath: '/app/rooms'
+      preLoaderRoute: typeof AppRoomsRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/app/wallet': {
+      id: '/app/wallet'
+      path: '/wallet'
+      fullPath: '/app/wallet'
+      preLoaderRoute: typeof AppWalletRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
     '/pub/$': {
       id: '/pub/$'
       path: '/pub/$'
@@ -546,6 +709,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/p/$'
       preLoaderRoute: typeof AuthedPSplatRouteImport
       parentRoute: typeof AuthedRouteRoute
+    }
+    '/app/rooms_/$id': {
+      id: '/app/rooms_/$id'
+      path: '/rooms/$id'
+      fullPath: '/app/rooms/$id'
+      preLoaderRoute: typeof AppRoomsIdRouteImport
+      parentRoute: typeof AppRouteRoute
     }
   }
 }
@@ -566,10 +736,12 @@ interface AuthedRouteRouteChildren {
   AuthedPluginsRoute: typeof AuthedPluginsRoute
   AuthedProfileRoute: typeof AuthedProfileRoute
   AuthedQuestionsRoute: typeof AuthedQuestionsRoute
+  AuthedRedeemCodesRoute: typeof AuthedRedeemCodesRoute
   AuthedRolesRoute: typeof AuthedRolesRoute
   AuthedSessionsRoute: typeof AuthedSessionsRoute
   AuthedSiteSettingsRoute: typeof AuthedSiteSettingsRoute
   AuthedUsersRoute: typeof AuthedUsersRoute
+  AuthedWalletRoute: typeof AuthedWalletRoute
   AuthedPSplatRoute: typeof AuthedPSplatRoute
 }
 
@@ -589,10 +761,12 @@ const AuthedRouteRouteChildren: AuthedRouteRouteChildren = {
   AuthedPluginsRoute: AuthedPluginsRoute,
   AuthedProfileRoute: AuthedProfileRoute,
   AuthedQuestionsRoute: AuthedQuestionsRoute,
+  AuthedRedeemCodesRoute: AuthedRedeemCodesRoute,
   AuthedRolesRoute: AuthedRolesRoute,
   AuthedSessionsRoute: AuthedSessionsRoute,
   AuthedSiteSettingsRoute: AuthedSiteSettingsRoute,
   AuthedUsersRoute: AuthedUsersRoute,
+  AuthedWalletRoute: AuthedWalletRoute,
   AuthedPSplatRoute: AuthedPSplatRoute,
 }
 
@@ -600,9 +774,32 @@ const AuthedRouteRouteWithChildren = AuthedRouteRoute._addFileChildren(
   AuthedRouteRouteChildren,
 )
 
+interface AppRouteRouteChildren {
+  AppAccountRoute: typeof AppAccountRoute
+  AppLiveRoute: typeof AppLiveRoute
+  AppRoomsRoute: typeof AppRoomsRoute
+  AppWalletRoute: typeof AppWalletRoute
+  AppIndexRoute: typeof AppIndexRoute
+  AppRoomsIdRoute: typeof AppRoomsIdRoute
+}
+
+const AppRouteRouteChildren: AppRouteRouteChildren = {
+  AppAccountRoute: AppAccountRoute,
+  AppLiveRoute: AppLiveRoute,
+  AppRoomsRoute: AppRoomsRoute,
+  AppWalletRoute: AppWalletRoute,
+  AppIndexRoute: AppIndexRoute,
+  AppRoomsIdRoute: AppRoomsIdRoute,
+}
+
+const AppRouteRouteWithChildren = AppRouteRoute._addFileChildren(
+  AppRouteRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthedRouteRoute: AuthedRouteRouteWithChildren,
+  AppRouteRoute: AppRouteRouteWithChildren,
   ForgotPasswordRoute: ForgotPasswordRoute,
   LoginRoute: LoginRoute,
   RegisterRoute: RegisterRoute,

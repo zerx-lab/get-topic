@@ -14,6 +14,7 @@ import (
 	"github.com/xuri/excelize/v2"
 	"gorm.io/gorm"
 
+	"github.com/zerx-lab/get-topic/internal/auth"
 	"github.com/zerx-lab/get-topic/internal/config"
 	"github.com/zerx-lab/get-topic/internal/database"
 	"github.com/zerx-lab/get-topic/internal/model"
@@ -54,7 +55,7 @@ func TestExamRoomWorkbook(t *testing.T) {
 		t.Fatalf("storage: %v", err)
 	}
 
-	room := model.ExamRoom{Name: "Room", Code: "code-1", Status: true}
+	room := model.ExamRoom{Name: "Room", Status: true, OwnerID: 7}
 	if err := gorm.G[model.ExamRoom](db).Create(ctx, &room); err != nil {
 		t.Fatalf("create room: %v", err)
 	}
@@ -89,7 +90,7 @@ func TestExamRoomWorkbook(t *testing.T) {
 		t.Fatalf("create questions: %v", err)
 	}
 	// A question in another room must not leak into this export.
-	other := model.ExamRoom{Name: "Other", Code: "code-2", Status: true}
+	other := model.ExamRoom{Name: "Other", Status: true, OwnerID: 8}
 	if err := gorm.G[model.ExamRoom](db).Create(ctx, &other); err != nil {
 		t.Fatalf("create other room: %v", err)
 	}
@@ -101,9 +102,10 @@ func TestExamRoomWorkbook(t *testing.T) {
 		t.Fatalf("create other question: %v", err)
 	}
 
+	owner := &auth.Claims{UserID: 7, Roles: []string{model.RoleUser}}
 	f := excelize.NewFile()
 	defer func() { _ = f.Close() }()
-	if err := writeExamRoomWorkbook(ctx, db, store, f, room.ID); err != nil {
+	if err := writeExamRoomWorkbook(ctx, db, store, f, room.ID, owner); err != nil {
 		t.Fatalf("writeExamRoomWorkbook: %v", err)
 	}
 
@@ -170,7 +172,15 @@ func TestExamRoomWorkbook(t *testing.T) {
 		t.Fatalf("room question count = %q, want 2", got)
 	}
 
-	if err := writeExamRoomWorkbook(ctx, db, store, excelize.NewFile(), 424242); !errors.Is(err, errExamRoomNotFound) {
+	if err := writeExamRoomWorkbook(ctx, db, store, excelize.NewFile(), 424242, owner); !errors.Is(err, errExamRoomNotFound) {
 		t.Fatalf("unknown room error = %v, want errExamRoomNotFound", err)
+	}
+	// Another user's room is invisible to a non-admin, visible to an admin.
+	if err := writeExamRoomWorkbook(ctx, db, store, excelize.NewFile(), other.ID, owner); !errors.Is(err, errExamRoomNotFound) {
+		t.Fatalf("foreign room error = %v, want errExamRoomNotFound", err)
+	}
+	admin := &auth.Claims{UserID: 1, Roles: []string{model.RoleAdmin}}
+	if err := writeExamRoomWorkbook(ctx, db, store, excelize.NewFile(), other.ID, admin); err != nil {
+		t.Fatalf("admin export of foreign room: %v", err)
 	}
 }

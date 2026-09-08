@@ -646,9 +646,6 @@ function QuestionDetailContent({ data }: { data: GetQuestionResponse }) {
         <DetailPanel icon={<DoorOpenIcon />} title={t("questions.examRoomSection")}>
           <dl className="grid grid-cols-[minmax(5rem,auto)_1fr] gap-x-4 gap-y-2">
             <DetailRow label={t("common.name")}>{examRoom.name}</DetailRow>
-            <DetailRow label={t("common.code")}>
-              <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">{examRoom.code}</code>
-            </DetailRow>
           </dl>
         </DetailPanel>
       </div>

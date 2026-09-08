@@ -33,8 +33,10 @@ type SiteSettings struct {
 	RegisterOpen bool `protobuf:"varint,5,opt,name=register_open,json=registerOpen,proto3" json:"register_open,omitempty"`
 	// Role assigned to self-registered users after bootstrap. Empty means "user".
 	RegisterDefaultRole string `protobuf:"bytes,6,opt,name=register_default_role,json=registerDefaultRole,proto3" json:"register_default_role,omitempty"`
-	unknownFields       protoimpl.UnknownFields
-	sizeCache           protoimpl.SizeCache
+	// Computed, public: per-question analysis price in cents (billing.question_price_cents, default 10).
+	QuestionPriceCents int64 `protobuf:"varint,7,opt,name=question_price_cents,json=questionPriceCents,proto3" json:"question_price_cents,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *SiteSettings) Reset() {
@@ -107,6 +109,13 @@ func (x *SiteSettings) GetRegisterDefaultRole() string {
 		return x.RegisterDefaultRole
 	}
 	return ""
+}
+
+func (x *SiteSettings) GetQuestionPriceCents() int64 {
+	if x != nil {
+		return x.QuestionPriceCents
+	}
+	return 0
 }
 
 type GetSiteSettingsRequest struct {
@@ -225,14 +234,15 @@ var File_zerx_v1_site_proto protoreflect.FileDescriptor
 
 const file_zerx_v1_site_proto_rawDesc = "" +
 	"\n" +
-	"\x12zerx/v1/site.proto\x12\azerx.v1\x1a\x1bbuf/validate/validate.proto\"\xdb\x01\n" +
+	"\x12zerx/v1/site.proto\x12\azerx.v1\x1a\x1bbuf/validate/validate.proto\"\x8d\x02\n" +
 	"\fSiteSettings\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
 	"\x04logo\x18\x02 \x01(\tR\x04logo\x12\x16\n" +
 	"\x06domain\x18\x03 \x01(\tR\x06domain\x12)\n" +
 	"\x10register_enabled\x18\x04 \x01(\bR\x0fregisterEnabled\x12#\n" +
 	"\rregister_open\x18\x05 \x01(\bR\fregisterOpen\x12;\n" +
-	"\x15register_default_role\x18\x06 \x01(\tB\a\xbaH\x04r\x02\x18@R\x13registerDefaultRole\"\x18\n" +
+	"\x15register_default_role\x18\x06 \x01(\tB\a\xbaH\x04r\x02\x18@R\x13registerDefaultRole\x120\n" +
+	"\x14question_price_cents\x18\a \x01(\x03R\x12questionPriceCents\"\x18\n" +
 	"\x16GetSiteSettingsRequest\"\xe1\x01\n" +
 	"\x19UpdateSiteSettingsRequest\x12\x1c\n" +
 	"\x04name\x18\x01 \x01(\tB\b\xbaH\x05r\x03\x18\x80\x01R\x04name\x12\x1c\n" +

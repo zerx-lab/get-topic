@@ -677,6 +677,251 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/zerx.v1.User'
+  /zerx.v1.BillingService/AdjustBalance:
+    post:
+      tags:
+        - zerx.v1.BillingService
+      summary: AdjustBalance
+      operationId: zerx.v1.BillingService.AdjustBalance
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+        - name: Connect-Timeout-Ms
+          in: header
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/zerx.v1.AdjustBalanceRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/zerx.v1.AdjustBalanceResponse'
+  /zerx.v1.BillingService/CreateRedeemCodes:
+    post:
+      tags:
+        - zerx.v1.BillingService
+      summary: CreateRedeemCodes
+      operationId: zerx.v1.BillingService.CreateRedeemCodes
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+        - name: Connect-Timeout-Ms
+          in: header
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/zerx.v1.CreateRedeemCodesRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/zerx.v1.CreateRedeemCodesResponse'
+  /zerx.v1.BillingService/GetMyWallet:
+    post:
+      tags:
+        - zerx.v1.BillingService
+      summary: GetMyWallet
+      operationId: zerx.v1.BillingService.GetMyWallet
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+        - name: Connect-Timeout-Ms
+          in: header
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/zerx.v1.GetMyWalletRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/zerx.v1.GetMyWalletResponse'
+  /zerx.v1.BillingService/ListMyTransactions:
+    post:
+      tags:
+        - zerx.v1.BillingService
+      summary: ListMyTransactions
+      operationId: zerx.v1.BillingService.ListMyTransactions
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+        - name: Connect-Timeout-Ms
+          in: header
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/zerx.v1.ListMyTransactionsRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/zerx.v1.ListTransactionsResponse'
+  /zerx.v1.BillingService/ListRedeemCodes:
+    post:
+      tags:
+        - zerx.v1.BillingService
+      summary: ListRedeemCodes
+      operationId: zerx.v1.BillingService.ListRedeemCodes
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+        - name: Connect-Timeout-Ms
+          in: header
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/zerx.v1.ListRedeemCodesRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/zerx.v1.ListRedeemCodesResponse'
+  /zerx.v1.BillingService/ListTransactions:
+    post:
+      tags:
+        - zerx.v1.BillingService
+      summary: ListTransactions
+      operationId: zerx.v1.BillingService.ListTransactions
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+        - name: Connect-Timeout-Ms
+          in: header
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/zerx.v1.ListTransactionsRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/zerx.v1.ListTransactionsResponse'
+  /zerx.v1.BillingService/RedeemCode:
+    post:
+      tags:
+        - zerx.v1.BillingService
+      summary: RedeemCode
+      operationId: zerx.v1.BillingService.RedeemCode
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+        - name: Connect-Timeout-Ms
+          in: header
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/zerx.v1.RedeemCodeRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/zerx.v1.RedeemCodeResponse'
   /zerx.v1.DashboardService/GetDashboardStats:
     post:
       tags:
@@ -1027,41 +1272,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/zerx.v1.DictItem'
-  /zerx.v1.ExamRoomService/CheckExamRoom:
-    post:
-      tags:
-        - zerx.v1.ExamRoomService
-      summary: CheckExamRoom
-      operationId: zerx.v1.ExamRoomService.CheckExamRoom
-      parameters:
-        - name: Connect-Protocol-Version
-          in: header
-          required: true
-          schema:
-            $ref: '#/components/schemas/connect-protocol-version'
-        - name: Connect-Timeout-Ms
-          in: header
-          schema:
-            $ref: '#/components/schemas/connect-timeout-header'
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/zerx.v1.CheckExamRoomRequest'
-        required: true
-      responses:
-        default:
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/connect.error'
-        "200":
-          description: Success
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/zerx.v1.CheckExamRoomResponse'
   /zerx.v1.ExamRoomService/CreateExamRoom:
     post:
       tags:
@@ -2436,6 +2646,41 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/zerx.v1.UninstallPluginResponse'
+  /zerx.v1.QuestionService/AnalyzePage:
+    post:
+      tags:
+        - zerx.v1.QuestionService
+      summary: AnalyzePage
+      operationId: zerx.v1.QuestionService.AnalyzePage
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+        - name: Connect-Timeout-Ms
+          in: header
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/zerx.v1.AnalyzePageRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/zerx.v1.AnalyzePageResponse'
   /zerx.v1.QuestionService/DeleteQuestion:
     post:
       tags:
@@ -2576,41 +2821,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/zerx.v1.ListQuestionsResponse'
-  /zerx.v1.QuestionService/SubmitReport:
-    post:
-      tags:
-        - zerx.v1.QuestionService
-      summary: SubmitReport
-      operationId: zerx.v1.QuestionService.SubmitReport
-      parameters:
-        - name: Connect-Protocol-Version
-          in: header
-          required: true
-          schema:
-            $ref: '#/components/schemas/connect-protocol-version'
-        - name: Connect-Timeout-Ms
-          in: header
-          schema:
-            $ref: '#/components/schemas/connect-timeout-header'
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/zerx.v1.SubmitReportRequest'
-        required: true
-      responses:
-        default:
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/connect.error'
-        "200":
-          description: Success
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/zerx.v1.SubmitReportResponse'
   /zerx.v1.RoleService/CreateRole:
     post:
       tags:
@@ -3748,6 +3958,117 @@ components:
           title: recovery_codes
       title: ActivateTotpResponse
       additionalProperties: false
+    zerx.v1.AdjustBalanceRequest:
+      type: object
+      properties:
+        userId:
+          exclusiveMinimum: 0
+          type:
+            - integer
+            - string
+          title: user_id
+          format: int64
+        amountCents:
+          type:
+            - integer
+            - string
+          title: amount_cents
+          format: int64
+          description: handler 校验 != 0
+        note:
+          type: string
+          title: note
+          maxLength: 200
+      title: AdjustBalanceRequest
+      additionalProperties: false
+    zerx.v1.AdjustBalanceResponse:
+      type: object
+      properties:
+        balanceCents:
+          type:
+            - integer
+            - string
+          title: balance_cents
+          format: int64
+        transaction:
+          title: transaction
+          $ref: '#/components/schemas/zerx.v1.BalanceTransaction'
+      title: AdjustBalanceResponse
+      additionalProperties: false
+    zerx.v1.AnalyzePageRequest:
+      type: object
+      properties:
+        examRoomId:
+          exclusiveMinimum: 0
+          type:
+            - integer
+            - string
+          title: exam_room_id
+          format: int64
+        url:
+          type: string
+          title: url
+          maxLength: 2048
+          minLength: 1
+        title:
+          type: string
+          title: title
+          maxLength: 512
+        html:
+          type: string
+          title: html
+          maxLength: 120000
+          minLength: 1
+          description: serializePage 产物(精简 HTML,含 data-gt);默认 80k 字符截断,上限留余量。
+        truncated:
+          type: boolean
+          title: truncated
+        screenshot:
+          oneOf:
+            - $ref: '#/components/schemas/zerx.v1.ScreenshotInput'
+            - type: "null"
+          title: screenshot
+        sessionToken:
+          type: string
+          title: session_token
+          description: 见 live.proto;空 = 无会话。须属于同一考场。
+      title: AnalyzePageRequest
+      additionalProperties: false
+    zerx.v1.AnalyzePageResponse:
+      type: object
+      properties:
+        analysis:
+          title: analysis
+          $ref: '#/components/schemas/zerx.v1.PageAnalysis'
+        reportId:
+          type:
+            - integer
+            - string
+          title: report_id
+          format: int64
+          description: 0 = 未入库(非答题页或无题目);此时 charged_cents = 0。
+        questionIds:
+          type: array
+          items:
+            type:
+              - integer
+              - string
+            format: int64
+          title: question_ids
+        chargedCents:
+          type:
+            - integer
+            - string
+          title: charged_cents
+          format: int64
+        balanceCents:
+          type:
+            - integer
+            - string
+          title: balance_cents
+          format: int64
+      title: AnalyzePageResponse
+      additionalProperties: false
     zerx.v1.Api:
       type: object
       properties:
@@ -3777,6 +4098,60 @@ components:
           title: created_at
       title: Api
       additionalProperties: false
+    zerx.v1.BalanceTransaction:
+      type: object
+      properties:
+        id:
+          type:
+            - integer
+            - string
+          title: id
+          format: int64
+        userId:
+          type:
+            - integer
+            - string
+          title: user_id
+          format: int64
+        amountCents:
+          type:
+            - integer
+            - string
+          title: amount_cents
+          format: int64
+          description: 正=入账,负=扣费
+        balanceAfterCents:
+          type:
+            - integer
+            - string
+          title: balance_after_cents
+          format: int64
+        kind:
+          type: string
+          title: kind
+          description: '"analysis" | "redeem" | "adjust"'
+        refId:
+          type:
+            - integer
+            - string
+          title: ref_id
+          format: int64
+          description: 'analysis: report id;redeem: redeem code id;adjust: 0'
+        note:
+          type: string
+          title: note
+        operatorId:
+          type:
+            - integer
+            - string
+          title: operator_id
+          format: int64
+          description: adjust 时的管理员 id,否则 0
+        createdAt:
+          type: string
+          title: created_at
+      title: BalanceTransaction
+      additionalProperties: false
     zerx.v1.ChangePasswordRequest:
       type: object
       properties:
@@ -3793,23 +4168,6 @@ components:
     zerx.v1.ChangePasswordResponse:
       type: object
       title: ChangePasswordResponse
-      additionalProperties: false
-    zerx.v1.CheckExamRoomRequest:
-      type: object
-      properties:
-        code:
-          type: string
-          title: code
-          minLength: 1
-      title: CheckExamRoomRequest
-      additionalProperties: false
-    zerx.v1.CheckExamRoomResponse:
-      type: object
-      properties:
-        name:
-          type: string
-          title: name
-      title: CheckExamRoomResponse
       additionalProperties: false
     zerx.v1.CleanLogsRequest:
       type: object
@@ -4038,6 +4396,42 @@ components:
           type: string
           title: description
       title: CreateProductRequest
+      additionalProperties: false
+    zerx.v1.CreateRedeemCodesRequest:
+      type: object
+      properties:
+        count:
+          type: integer
+          title: count
+          maximum: 500
+          minimum: 1
+          format: int32
+        amountCents:
+          exclusiveMinimum: 0
+          type:
+            - integer
+            - string
+          title: amount_cents
+          format: int64
+        batch:
+          type: string
+          title: batch
+          maxLength: 100
+        expiresAt:
+          type: string
+          title: expires_at
+          description: RFC3339,空 = 不过期
+      title: CreateRedeemCodesRequest
+      additionalProperties: false
+    zerx.v1.CreateRedeemCodesResponse:
+      type: object
+      properties:
+        codes:
+          type: array
+          items:
+            $ref: '#/components/schemas/zerx.v1.RedeemCode'
+          title: codes
+      title: CreateRedeemCodesResponse
       additionalProperties: false
     zerx.v1.CreateRoleRequest:
       type: object
@@ -4456,17 +4850,13 @@ components:
         name:
           type: string
           title: name
-        code:
-          type: string
-          title: code
-          description: Opaque credential the plugin stores as "考场标识". Generated server-side.
         description:
           type: string
           title: description
         status:
           type: boolean
           title: status
-          description: Disabled rooms reject submissions.
+          description: Disabled rooms reject analyses and live sessions.
         questionCount:
           type:
             - integer
@@ -4479,6 +4869,12 @@ components:
         updatedAt:
           type: string
           title: updated_at
+        ownerId:
+          type:
+            - integer
+            - string
+          title: owner_id
+          format: int64
       title: ExamRoom
       additionalProperties: false
     zerx.v1.File:
@@ -4641,6 +5037,27 @@ components:
           title: questions
           description: Questions of the current report (with user_answer / remote_answer filled).
       title: GetLiveSessionResponse
+      additionalProperties: false
+    zerx.v1.GetMyWalletRequest:
+      type: object
+      title: GetMyWalletRequest
+      additionalProperties: false
+    zerx.v1.GetMyWalletResponse:
+      type: object
+      properties:
+        balanceCents:
+          type:
+            - integer
+            - string
+          title: balance_cents
+          format: int64
+        questionPriceCents:
+          type:
+            - integer
+            - string
+          title: question_price_cents
+          format: int64
+      title: GetMyWalletResponse
       additionalProperties: false
     zerx.v1.GetParamRequest:
       type: object
@@ -5008,6 +5425,7 @@ components:
         keyword:
           type: string
           title: keyword
+          description: Matches name.
       title: ListExamRoomsRequest
       additionalProperties: false
     zerx.v1.ListExamRoomsResponse:
@@ -5196,6 +5614,14 @@ components:
           title: menus
       title: ListMenusResponse
       additionalProperties: false
+    zerx.v1.ListMyTransactionsRequest:
+      type: object
+      properties:
+        page:
+          title: page
+          $ref: '#/components/schemas/zerx.v1.PageRequest'
+      title: ListMyTransactionsRequest
+      additionalProperties: false
     zerx.v1.ListOperationLogsRequest:
       type: object
       properties:
@@ -5333,7 +5759,7 @@ components:
             - string
           title: exam_room_id
           format: int64
-          description: 0 = all rooms.
+          description: 0 = 调用者可见的全部考场。
         keyword:
           type: string
           title: keyword
@@ -5378,6 +5804,41 @@ components:
           format: int64
       title: ListQuestionsResponse
       additionalProperties: false
+    zerx.v1.ListRedeemCodesRequest:
+      type: object
+      properties:
+        page:
+          title: page
+          $ref: '#/components/schemas/zerx.v1.PageRequest'
+        batch:
+          type: string
+          title: batch
+        status:
+          type: string
+          title: status
+          enum:
+            - ""
+            - unused
+            - redeemed
+            - expired
+      title: ListRedeemCodesRequest
+      additionalProperties: false
+    zerx.v1.ListRedeemCodesResponse:
+      type: object
+      properties:
+        codes:
+          type: array
+          items:
+            $ref: '#/components/schemas/zerx.v1.RedeemCode'
+          title: codes
+        total:
+          type:
+            - integer
+            - string
+          title: total
+          format: int64
+      title: ListRedeemCodesResponse
+      additionalProperties: false
     zerx.v1.ListRolesRequest:
       type: object
       title: ListRolesRequest
@@ -5413,6 +5874,45 @@ components:
             $ref: '#/components/schemas/zerx.v1.Session'
           title: sessions
       title: ListSessionsResponse
+      additionalProperties: false
+    zerx.v1.ListTransactionsRequest:
+      type: object
+      properties:
+        page:
+          title: page
+          $ref: '#/components/schemas/zerx.v1.PageRequest'
+        userId:
+          type:
+            - integer
+            - string
+          title: user_id
+          format: int64
+          description: 0 = 全部
+        kind:
+          type: string
+          title: kind
+          enum:
+            - ""
+            - analysis
+            - redeem
+            - adjust
+      title: ListTransactionsRequest
+      additionalProperties: false
+    zerx.v1.ListTransactionsResponse:
+      type: object
+      properties:
+        transactions:
+          type: array
+          items:
+            $ref: '#/components/schemas/zerx.v1.BalanceTransaction'
+          title: transactions
+        total:
+          type:
+            - integer
+            - string
+          title: total
+          format: int64
+      title: ListTransactionsResponse
       additionalProperties: false
     zerx.v1.ListUsersRequest:
       type: object
@@ -5761,13 +6261,29 @@ components:
       description: |-
         Which navigation controls the page exposes (the plugin keeps the DOM refs
          locally; the cloud only needs to know what it may ask for).
+    zerx.v1.NavigationJump:
+      type: object
+      properties:
+        index:
+          type: integer
+          title: index
+          format: int32
+        ref:
+          type: string
+          title: ref
+      title: NavigationJump
+      additionalProperties: false
+      description: 插件本地 DOM 定位用的导航锚点(data-gt);云端只存派生的 NavigationInput。
     zerx.v1.OpenLiveSessionRequest:
       type: object
       properties:
-        examCode:
-          type: string
-          title: exam_code
-          minLength: 1
+        examRoomId:
+          exclusiveMinimum: 0
+          type:
+            - integer
+            - string
+          title: exam_room_id
+          format: int64
         clientLabel:
           type: string
           title: client_label
@@ -5795,7 +6311,7 @@ components:
         sessionToken:
           type: string
           title: session_token
-          description: Opaque credential for SyncLiveSession / SubmitReport.session_token.
+          description: Opaque credential for SyncLiveSession / AnalyzePageRequest.session_token.
       title: OpenLiveSessionResponse
       additionalProperties: false
     zerx.v1.OperationLog:
@@ -5851,7 +6367,7 @@ components:
           title: detail
       title: OperationLog
       additionalProperties: false
-    zerx.v1.PageAnalysisInput:
+    zerx.v1.PageAnalysis:
       type: object
       properties:
         isQuizPage:
@@ -5865,17 +6381,38 @@ components:
             - string
             - "null"
           title: title
-          description: Exam / quiz name; unset when the page shows none.
         questions:
           type: array
           items:
             $ref: '#/components/schemas/zerx.v1.QuestionInput'
           title: questions
-          minItems: 1
         navigation:
           title: navigation
-          $ref: '#/components/schemas/zerx.v1.NavigationInput'
-      title: PageAnalysisInput
+          $ref: '#/components/schemas/zerx.v1.PageNavigation'
+      title: PageAnalysis
+      additionalProperties: false
+      description: |-
+        AnalyzePage 的解析结果;questions[].ref / options[].ref / navigation 的 ref
+         只回传插件,不落库。
+    zerx.v1.PageNavigation:
+      type: object
+      properties:
+        next:
+          type:
+            - string
+            - "null"
+          title: next
+        prev:
+          type:
+            - string
+            - "null"
+          title: prev
+        jumps:
+          type: array
+          items:
+            $ref: '#/components/schemas/zerx.v1.NavigationJump'
+          title: jumps
+      title: PageNavigation
       additionalProperties: false
     zerx.v1.PageRequest:
       type: object
@@ -6122,6 +6659,14 @@ components:
             Free-form page-specific info (title / topic / difficulty / explanation /
              images ...). Values: string | number | bool | null | string[].
           $ref: '#/components/schemas/google.protobuf.Struct'
+        ref:
+          type:
+            - string
+            - "null"
+          title: ref
+          description: |-
+            Plugin-local DOM anchor (data-gt); only carried in analysis results, never
+             stored.
       title: QuestionInput
       additionalProperties: false
     zerx.v1.QuestionOption:
@@ -6133,7 +6678,82 @@ components:
         text:
           type: string
           title: text
+        ref:
+          type:
+            - string
+            - "null"
+          title: ref
+          description: |-
+            Plugin-local DOM anchor (data-gt); only carried in analysis results, never
+             stored.
       title: QuestionOption
+      additionalProperties: false
+    zerx.v1.RedeemCode:
+      type: object
+      properties:
+        id:
+          type:
+            - integer
+            - string
+          title: id
+          format: int64
+        code:
+          type: string
+          title: code
+        amountCents:
+          type:
+            - integer
+            - string
+          title: amount_cents
+          format: int64
+        batch:
+          type: string
+          title: batch
+        redeemedBy:
+          type:
+            - integer
+            - string
+          title: redeemed_by
+          format: int64
+          description: 0 = 未使用
+        redeemedAt:
+          type: string
+          title: redeemed_at
+        expiresAt:
+          type: string
+          title: expires_at
+          description: 空 = 不过期
+        createdAt:
+          type: string
+          title: created_at
+      title: RedeemCode
+      additionalProperties: false
+    zerx.v1.RedeemCodeRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          title: code
+          maxLength: 64
+          minLength: 1
+      title: RedeemCodeRequest
+      additionalProperties: false
+    zerx.v1.RedeemCodeResponse:
+      type: object
+      properties:
+        amountCents:
+          type:
+            - integer
+            - string
+          title: amount_cents
+          format: int64
+        balanceCents:
+          type:
+            - integer
+            - string
+          title: balance_cents
+          format: int64
+      title: RedeemCodeResponse
       additionalProperties: false
     zerx.v1.RefreshRequest:
       type: object
@@ -6631,59 +7251,14 @@ components:
           title: register_default_role
           maxLength: 64
           description: Role assigned to self-registered users after bootstrap. Empty means "user".
-      title: SiteSettings
-      additionalProperties: false
-    zerx.v1.SubmitReportRequest:
-      type: object
-      properties:
-        examCode:
-          type: string
-          title: exam_code
-          minLength: 1
-        url:
-          type: string
-          title: url
-          minLength: 1
-        title:
-          type: string
-          title: title
-        analysis:
-          title: analysis
-          $ref: '#/components/schemas/zerx.v1.PageAnalysisInput'
-        screenshot:
-          oneOf:
-            - $ref: '#/components/schemas/zerx.v1.ScreenshotInput'
-            - type: "null"
-          title: screenshot
-          description: Unset when capture failed on the plugin side.
-        sessionToken:
-          type: string
-          title: session_token
-          description: |-
-            Live session that submitted this page (see live.proto); empty when the
-             plugin has no open session. Must belong to the same exam room.
-      title: SubmitReportRequest
-      required:
-        - analysis
-      additionalProperties: false
-    zerx.v1.SubmitReportResponse:
-      type: object
-      properties:
-        reportId:
+        questionPriceCents:
           type:
             - integer
             - string
-          title: report_id
+          title: question_price_cents
           format: int64
-        questionIds:
-          type: array
-          items:
-            type:
-              - integer
-              - string
-            format: int64
-          title: question_ids
-      title: SubmitReportResponse
+          description: 'Computed, public: per-question analysis price in cents (billing.question_price_cents, default 10).'
+      title: SiteSettings
       additionalProperties: false
     zerx.v1.SyncApisRequest:
       type: object
@@ -7173,6 +7748,13 @@ components:
         totpEnabled:
           type: boolean
           title: totp_enabled
+        balanceCents:
+          type:
+            - integer
+            - string
+          title: balance_cents
+          format: int64
+          description: Wallet balance in cents; may go negative after an analysis.
       title: User
       additionalProperties: false
       description: User is the public representation of an account (no password hash).
@@ -7184,20 +7766,26 @@ tags:
     description: "UserService manages user accounts. Authorization is enforced by the Casbin\r\n interceptor (admin bypasses); handlers carry no role checks."
   - name: zerx.v1.AuthService
     description: "AuthService handles authentication and session management. Login, Register,\r\n Refresh and GetCaptcha are public; the session and self-serve RPCs require a\r\n valid access token."
+  - name: zerx.v1.BillingService
+    description: |-
+      BillingService:余额、账单与兑换码。GetMyWallet / ListMyTransactions / RedeemCode
+       为登录即用(selfServe);其余为管理端(Casbin,admin 绕过)。
   - name: zerx.v1.DashboardService
     description: "DashboardService exposes aggregate statistics for the admin dashboard.\r\n Authorization is enforced by the Casbin interceptor (admin bypasses)."
   - name: zerx.v1.DictService
     description: DictService manages lookup dictionaries. GetDictByType is self-serve.
   - name: zerx.v1.ExamRoomService
     description: |-
-      ExamRoomService manages exam rooms. Every submitted question belongs to
-       exactly one room; the plugin identifies the room by its `code`.
-       CheckExamRoom is public (the plugin verifies the code before submitting).
+      ExamRoomService manages exam rooms. Every stored question belongs to
+       exactly one room; rooms are owned by the user who created them (owner_id)
+       and the plugin selects a room by its numeric id. All RPCs require login
+       (selfServe); non-admin callers only see / touch their own rooms.
   - name: zerx.v1.QuestionService
     description: |-
-      QuestionService receives page reports from the browser plugin and exposes
-       the stored questions to the admin UI. SubmitReport is public and is
-       authorised by the exam room code carried in the request.
+      QuestionService analyses pages sent by the browser plugin (the cloud calls
+       the AI, stores the result and bills the caller per question) and exposes
+       the stored questions to the admin UI. AnalyzePage requires login
+       (selfServe) and is authorised by exam room ownership.
   - name: zerx.v1.FileService
     description: "FileService lists and deletes uploaded files. Uploading itself is a plain\r\n multipart HTTP endpoint at /api/upload (not a connectRPC method)."
   - name: zerx.v1.JobService
@@ -7212,9 +7800,10 @@ tags:
        seconds: the call doubles as heartbeat, page/report pointer update, user
        answer state upload, and remote answer download.
 
-       OpenLiveSession and SyncLiveSession are public: the former is authorised by
-       the exam room code, the latter by the session token issued at open time.
-       The remaining RPCs are admin-side and guarded by Casbin.
+       All RPCs require login (selfServe). OpenLiveSession is authorised by exam
+       room ownership, SyncLiveSession by ownership of the session's exam room;
+       the session token identifies the session. The remaining RPCs are
+       operator-side and also scoped by exam room ownership (admin sees all).
   - name: zerx.v1.LogService
     description: "LogService exposes operation, error (operation rows with non-ok status), and\r\n login logs."
   - name: zerx.v1.MenuService

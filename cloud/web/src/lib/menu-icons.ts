@@ -19,9 +19,11 @@ import {
   SettingsIcon,
   ShieldIcon,
   SlidersHorizontalIcon,
+  TicketIcon,
   TriangleAlertIcon,
   UserIcon,
   UsersIcon,
+  WalletIcon,
 } from "lucide-react";
 
 // iconByName maps a seed/menu icon name (the lucide component name stored on the
@@ -48,6 +50,8 @@ export const iconByName: Record<string, LucideIcon> = {
   DoorOpenIcon,
   ListChecksIcon,
   RadioIcon,
+  WalletIcon,
+  TicketIcon,
 };
 
 export function menuIcon(name: string): LucideIcon {

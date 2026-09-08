@@ -19,6 +19,7 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/zerx-lab/get-topic/gen/go/zerx/v1/zerxv1connect"
+	"github.com/zerx-lab/get-topic/internal/ai"
 	"github.com/zerx-lab/get-topic/internal/apispec"
 	"github.com/zerx-lab/get-topic/internal/auth"
 	"github.com/zerx-lab/get-topic/internal/captcha"
@@ -104,26 +105,44 @@ func New(cfg *config.Config, db *gorm.DB, logger *slog.Logger, scheduler *jobs.S
 		zerxv1connect.AuthServiceConfirmPasswordResetProcedure:    true,
 		zerxv1connect.SiteSettingsServiceGetSiteSettingsProcedure: true,
 		zerxv1connect.PluginServiceListPublicPagesProcedure:       true,
-		zerxv1connect.ExamRoomServiceCheckExamRoomProcedure:       true,
-		zerxv1connect.QuestionServiceSubmitReportProcedure:        true,
-		zerxv1connect.LiveServiceOpenLiveSessionProcedure:         true,
-		zerxv1connect.LiveServiceSyncLiveSessionProcedure:         true,
 	}
 
-	// selfServe: any authenticated caller is allowed (no Casbin check).
+	// selfServe: any authenticated caller is allowed (no Casbin check). The
+	// exam / question / live / wallet procedures enforce row-level ownership
+	// inside the handler (see service/owner.go).
 	selfServe := map[string]bool{
-		zerxv1connect.AuthServiceMeProcedure:             true,
-		zerxv1connect.AuthServiceLogoutProcedure:         true,
-		zerxv1connect.AuthServiceListSessionsProcedure:   true,
-		zerxv1connect.AuthServiceRevokeSessionProcedure:  true,
-		zerxv1connect.MenuServiceGetUserMenusProcedure:   true,
-		zerxv1connect.MenuServiceGetUserButtonsProcedure: true,
-		zerxv1connect.DictServiceGetDictByTypeProcedure:  true,
-		zerxv1connect.AuthServiceChangePasswordProcedure: true,
-		zerxv1connect.AuthServiceUpdateProfileProcedure:  true,
-		zerxv1connect.AuthServiceSetupTotpProcedure:      true,
-		zerxv1connect.AuthServiceActivateTotpProcedure:   true,
-		zerxv1connect.AuthServiceDisableTotpProcedure:    true,
+		zerxv1connect.AuthServiceMeProcedure:                   true,
+		zerxv1connect.AuthServiceLogoutProcedure:               true,
+		zerxv1connect.AuthServiceListSessionsProcedure:         true,
+		zerxv1connect.AuthServiceRevokeSessionProcedure:        true,
+		zerxv1connect.MenuServiceGetUserMenusProcedure:         true,
+		zerxv1connect.MenuServiceGetUserButtonsProcedure:       true,
+		zerxv1connect.DictServiceGetDictByTypeProcedure:        true,
+		zerxv1connect.AuthServiceChangePasswordProcedure:       true,
+		zerxv1connect.AuthServiceUpdateProfileProcedure:        true,
+		zerxv1connect.AuthServiceSetupTotpProcedure:            true,
+		zerxv1connect.AuthServiceActivateTotpProcedure:         true,
+		zerxv1connect.AuthServiceDisableTotpProcedure:          true,
+		zerxv1connect.ExamRoomServiceListExamRoomsProcedure:    true,
+		zerxv1connect.ExamRoomServiceCreateExamRoomProcedure:   true,
+		zerxv1connect.ExamRoomServiceUpdateExamRoomProcedure:   true,
+		zerxv1connect.ExamRoomServiceDeleteExamRoomProcedure:   true,
+		zerxv1connect.QuestionServiceAnalyzePageProcedure:      true,
+		zerxv1connect.QuestionServiceListQuestionsProcedure:    true,
+		zerxv1connect.QuestionServiceGetQuestionProcedure:      true,
+		zerxv1connect.QuestionServiceDeleteQuestionProcedure:   true,
+		zerxv1connect.QuestionServiceDeleteQuestionsProcedure:  true,
+		zerxv1connect.LiveServiceOpenLiveSessionProcedure:      true,
+		zerxv1connect.LiveServiceSyncLiveSessionProcedure:      true,
+		zerxv1connect.LiveServiceListLiveSessionsProcedure:     true,
+		zerxv1connect.LiveServiceGetLiveSessionProcedure:       true,
+		zerxv1connect.LiveServiceSetLiveAssistingProcedure:     true,
+		zerxv1connect.LiveServiceSetLiveAnswerProcedure:        true,
+		zerxv1connect.LiveServiceSendLiveNavProcedure:          true,
+		zerxv1connect.LiveServiceDeleteLiveSessionProcedure:    true,
+		zerxv1connect.BillingServiceGetMyWalletProcedure:       true,
+		zerxv1connect.BillingServiceListMyTransactionsProcedure: true,
+		zerxv1connect.BillingServiceRedeemCodeProcedure:        true,
 	}
 
 	// Merge plugin-declared public/self-serve procedures. ValidateAll (run at
@@ -187,11 +206,14 @@ func New(cfg *config.Config, db *gorm.DB, logger *slog.Logger, scheduler *jobs.S
 	reg(zerxv1connect.NewSiteSettingsServiceHandler(service.NewSiteSettingsService(db, paramCache, mediaResolver), opts))
 	reg(zerxv1connect.NewDashboardServiceHandler(service.NewDashboardService(db), opts))
 	reg(zerxv1connect.NewExamRoomServiceHandler(service.NewExamRoomService(db, store), opts))
-	// reportOpts widens the read limit for SubmitReport's inlined screenshot
-	// bytes (default cfg.Server.MaxRequestBytes is sized for JSON-ish bodies).
+	// reportOpts widens the read limit for AnalyzePage's inlined page HTML and
+	// screenshot bytes (default cfg.Server.MaxRequestBytes is sized for
+	// JSON-ish bodies).
 	reportOpts := connect.WithOptions(opts, connect.WithReadMaxBytes(reportUploadMaxBytes))
-	reg(zerxv1connect.NewQuestionServiceHandler(service.NewQuestionService(db, store, mediaResolver), reportOpts))
+	aiClient := ai.New(cfg.AI)
+	reg(zerxv1connect.NewQuestionServiceHandler(service.NewQuestionService(db, store, mediaResolver, aiClient, paramCache), reportOpts))
 	reg(zerxv1connect.NewLiveServiceHandler(service.NewLiveService(db, mediaResolver), opts))
+	reg(zerxv1connect.NewBillingServiceHandler(service.NewBillingService(db, paramCache), opts))
 	pluginRoot := cfg.Plugin.ProjectRoot
 	if pluginRoot == "" {
 		if wd, werr := os.Getwd(); werr == nil {
@@ -223,9 +245,9 @@ func New(cfg *config.Config, db *gorm.DB, logger *slog.Logger, scheduler *jobs.S
 	}
 
 	root := http.NewServeMux()
-	root.HandleFunc("/api/export/", exportHandler(issuer, enforcer, db, store))
-	root.HandleFunc("/api/import/users/template", importUsersTemplateHandler(issuer, enforcer))
-	root.HandleFunc("/api/import/users", importUsersHandler(issuer, enforcer, db, policy))
+	root.HandleFunc("/api/export/", exportHandler(issuer, enforcer, selfServe, db, store))
+	root.HandleFunc("/api/import/users/template", importUsersTemplateHandler(issuer, enforcer, selfServe))
+	root.HandleFunc("/api/import/users", importUsersHandler(issuer, enforcer, selfServe, db, policy))
 	root.HandleFunc("/api/upload", uploadHandler(issuer, store, mediaResolver, db))
 	root.Handle("/api/", http.StripPrefix("/api", api))
 	if cfg.Storage.Driver == "local" {

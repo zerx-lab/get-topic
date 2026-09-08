@@ -26,6 +26,7 @@ import { auth } from "@/lib/auth";
 import { firstErrorMessage } from "@/lib/form";
 import { queryClient } from "@/lib/query-client";
 import { useI18n } from "@/lib/i18n";
+import { homeFor } from "@/lib/home";
 
 export const Route = createFileRoute("/login")({
   validateSearch: (search: Record<string, unknown>): { redirect?: string } =>
@@ -69,7 +70,7 @@ function LoginPage() {
     }
     auth.setTokens(res.accessToken, res.refreshToken, res.sessionId);
     queryClient.clear();
-    router.history.push(search.redirect ?? "/dashboard");
+    router.history.push(search.redirect ?? homeFor(res.user?.roles));
   };
 
   const form = useForm({

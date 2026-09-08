@@ -9,7 +9,7 @@ import {
   tableFeatures,
   useTable,
 } from "@tanstack/react-table";
-import { CheckIcon, CopyIcon, DownloadIcon, PlusIcon, SearchIcon } from "lucide-react";
+import { DownloadIcon, PlusIcon, SearchIcon } from "lucide-react";
 import { type FormEvent, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -49,6 +49,7 @@ import {
 import { downloadBlob } from "@/lib/download";
 import { firstErrorMessage } from "@/lib/form";
 import { useI18n, type TranslateFn } from "@/lib/i18n";
+import { usePermissions } from "@/lib/permissions";
 import { authedFetch } from "@/lib/transport";
 
 const PAGE_SIZE = 10;
@@ -106,38 +107,14 @@ function StatusField({ field }: { field: AnyFieldApi }) {
   );
 }
 
-function CodeCell({ code }: { code: string }) {
-  const { t } = useI18n();
-  const [copied, setCopied] = useState(false);
-
-  const copy = async () => {
-    await navigator.clipboard.writeText(code);
-    setCopied(true);
-    toast.success(t("examRooms.codeCopiedToast"));
-    setTimeout(() => setCopied(false), 1500);
-  };
-
-  return (
-    <div className="flex items-center gap-1.5">
-      <span className="font-mono text-xs">{code}</span>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon-xs"
-        title={t("examRooms.copyCode")}
-        onClick={() => void copy()}
-      >
-        {copied ? <CheckIcon className="size-3.5" /> : <CopyIcon className="size-3.5" />}
-      </Button>
-    </div>
-  );
-}
 
 const features = tableFeatures({});
 const columnHelper = createColumnHelper<typeof features, ExamRoom>();
 
 function ExamRoomsPage() {
   const { t } = useI18n();
+  const { roles } = usePermissions();
+  const isAdmin = roles.includes("admin");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(PAGE_SIZE);
   const [keywordInput, setKeywordInput] = useState("");
@@ -158,10 +135,14 @@ function ExamRoomsPage() {
         cell: (info) => String(info.getValue()),
       }),
       columnHelper.accessor("name", { header: t("common.name") }),
-      columnHelper.accessor("code", {
-        header: t("common.code"),
-        cell: (info) => <CodeCell code={info.getValue()} />,
-      }),
+      ...(isAdmin
+        ? [
+            columnHelper.accessor("ownerId", {
+              header: t("examRooms.owner"),
+              cell: (info) => (info.getValue() === 0n ? "—" : String(info.getValue())),
+            }),
+          ]
+        : []),
       columnHelper.accessor("status", {
         header: t("common.status"),
         cell: (info) => (
@@ -184,7 +165,7 @@ function ExamRoomsPage() {
         cell: (info) => <ExamRoomRowActions room={info.row.original} />,
       }),
     ]),
-    [t],
+    [t, isAdmin],
   );
 
   const table = useTable({ features, data: rooms, columns });
@@ -426,7 +407,6 @@ function EditExamRoomDialog({ room }: { room: ExamRoom }) {
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t("examRooms.editTitle")}</DialogTitle>
-          <DialogDescription className="font-mono text-xs">{room.code}</DialogDescription>
         </DialogHeader>
         <form
           className="flex flex-col gap-4"

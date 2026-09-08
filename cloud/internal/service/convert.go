@@ -28,7 +28,8 @@ func toProtoUser(u model.User, roles []string, totpEnabled bool, m *media.Media)
 		Avatar:      m.ResolveAvatar(u.Avatar),
 		Phone:       u.Phone,
 		Status:      u.Status,
-		TotpEnabled: totpEnabled,
+		TotpEnabled:  totpEnabled,
+		BalanceCents: u.BalanceCents,
 	}
 }
 
@@ -229,13 +230,53 @@ func toProtoExamRoom(r model.ExamRoom, count int64) *zerxv1.ExamRoom {
 	return &zerxv1.ExamRoom{
 		Id:            r.ID,
 		Name:          r.Name,
-		Code:          r.Code,
 		Description:   r.Description,
 		Status:        r.Status,
 		QuestionCount: count,
 		CreatedAt:     r.CreatedAt.Format(time.RFC3339),
 		UpdatedAt:     r.UpdatedAt.Format(time.RFC3339),
+		OwnerId:       r.OwnerID,
 	}
+}
+
+// optionalTime formats a nullable timestamp as RFC3339 ("" when nil).
+func optionalTime(t *time.Time) string {
+	if t == nil {
+		return ""
+	}
+
+	return t.Format(time.RFC3339)
+}
+
+func toProtoTransaction(t model.BalanceTransaction) *zerxv1.BalanceTransaction {
+	return &zerxv1.BalanceTransaction{
+		Id:                t.ID,
+		UserId:            t.UserID,
+		AmountCents:       t.AmountCents,
+		BalanceAfterCents: t.BalanceAfter,
+		Kind:              t.Kind,
+		RefId:             t.RefID,
+		Note:              t.Note,
+		OperatorId:        t.OperatorID,
+		CreatedAt:         t.CreatedAt.Format(time.RFC3339),
+	}
+}
+
+func toProtoRedeemCode(c model.RedeemCode) *zerxv1.RedeemCode {
+	out := &zerxv1.RedeemCode{
+		Id:          c.ID,
+		Code:        c.Code,
+		AmountCents: c.AmountCents,
+		Batch:       c.Batch,
+		RedeemedAt:  optionalTime(c.RedeemedAt),
+		ExpiresAt:   optionalTime(c.ExpiresAt),
+		CreatedAt:   c.CreatedAt.Format(time.RFC3339),
+	}
+	if c.RedeemedBy != nil {
+		out.RedeemedBy = *c.RedeemedBy
+	}
+
+	return out
 }
 
 // toProtoReport maps a report row to its proto representation. f is the

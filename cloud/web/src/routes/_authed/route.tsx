@@ -2,6 +2,7 @@ import { useMutation, useQuery } from "@connectrpc/connect-query";
 import {
   createFileRoute,
   Link,
+  Navigate,
   Outlet,
   redirect,
   useLocation,
@@ -37,7 +38,7 @@ import { menuIcon } from "@/lib/menu-icons";
 import { useIsMobile } from "@/lib/use-mobile";
 import { useSidebarGroups } from "@/lib/use-sidebar-groups";
 import { queryClient } from "@/lib/query-client";
-import { PermissionProvider } from "@/lib/permissions";
+import { PermissionProvider, usePermissions } from "@/lib/permissions";
 import { SiteProvider, useSite } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
@@ -50,14 +51,30 @@ export const Route = createFileRoute("/_authed")({
   component: AuthedLayout,
 });
 
+// The console is admin-only: signed-in members are sent to their workspace.
+// Roles come from PermissionProvider (the `me` query), so the redirect lives in
+// a child of the provider rather than in beforeLoad.
 function AuthedLayout() {
   return (
     <PermissionProvider>
       <SiteProvider>
-        <AuthedShell />
+        <AdminOnly>
+          <AuthedShell />
+        </AdminOnly>
       </SiteProvider>
     </PermissionProvider>
   );
+}
+
+function AdminOnly({ children }: { children: React.ReactNode }) {
+  const { roles, isLoading } = usePermissions();
+  if (isLoading) {
+    return null;
+  }
+  if (!roles.includes("admin")) {
+    return <Navigate to="/app" replace />;
+  }
+  return children;
 }
 
 const EMPTY_MENUS: Menu[] = [];

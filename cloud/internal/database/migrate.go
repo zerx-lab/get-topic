@@ -55,6 +55,8 @@ func Migrate(db *gorm.DB, extra []*gormigrate.Migration) error {
 					&model.Report{},
 					&model.Question{},
 					&model.LiveSession{},
+					&model.BalanceTransaction{},
+					&model.RedeemCode{},
 				)
 			},
 			Rollback: func(*gorm.DB) error { return nil },
@@ -205,6 +207,28 @@ func Migrate(db *gorm.DB, extra []*gormigrate.Migration) error {
 			ID: "0012_live_nav",
 			Migrate: func(tx *gorm.DB) error {
 				return tx.AutoMigrate(&model.LiveSession{}, &model.Report{})
+			},
+			Rollback: func(*gorm.DB) error { return nil },
+		},
+		{
+			ID: "0013_saas_billing",
+			Migrate: func(tx *gorm.DB) error {
+				if err := tx.AutoMigrate(&model.User{}, &model.ExamRoom{}, &model.BalanceTransaction{}, &model.RedeemCode{}); err != nil {
+					return err
+				}
+				// 考场 code 概念删除:先去唯一索引再去列(与 0003 同款 HasColumn 守卫)。
+				// 传模型而非表名:sqlite 的 DropColumn 通过 stmt.Schema 重建表,传表名会 nil panic;
+				// 模型里已没有 Code 字段时按原始列名删除。
+				if tx.Migrator().HasIndex(&model.ExamRoom{}, "idx_exam_rooms_code") {
+					if err := tx.Migrator().DropIndex(&model.ExamRoom{}, "idx_exam_rooms_code"); err != nil {
+						return err
+					}
+				}
+				if tx.Migrator().HasColumn(&model.ExamRoom{}, "code") {
+					return tx.Migrator().DropColumn(&model.ExamRoom{}, "code")
+				}
+
+				return nil
 			},
 			Rollback: func(*gorm.DB) error { return nil },
 		},

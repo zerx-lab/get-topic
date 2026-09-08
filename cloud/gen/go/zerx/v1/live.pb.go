@@ -23,8 +23,8 @@ const (
 )
 
 type OpenLiveSessionRequest struct {
-	state    protoimpl.MessageState `protogen:"open.v1"`
-	ExamCode string                 `protobuf:"bytes,1,opt,name=exam_code,json=examCode,proto3" json:"exam_code,omitempty"`
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	ExamRoomId uint64                 `protobuf:"varint,1,opt,name=exam_room_id,json=examRoomId,proto3" json:"exam_room_id,omitempty"`
 	// Short human label for the client (browser / platform); shown in the list.
 	ClientLabel   string `protobuf:"bytes,2,opt,name=client_label,json=clientLabel,proto3" json:"client_label,omitempty"`
 	PageUrl       string `protobuf:"bytes,3,opt,name=page_url,json=pageUrl,proto3" json:"page_url,omitempty"`
@@ -63,11 +63,11 @@ func (*OpenLiveSessionRequest) Descriptor() ([]byte, []int) {
 	return file_zerx_v1_live_proto_rawDescGZIP(), []int{0}
 }
 
-func (x *OpenLiveSessionRequest) GetExamCode() string {
+func (x *OpenLiveSessionRequest) GetExamRoomId() uint64 {
 	if x != nil {
-		return x.ExamCode
+		return x.ExamRoomId
 	}
-	return ""
+	return 0
 }
 
 func (x *OpenLiveSessionRequest) GetClientLabel() string {
@@ -94,7 +94,7 @@ func (x *OpenLiveSessionRequest) GetPageTitle() string {
 type OpenLiveSessionResponse struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
 	SessionId uint64                 `protobuf:"varint,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
-	// Opaque credential for SyncLiveSession / SubmitReport.session_token.
+	// Opaque credential for SyncLiveSession / AnalyzePageRequest.session_token.
 	SessionToken  string `protobuf:"bytes,2,opt,name=session_token,json=sessionToken,proto3" json:"session_token,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1112,9 +1112,10 @@ var File_zerx_v1_live_proto protoreflect.FileDescriptor
 
 const file_zerx_v1_live_proto_rawDesc = "" +
 	"\n" +
-	"\x12zerx/v1/live.proto\x12\azerx.v1\x1a\x1bbuf/validate/validate.proto\x1a\x12zerx/v1/exam.proto\"\xb9\x01\n" +
-	"\x16OpenLiveSessionRequest\x12$\n" +
-	"\texam_code\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\bexamCode\x12+\n" +
+	"\x12zerx/v1/live.proto\x12\azerx.v1\x1a\x1bbuf/validate/validate.proto\x1a\x12zerx/v1/exam.proto\"\xbe\x01\n" +
+	"\x16OpenLiveSessionRequest\x12)\n" +
+	"\fexam_room_id\x18\x01 \x01(\x04B\a\xbaH\x042\x02 \x00R\n" +
+	"examRoomId\x12+\n" +
 	"\fclient_label\x18\x02 \x01(\tB\b\xbaH\x05r\x03\x18\xc8\x01R\vclientLabel\x12#\n" +
 	"\bpage_url\x18\x03 \x01(\tB\b\xbaH\x05r\x03\x18\x80\x10R\apageUrl\x12'\n" +
 	"\n" +

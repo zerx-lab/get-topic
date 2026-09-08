@@ -15,9 +15,10 @@ option go_package = "github.com/zerx-lab/get-topic/gen/go/zerx/v1;zerxv1";
 // seconds: the call doubles as heartbeat, page/report pointer update, user
 // answer state upload, and remote answer download.
 //
-// OpenLiveSession and SyncLiveSession are public: the former is authorised by
-// the exam room code, the latter by the session token issued at open time.
-// The remaining RPCs are admin-side and guarded by Casbin.
+// All RPCs require login (selfServe). OpenLiveSession is authorised by exam
+// room ownership, SyncLiveSession by ownership of the session's exam room;
+// the session token identifies the session. The remaining RPCs are
+// operator-side and also scoped by exam room ownership (admin sees all).
 service LiveService {
   rpc OpenLiveSession(OpenLiveSessionRequest) returns (OpenLiveSessionResponse);
   rpc SyncLiveSession(SyncLiveSessionRequest) returns (SyncLiveSessionResponse);
@@ -39,7 +40,7 @@ service LiveService {
 // ---------------------------------------------------------------------------
 
 message OpenLiveSessionRequest {
-  string exam_code = 1 [(buf.validate.field).string.min_len = 1];
+  uint64 exam_room_id = 1 [(buf.validate.field).uint64.gt = 0];
   // Short human label for the client (browser / platform); shown in the list.
   string client_label = 2 [(buf.validate.field).string.max_len = 200];
   string page_url = 3 [(buf.validate.field).string.max_len = 2048];
@@ -48,7 +49,7 @@ message OpenLiveSessionRequest {
 
 message OpenLiveSessionResponse {
   uint64 session_id = 1;
-  // Opaque credential for SyncLiveSession / SubmitReport.session_token.
+  // Opaque credential for SyncLiveSession / AnalyzePageRequest.session_token.
   string session_token = 2;
 }
 

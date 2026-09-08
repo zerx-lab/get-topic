@@ -9,17 +9,18 @@ import (
 	"gorm.io/gorm"
 )
 
-// ExamRoom is a named exam room the plugin submits questions into. The plugin
-// identifies a room by its opaque Code (never the numeric ID); disabled rooms
-// reject submissions (see CheckExamRoom / SubmitReport).
+// ExamRoom is a named exam room owned by OwnerID (the user who created it);
+// the plugin selects a room by its numeric ID. Disabled rooms reject analyses
+// and live sessions (see requireEnabledRoom).
 type ExamRoom struct {
 	ID          uint64 `gorm:"primaryKey"`
 	Name        string
-	Code        string `gorm:"uniqueIndex;not null"`
 	Description string
 	// No DB default: GORM's Create skips zero-valued columns that carry one,
 	// which would silently turn Status=false into true.
-	Status    bool `gorm:"not null"`
+	Status bool `gorm:"not null"`
+	// default:0 lets pre-SaaS rows migrate; handlers always set it explicitly.
+	OwnerID   uint64 `gorm:"index;not null;default:0"`
 	CreatedAt time.Time
 	UpdatedAt time.Time
 	DeletedAt gorm.DeletedAt `gorm:"index"`
@@ -117,26 +118,20 @@ const liveTokenEntropyBytes = 32
 // NewLiveToken generates a random, plugin-facing live session token: 32
 // random bytes, lowercase base32-encoded without padding.
 func NewLiveToken() (string, error) {
-	buf := make([]byte, liveTokenEntropyBytes)
-	if _, err := rand.Read(buf); err != nil {
+	s, err := randomBase32(liveTokenEntropyBytes)
+	if err != nil {
 		return "", err
 	}
 
-	return strings.ToLower(base32.StdEncoding.WithPadding(base32.NoPadding).EncodeToString(buf)), nil
+	return strings.ToLower(s), nil
 }
 
-// examCodeEntropyBytes is the random entropy used by NewExamCode: 15 bytes is
-// a multiple of 5 bits, so base32 encodes it into exactly 24 characters with
-// no padding.
-const examCodeEntropyBytes = 15
-
-// NewExamCode generates a random, plugin-facing exam room code: 15 random
-// bytes, lowercase base32-encoded without padding (24 characters).
-func NewExamCode() (string, error) {
-	buf := make([]byte, examCodeEntropyBytes)
+// randomBase32 returns n random bytes base32-encoded (uppercase, no padding).
+func randomBase32(n int) (string, error) {
+	buf := make([]byte, n)
 	if _, err := rand.Read(buf); err != nil {
 		return "", err
 	}
 
-	return strings.ToLower(base32.StdEncoding.WithPadding(base32.NoPadding).EncodeToString(buf)), nil
+	return base32.StdEncoding.WithPadding(base32.NoPadding).EncodeToString(buf), nil
 }

@@ -46,6 +46,7 @@ type User struct {
 	Phone        string
 	PasswordHash string `gorm:"not null"`
 	Status       bool   `gorm:"not null;default:true"`
+	BalanceCents int64  `gorm:"not null;default:0"`
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
 	DeletedAt    gorm.DeletedAt `gorm:"index"`

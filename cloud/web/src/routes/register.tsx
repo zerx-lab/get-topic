@@ -1,3 +1,4 @@
+import { homeFor } from "@/lib/home";
 import { ConnectError } from "@connectrpc/connect";
 import { useMutation, useQuery } from "@connectrpc/connect-query";
 import { useForm } from "@tanstack/react-form";
@@ -46,7 +47,7 @@ function RegisterPage() {
         const res = await registerMutation.mutateAsync(value);
         auth.setTokens(res.accessToken, res.refreshToken, res.sessionId);
         queryClient.clear();
-        router.history.push("/dashboard");
+        router.history.push(homeFor(res.user?.roles));
       } catch (err) {
         toast.error(err instanceof ConnectError ? err.message : t("register.failed"));
       }

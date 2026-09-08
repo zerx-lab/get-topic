@@ -16,6 +16,7 @@ var User = struct {
 	Phone        field.String
 	PasswordHash field.String
 	Status       field.Bool
+	BalanceCents field.Number[int64]
 	CreatedAt    field.Time
 	UpdatedAt    field.Time
 	DeletedAt    field.Field[gorm.DeletedAt]
@@ -28,6 +29,7 @@ var User = struct {
 	Phone:        field.String{}.WithColumn("phone"),
 	PasswordHash: field.String{}.WithColumn("password_hash"),
 	Status:       field.Bool{}.WithColumn("status"),
+	BalanceCents: field.Number[int64]{}.WithColumn("balance_cents"),
 	CreatedAt:    field.Time{}.WithColumn("created_at"),
 	UpdatedAt:    field.Time{}.WithColumn("updated_at"),
 	DeletedAt:    field.Field[gorm.DeletedAt]{}.WithColumn("deleted_at"),

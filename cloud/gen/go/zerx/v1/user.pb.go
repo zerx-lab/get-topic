@@ -30,12 +30,14 @@ type User struct {
 	Name  string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
 	Roles []string               `protobuf:"bytes,4,rep,name=roles,proto3" json:"roles,omitempty"`
 	// created_at is RFC3339 formatted.
-	CreatedAt     string `protobuf:"bytes,5,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	Nickname      string `protobuf:"bytes,6,opt,name=nickname,proto3" json:"nickname,omitempty"`
-	Avatar        string `protobuf:"bytes,7,opt,name=avatar,proto3" json:"avatar,omitempty"`
-	Phone         string `protobuf:"bytes,8,opt,name=phone,proto3" json:"phone,omitempty"`
-	Status        bool   `protobuf:"varint,9,opt,name=status,proto3" json:"status,omitempty"`
-	TotpEnabled   bool   `protobuf:"varint,10,opt,name=totp_enabled,json=totpEnabled,proto3" json:"totp_enabled,omitempty"`
+	CreatedAt   string `protobuf:"bytes,5,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	Nickname    string `protobuf:"bytes,6,opt,name=nickname,proto3" json:"nickname,omitempty"`
+	Avatar      string `protobuf:"bytes,7,opt,name=avatar,proto3" json:"avatar,omitempty"`
+	Phone       string `protobuf:"bytes,8,opt,name=phone,proto3" json:"phone,omitempty"`
+	Status      bool   `protobuf:"varint,9,opt,name=status,proto3" json:"status,omitempty"`
+	TotpEnabled bool   `protobuf:"varint,10,opt,name=totp_enabled,json=totpEnabled,proto3" json:"totp_enabled,omitempty"`
+	// Wallet balance in cents; may go negative after an analysis.
+	BalanceCents  int64 `protobuf:"varint,11,opt,name=balance_cents,json=balanceCents,proto3" json:"balance_cents,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -138,6 +140,13 @@ func (x *User) GetTotpEnabled() bool {
 		return x.TotpEnabled
 	}
 	return false
+}
+
+func (x *User) GetBalanceCents() int64 {
+	if x != nil {
+		return x.BalanceCents
+	}
+	return 0
 }
 
 type ListUsersRequest struct {
@@ -708,7 +717,7 @@ var File_zerx_v1_user_proto protoreflect.FileDescriptor
 
 const file_zerx_v1_user_proto_rawDesc = "" +
 	"\n" +
-	"\x12zerx/v1/user.proto\x12\azerx.v1\x1a\x1bbuf/validate/validate.proto\x1a\x14zerx/v1/common.proto\"\xfa\x01\n" +
+	"\x12zerx/v1/user.proto\x12\azerx.v1\x1a\x1bbuf/validate/validate.proto\x1a\x14zerx/v1/common.proto\"\x9f\x02\n" +
 	"\x04User\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x04R\x02id\x12\x14\n" +
 	"\x05email\x18\x02 \x01(\tR\x05email\x12\x12\n" +
@@ -721,7 +730,8 @@ const file_zerx_v1_user_proto_rawDesc = "" +
 	"\x05phone\x18\b \x01(\tR\x05phone\x12\x16\n" +
 	"\x06status\x18\t \x01(\bR\x06status\x12!\n" +
 	"\ftotp_enabled\x18\n" +
-	" \x01(\bR\vtotpEnabled\"V\n" +
+	" \x01(\bR\vtotpEnabled\x12#\n" +
+	"\rbalance_cents\x18\v \x01(\x03R\fbalanceCents\"V\n" +
 	"\x10ListUsersRequest\x12(\n" +
 	"\x04page\x18\x01 \x01(\v2\x14.zerx.v1.PageRequestR\x04page\x12\x18\n" +
 	"\akeyword\x18\x02 \x01(\tR\akeyword\"N\n" +

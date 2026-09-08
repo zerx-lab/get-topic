@@ -215,7 +215,7 @@ func TestSeedPlacesPluginMenuAfterDashboard(t *testing.T) {
 			visible = append(visible, menus[i].Name)
 		}
 	}
-	want := []string{"dashboard", "plg_demo", "exam", "system", "audit"}
+	want := []string{"dashboard", "plg_demo", "exam", "wallet", "system", "audit"}
 	if len(visible) != len(want) {
 		t.Fatalf("visible top menus = %v, want %v", visible, want)
 	}
@@ -223,6 +223,83 @@ func TestSeedPlacesPluginMenuAfterDashboard(t *testing.T) {
 		if visible[i] != want[i] {
 			t.Fatalf("visible top menus = %v, want %v", visible, want)
 		}
+	}
+}
+
+// userHasMenu / userHasButton report whether the built-in user role holds a
+// grant for the named menu / button code.
+func userHasMenu(t *testing.T, db *gorm.DB, name string) bool {
+	t.Helper()
+	var n int64
+	if err := db.Model(&model.RoleMenu{}).
+		Where("role_code = ? AND menu_id IN (?)", model.RoleUser, db.Model(&model.Menu{}).Select("id").Where("name = ?", name)).
+		Count(&n).Error; err != nil {
+		t.Fatalf("count user menu %q: %v", name, err)
+	}
+	return n > 0
+}
+
+func userHasButton(t *testing.T, db *gorm.DB, code string) bool {
+	t.Helper()
+	var n int64
+	if err := db.Model(&model.RoleButton{}).
+		Where("role_code = ? AND button_id IN (?)", model.RoleUser, db.Model(&model.MenuButton{}).Select("id").Where("code = ?", code)).
+		Count(&n).Error; err != nil {
+		t.Fatalf("count user button %q: %v", code, err)
+	}
+	return n > 0
+}
+
+// TestSeedGrantsExamModuleToUsers: the exam module and wallet are self-serve,
+// so a fresh seed grants their menus and buttons to the user role while the
+// system module stays admin-only.
+func TestSeedGrantsExamModuleToUsers(t *testing.T) {
+	db := newSeededDB(t)
+
+	for _, name := range []string{"exam", "exam_rooms", "questions", "live", "wallet"} {
+		if !userHasMenu(t, db, name) {
+			t.Fatalf("user role lacks menu %q", name)
+		}
+	}
+	for _, code := range []string{"examRoom:create", "examRoom:export", "question:delete", "live:answer"} {
+		if !userHasButton(t, db, code) {
+			t.Fatalf("user role lacks button %q", code)
+		}
+	}
+	if userHasMenu(t, db, "users") || userHasMenu(t, db, "redeem-codes") || userHasButton(t, db, "user:recharge") || userHasButton(t, db, "redeemCode:create") {
+		t.Fatal("user role must not receive system menus / buttons")
+	}
+}
+
+// TestSyncMenusBackfillsUserGrants: a database seeded before the exam module
+// became self-serve has the menus but no user grants; a re-seed adds them
+// without duplicating anything.
+func TestSyncMenusBackfillsUserGrants(t *testing.T) {
+	db := newSeededDB(t)
+
+	if err := db.Where("role_code = ?", model.RoleUser).Delete(&model.RoleMenu{}).Error; err != nil {
+		t.Fatalf("drop user menus: %v", err)
+	}
+	if err := db.Where("role_code = ?", model.RoleUser).Delete(&model.RoleButton{}).Error; err != nil {
+		t.Fatalf("drop user buttons: %v", err)
+	}
+	if userHasMenu(t, db, "exam_rooms") {
+		t.Fatal("precondition: user grants should be gone")
+	}
+
+	for range 2 {
+		if err := Seed(db, nil); err != nil {
+			t.Fatalf("re-seed: %v", err)
+		}
+	}
+	if !userHasMenu(t, db, "exam_rooms") || !userHasButton(t, db, "examRoom:create") || !userHasMenu(t, db, "wallet") {
+		t.Fatal("re-seed did not back-fill user grants")
+	}
+	var n int64
+	if err := db.Model(&model.RoleMenu{}).
+		Where("role_code = ? AND menu_id IN (?)", model.RoleUser, db.Model(&model.Menu{}).Select("id").Where("name = ?", "exam_rooms")).
+		Count(&n).Error; err != nil || n != 1 {
+		t.Fatalf("exam_rooms user grants = %d (%v), want exactly 1", n, err)
 	}
 }
 

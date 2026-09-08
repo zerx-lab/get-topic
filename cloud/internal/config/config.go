@@ -24,6 +24,7 @@ type Config struct {
 	SMTP      SMTPConfig
 	RateLimit RateLimitConfig
 	Plugin    PluginConfig
+	AI        AIConfig
 	Log       LogConfig
 	Env       string `env:"APP_ENV" envDefault:"dev"`
 }
@@ -93,8 +94,36 @@ func (c *Config) Validate() error {
 	if c.DB.MaxIdleConns > c.DB.MaxOpenConns && c.DB.MaxOpenConns > 0 {
 		return fmt.Errorf("DB_MAX_IDLE_CONNS (%d) exceeds DB_MAX_OPEN_CONNS (%d)", c.DB.MaxIdleConns, c.DB.MaxOpenConns)
 	}
+	switch c.AI.Format {
+	case AIFormatOpenAIChat, AIFormatAnthropic:
+	default:
+		return fmt.Errorf("AI_FORMAT %q: want openai-chat|anthropic", c.AI.Format)
+	}
+	if c.AI.MaxTokens <= 0 {
+		return errors.New("AI_MAX_TOKENS must be > 0")
+	}
+	if c.Env == "prod" && (c.AI.BaseURL == "" || c.AI.APIKey == "" || c.AI.Model == "") {
+		return errors.New("AI_BASE_URL, AI_API_KEY, AI_MODEL are required in prod")
+	}
 
 	return nil
+}
+
+// AI request formats supported by AIConfig.Format.
+const (
+	AIFormatOpenAIChat = "openai-chat"
+	AIFormatAnthropic  = "anthropic"
+)
+
+// AIConfig 是云端统一的模型调用配置;插件不再持有任何 AI 凭据。dev 允许
+// BaseURL/APIKey/Model 为空(AnalyzePage 运行时报 FailedPrecondition),prod 必填。
+type AIConfig struct {
+	Format    string        `env:"AI_FORMAT" envDefault:"openai-chat"` // openai-chat | anthropic
+	BaseURL   string        `env:"AI_BASE_URL"`
+	APIKey    string        `env:"AI_API_KEY"`
+	Model     string        `env:"AI_MODEL"`
+	MaxTokens int           `env:"AI_MAX_TOKENS" envDefault:"8192"`
+	Timeout   time.Duration `env:"AI_TIMEOUT" envDefault:"90s"`
 }
 
 // PluginConfig governs runtime plugin install/uninstall via uploaded source

@@ -3,7 +3,6 @@ package service
 import (
 	"context"
 	"errors"
-	"fmt"
 	"strings"
 
 	"connectrpc.com/connect"
@@ -30,19 +29,20 @@ func NewExamRoomService(db *gorm.DB, store storage.Storage) *ExamRoomService {
 	return &ExamRoomService{db: db, store: store}
 }
 
-// examCodeMaxAttempts bounds retries when a freshly generated code collides
-// with an existing one (astronomically unlikely at 120 bits of entropy, but
-// cheap to guard against).
-const examCodeMaxAttempts = 3
-
 func (s *ExamRoomService) ListExamRooms(ctx context.Context, req *connect.Request[zerxv1.ListExamRoomsRequest]) (*connect.Response[zerxv1.ListExamRoomsResponse], error) {
+	userID, admin, err := caller(ctx)
+	if err != nil {
+		return nil, err
+	}
 	_, ps, offset := normalizePage(req.Msg.GetPage().GetPage(), req.Msg.GetPage().GetPageSize())
 
 	apply := func() gorm.ChainInterface[model.ExamRoom] {
 		q := gorm.G[model.ExamRoom](s.db).Where("1 = 1")
+		if !admin {
+			q = q.Where("owner_id = ?", userID)
+		}
 		if kw := req.Msg.GetKeyword(); kw != "" {
-			like := "%" + kw + "%"
-			q = q.Where("name LIKE ? OR code LIKE ?", like, like)
+			q = q.Where("name LIKE ?", "%"+kw+"%")
 		}
 		return q
 	}
@@ -100,43 +100,29 @@ func questionCountsByRoom(ctx context.Context, db *gorm.DB, roomIDs []uint64) (m
 }
 
 func (s *ExamRoomService) CreateExamRoom(ctx context.Context, req *connect.Request[zerxv1.CreateExamRoomRequest]) (*connect.Response[zerxv1.ExamRoom], error) {
+	userID, _, err := caller(ctx)
+	if err != nil {
+		return nil, err
+	}
 	r := model.ExamRoom{
 		Name:        req.Msg.GetName(),
 		Description: req.Msg.GetDescription(),
 		Status:      req.Msg.GetStatus(),
+		OwnerID:     userID,
+	}
+	if err := gorm.G[model.ExamRoom](s.db).Create(ctx, &r); err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
 	}
 
-	var createErr error
-	for range examCodeMaxAttempts {
-		code, err := model.NewExamCode()
-		if err != nil {
-			return nil, connect.NewError(connect.CodeInternal, err)
-		}
-		r.Code = code
-		createErr = gorm.G[model.ExamRoom](s.db).Create(ctx, &r)
-		if createErr == nil {
-			break
-		}
-		if !isDuplicateKeyErr(createErr) {
-			return nil, connect.NewError(connect.CodeInternal, createErr)
-		}
-	}
-	if createErr != nil {
-		return nil, connect.NewError(connect.CodeInternal, fmt.Errorf("generate unique exam code: %w", createErr))
-	}
-
-	audit.Record(ctx, auditJSON(map[string]any{"after": map[string]any{"id": r.ID, "name": r.Name, "code": r.Code, "status": r.Status}}))
+	audit.Record(ctx, auditJSON(map[string]any{"after": map[string]any{"id": r.ID, "name": r.Name, "owner_id": r.OwnerID, "status": r.Status}}))
 	return connect.NewResponse(toProtoExamRoom(r, 0)), nil
 }
 
 func (s *ExamRoomService) UpdateExamRoom(ctx context.Context, req *connect.Request[zerxv1.UpdateExamRoomRequest]) (*connect.Response[zerxv1.ExamRoom], error) {
 	id := req.Msg.GetId()
-	old, err := gorm.G[model.ExamRoom](s.db).Where("id = ?", id).First(ctx)
+	old, err := loadOwnedRoom(ctx, s.db, id)
 	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, connect.NewError(connect.CodeNotFound, errors.New("exam room not found"))
-		}
-		return nil, connect.NewError(connect.CodeInternal, err)
+		return nil, err
 	}
 
 	updates := map[string]any{
@@ -171,12 +157,9 @@ func (s *ExamRoomService) UpdateExamRoom(ctx context.Context, req *connect.Reque
 // a File row pointing at a missing blob is not.
 func (s *ExamRoomService) DeleteExamRoom(ctx context.Context, req *connect.Request[zerxv1.DeleteExamRoomRequest]) (*connect.Response[zerxv1.DeleteExamRoomResponse], error) {
 	id := req.Msg.GetId()
-	old, err := gorm.G[model.ExamRoom](s.db).Where("id = ?", id).First(ctx)
+	old, err := loadOwnedRoom(ctx, s.db, id)
 	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, connect.NewError(connect.CodeNotFound, errors.New("exam room not found"))
-		}
-		return nil, connect.NewError(connect.CodeInternal, err)
+		return nil, err
 	}
 
 	var blobKeys []string
@@ -227,35 +210,8 @@ func (s *ExamRoomService) DeleteExamRoom(ctx context.Context, req *connect.Reque
 		_ = s.store.Delete(ctx, key) // best-effort; the DB rows are already gone
 	}
 
-	audit.Record(ctx, auditJSON(map[string]any{"before": map[string]any{"id": old.ID, "name": old.Name, "code": old.Code}}))
+	audit.Record(ctx, auditJSON(map[string]any{"before": map[string]any{"id": old.ID, "name": old.Name, "owner_id": old.OwnerID}}))
 	return connect.NewResponse(&zerxv1.DeleteExamRoomResponse{}), nil
-}
-
-func (s *ExamRoomService) CheckExamRoom(ctx context.Context, req *connect.Request[zerxv1.CheckExamRoomRequest]) (*connect.Response[zerxv1.CheckExamRoomResponse], error) {
-	r, err := findExamRoomByCode(ctx, s.db, req.Msg.GetCode())
-	if err != nil {
-		return nil, err
-	}
-
-	return connect.NewResponse(&zerxv1.CheckExamRoomResponse{Name: r.Name}), nil
-}
-
-// findExamRoomByCode looks up an exam room by its plugin-facing code and
-// enforces the shared CheckExamRoom / SubmitReport error semantics: unknown
-// code -> NotFound, disabled room -> FailedPrecondition.
-func findExamRoomByCode(ctx context.Context, db *gorm.DB, code string) (model.ExamRoom, error) {
-	r, err := gorm.G[model.ExamRoom](db).Where("code = ?", code).First(ctx)
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return model.ExamRoom{}, connect.NewError(connect.CodeNotFound, errors.New("exam room not found"))
-		}
-		return model.ExamRoom{}, connect.NewError(connect.CodeInternal, err)
-	}
-	if !r.Status {
-		return model.ExamRoom{}, connect.NewError(connect.CodeFailedPrecondition, errors.New("exam room disabled"))
-	}
-
-	return r, nil
 }
 
 // isDuplicateKeyErr reports whether err looks like a unique-constraint

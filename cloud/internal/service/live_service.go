@@ -45,11 +45,10 @@ func NewLiveService(db *gorm.DB, m *media.Media) *LiveService {
 	return &LiveService{db: db, media: m}
 }
 
-// OpenLiveSession is called by the browser plugin (public, authorized by the
-// exam room code) once it detects a quiz page. No audit record is written:
-// there is no logged-in user to attribute it to.
+// OpenLiveSession is called by the browser plugin (login required; the exam
+// room must belong to the caller and be enabled) once it detects a quiz page.
 func (s *LiveService) OpenLiveSession(ctx context.Context, req *connect.Request[zerxv1.OpenLiveSessionRequest]) (*connect.Response[zerxv1.OpenLiveSessionResponse], error) {
-	room, err := findExamRoomByCode(ctx, s.db, req.Msg.GetExamCode())
+	room, err := requireEnabledRoom(ctx, s.db, req.Msg.GetExamRoomId())
 	if err != nil {
 		return nil, err
 	}
@@ -82,21 +81,30 @@ func (s *LiveService) OpenLiveSession(ctx context.Context, req *connect.Request[
 		return nil, connect.NewError(connect.CodeInternal, fmt.Errorf("generate unique live token: %w", createErr))
 	}
 
+	audit.Record(ctx, auditJSON(map[string]any{"after": map[string]any{"id": sess.ID, "exam_room_id": room.ID, "client_label": sess.ClientLabel}}))
 	return connect.NewResponse(&zerxv1.OpenLiveSessionResponse{SessionId: sess.ID, SessionToken: sess.Token}), nil
 }
 
-// SyncLiveSession is called by the browser plugin every few seconds (public,
-// authorized by the session token from OpenLiveSession). It doubles as
-// heartbeat, page/report pointer update, user answer upload, and remote
-// answer download. No audit record is written: there is no logged-in user to
-// attribute it to.
+// SyncLiveSession is called by the browser plugin every few seconds (login
+// required; the session is identified by the token from OpenLiveSession and
+// its exam room must belong to the caller). It doubles as heartbeat,
+// page/report pointer update, user answer upload, and remote answer
+// download. No audit record is written (high frequency).
 func (s *LiveService) SyncLiveSession(ctx context.Context, req *connect.Request[zerxv1.SyncLiveSessionRequest]) (*connect.Response[zerxv1.SyncLiveSessionResponse], error) {
 	sess, err := gorm.G[model.LiveSession](s.db).Where("token = ?", req.Msg.GetSessionToken()).First(ctx)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, connect.NewError(connect.CodeNotFound, errors.New("live session not found"))
+			return nil, sessionNotFound()
 		}
 		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	// A session whose room the caller cannot see is reported exactly like a
+	// missing one, so the plugin reconnects instead of probing.
+	if _, err := loadOwnedRoom(ctx, s.db, sess.ExamRoomID); err != nil {
+		if connect.CodeOf(err) == connect.CodeNotFound {
+			return nil, sessionNotFound()
+		}
+		return nil, err
 	}
 
 	// The cloud always mirrors report_id (0 = no current report), so it never
@@ -190,11 +198,8 @@ func (s *LiveService) SyncLiveSession(ctx context.Context, req *connect.Request[
 // online first, then most recent heartbeat.
 func (s *LiveService) ListLiveSessions(ctx context.Context, req *connect.Request[zerxv1.ListLiveSessionsRequest]) (*connect.Response[zerxv1.ListLiveSessionsResponse], error) {
 	roomID := req.Msg.GetExamRoomId()
-	if _, err := gorm.G[model.ExamRoom](s.db).Where("id = ?", roomID).First(ctx); err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, connect.NewError(connect.CodeNotFound, errors.New("exam room not found"))
-		}
-		return nil, connect.NewError(connect.CodeInternal, err)
+	if _, err := loadOwnedRoom(ctx, s.db, roomID); err != nil {
+		return nil, err
 	}
 
 	now := time.Now()
@@ -228,12 +233,9 @@ func (s *LiveService) ListLiveSessions(ctx context.Context, req *connect.Request
 // GetLiveSession returns a session, its current report (with screenshot URL),
 // and the current report's questions ordered by index then id.
 func (s *LiveService) GetLiveSession(ctx context.Context, req *connect.Request[zerxv1.GetLiveSessionRequest]) (*connect.Response[zerxv1.GetLiveSessionResponse], error) {
-	sess, err := gorm.G[model.LiveSession](s.db).Where("id = ?", req.Msg.GetSessionId()).First(ctx)
+	sess, err := loadOwnedSession(ctx, s.db, req.Msg.GetSessionId())
 	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, connect.NewError(connect.CodeNotFound, errors.New("live session not found"))
-		}
-		return nil, connect.NewError(connect.CodeInternal, err)
+		return nil, err
 	}
 
 	online := time.Since(sess.LastSeenAt) <= liveOnlineWindow
@@ -291,12 +293,9 @@ func (s *LiveService) SetLiveAssisting(ctx context.Context, req *connect.Request
 	id := req.Msg.GetSessionId()
 	assisting := req.Msg.GetAssisting()
 
-	sess, err := gorm.G[model.LiveSession](s.db).Where("id = ?", id).First(ctx)
+	sess, err := loadOwnedSession(ctx, s.db, id)
 	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, connect.NewError(connect.CodeNotFound, errors.New("live session not found"))
-		}
-		return nil, connect.NewError(connect.CodeInternal, err)
+		return nil, err
 	}
 
 	txErr := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
@@ -326,12 +325,9 @@ func (s *LiveService) SetLiveAssisting(ctx context.Context, req *connect.Request
 // NotFound on its next sync and opens a fresh session.
 func (s *LiveService) DeleteLiveSession(ctx context.Context, req *connect.Request[zerxv1.DeleteLiveSessionRequest]) (*connect.Response[zerxv1.DeleteLiveSessionResponse], error) {
 	id := req.Msg.GetSessionId()
-	sess, err := gorm.G[model.LiveSession](s.db).Where("id = ?", id).First(ctx)
+	sess, err := loadOwnedSession(ctx, s.db, id)
 	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, connect.NewError(connect.CodeNotFound, errors.New("live session not found"))
-		}
-		return nil, connect.NewError(connect.CodeInternal, err)
+		return nil, err
 	}
 	if err := s.db.WithContext(ctx).Where("id = ?", id).Delete(&model.LiveSession{}).Error; err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
@@ -347,11 +343,18 @@ func (s *LiveService) DeleteLiveSession(ctx context.Context, req *connect.Reques
 // answer for one question.
 func (s *LiveService) SetLiveAnswer(ctx context.Context, req *connect.Request[zerxv1.SetLiveAnswerRequest]) (*connect.Response[zerxv1.SetLiveAnswerResponse], error) {
 	id := req.Msg.GetQuestionId()
-	if _, err := gorm.G[model.Question](s.db).Where("id = ?", id).First(ctx); err != nil {
+	q, err := gorm.G[model.Question](s.db).Where("id = ?", id).First(ctx)
+	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, connect.NewError(connect.CodeNotFound, errors.New("question not found"))
 		}
 		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	if _, err := loadOwnedRoom(ctx, s.db, q.ExamRoomID); err != nil {
+		if connect.CodeOf(err) == connect.CodeNotFound {
+			return nil, connect.NewError(connect.CodeNotFound, errors.New("question not found"))
+		}
+		return nil, err
 	}
 
 	answer := req.Msg.GetAnswer()
@@ -369,7 +372,7 @@ func (s *LiveService) SetLiveAnswer(ctx context.Context, req *connect.Request[ze
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
 
-	q, err := gorm.G[model.Question](s.db).Where("id = ?", id).First(ctx)
+	q, err = gorm.G[model.Question](s.db).Where("id = ?", id).First(ctx)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
@@ -399,12 +402,9 @@ func (s *LiveService) SendLiveNav(ctx context.Context, req *connect.Request[zerx
 	kind := req.Msg.GetKind()
 	index := req.Msg.GetIndex()
 
-	sess, err := gorm.G[model.LiveSession](s.db).Where("id = ?", id).First(ctx)
+	sess, err := loadOwnedSession(ctx, s.db, id)
 	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, connect.NewError(connect.CodeNotFound, errors.New("live session not found"))
-		}
-		return nil, connect.NewError(connect.CodeInternal, err)
+		return nil, err
 	}
 	if !sess.Assisting {
 		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("live session is not assisting"))

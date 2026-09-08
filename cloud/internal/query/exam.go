@@ -10,18 +10,18 @@ import (
 var ExamRoom = struct {
 	ID          field.Number[uint64]
 	Name        field.String
-	Code        field.String
 	Description field.String
 	Status      field.Bool
+	OwnerID     field.Number[uint64]
 	CreatedAt   field.Time
 	UpdatedAt   field.Time
 	DeletedAt   field.Field[gorm.DeletedAt]
 }{
 	ID:          field.Number[uint64]{}.WithColumn("id"),
 	Name:        field.String{}.WithColumn("name"),
-	Code:        field.String{}.WithColumn("code"),
 	Description: field.String{}.WithColumn("description"),
 	Status:      field.Bool{}.WithColumn("status"),
+	OwnerID:     field.Number[uint64]{}.WithColumn("owner_id"),
 	CreatedAt:   field.Time{}.WithColumn("created_at"),
 	UpdatedAt:   field.Time{}.WithColumn("updated_at"),
 	DeletedAt:   field.Field[gorm.DeletedAt]{}.WithColumn("deleted_at"),

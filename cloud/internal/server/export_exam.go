@@ -18,12 +18,14 @@ import (
 	"github.com/xuri/excelize/v2"
 	"gorm.io/gorm"
 
+	"github.com/zerx-lab/get-topic/internal/auth"
 	"github.com/zerx-lab/get-topic/internal/model"
 	"github.com/zerx-lab/get-topic/internal/storage"
 )
 
-// errExamRoomNotFound is returned by writeExamRoomWorkbook for an unknown or
-// soft-deleted room so the HTTP layer can answer 404 instead of 500.
+// errExamRoomNotFound is returned by writeExamRoomWorkbook for an unknown,
+// soft-deleted or foreign (non-admin caller, other owner) room so the HTTP
+// layer can answer 404 instead of 500.
 var errExamRoomNotFound = errors.New("exam room not found")
 
 // Sheet names of the exam room workbook. The questions sheet comes first so it
@@ -63,13 +65,16 @@ var examQuestionTypeLabels = map[string]string{
 // self-contained: screenshots are read from storage and embedded rather than
 // linked by signed URL, so the file stays valid after URLs expire. A missing
 // blob is reported in its cell instead of failing the export.
-func writeExamRoomWorkbook(ctx context.Context, db *gorm.DB, store storage.Storage, f *excelize.File, roomID uint64) error {
+func writeExamRoomWorkbook(ctx context.Context, db *gorm.DB, store storage.Storage, f *excelize.File, roomID uint64, claims *auth.Claims) error {
 	room, err := gorm.G[model.ExamRoom](db).Where("id = ?", roomID).First(ctx)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return errExamRoomNotFound
 		}
 		return err
+	}
+	if !isAdmin(claims) && room.OwnerID != claims.UserID {
+		return errExamRoomNotFound
 	}
 	reports, err := gorm.G[model.Report](db).Where("exam_room_id = ?", roomID).Order("id ASC").Find(ctx)
 	if err != nil {
@@ -250,7 +255,7 @@ func writeExamRoomSheet(f *excelize.File, room model.ExamRoom, pages, questions 
 	rows := [][2]any{
 		{"ID", room.ID},
 		{"名称", room.Name},
-		{"标识", room.Code},
+		{"归属用户", room.OwnerID},
 		{"描述", room.Description},
 		{"状态", status},
 		{"页面数", pages},
