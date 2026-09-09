@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { LandingFaq } from "@/components/landing/landing-faq";
+import { LandingDemo } from "@/components/landing/landing-demo";
 import { LandingFeatures } from "@/components/landing/landing-features";
 import { LandingFooter } from "@/components/landing/landing-footer";
 import { LandingHeader } from "@/components/landing/landing-header";
@@ -23,6 +24,7 @@ function LandingPage() {
       <LandingHeader />
       <main>
         <LandingHero />
+        <LandingDemo />
         <LandingSteps />
         <LandingFeatures />
         <LandingPricing />
