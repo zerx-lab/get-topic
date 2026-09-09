@@ -55,6 +55,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import type { Question, Report } from "@/gen/zerx/v1/exam_pb";
 import { listExamRooms } from "@/gen/zerx/v1/exam-ExamRoomService_connectquery";
+import { listUsers } from "@/gen/zerx/v1/user-UserService_connectquery";
 import {
   getLiveSession,
   listLiveSessions,
@@ -66,6 +67,7 @@ import {
 import type { LiveSession } from "@/gen/zerx/v1/live_pb";
 import { copyImage, copyText } from "@/lib/clipboard";
 import { useI18n } from "@/lib/i18n";
+import { usePermissions } from "@/lib/permissions";
 import { formatQuestionOptions, formatQuestionText, formatQuestionsPage, getQuestionImages } from "@/lib/question-text";
 import { cn } from "@/lib/utils";
 
@@ -77,6 +79,7 @@ const SESSION_LIST_INTERVAL_MS = 3000;
 const SESSION_DETAIL_INTERVAL_MS = 1500;
 
 export interface LiveSearch {
+  owner?: string;
   room?: string;
   session?: string;
 }
@@ -86,6 +89,7 @@ export interface LiveSearch {
 // contract stays identical across both.
 export function parseLiveSearch(search: Record<string, unknown>): LiveSearch {
   const result: LiveSearch = {};
+  if (typeof search.owner === "string" && search.owner) result.owner = search.owner;
   if (typeof search.room === "string" && search.room) result.room = search.room;
   if (typeof search.session === "string" && search.session) result.session = search.session;
   return result;
@@ -142,13 +146,26 @@ function useInvalidateLive() {
 // without depending on either route's generated Route object.
 export function LiveWorkspace() {
   const { t } = useI18n();
+  const { roles } = usePermissions();
+  const isAdmin = roles.includes("admin");
   const rawSearch = useSearch({ strict: false });
-  const search: LiveSearch = { room: rawSearch.room, session: rawSearch.session };
+  const search: LiveSearch = { owner: rawSearch.owner, room: rawSearch.room, session: rawSearch.session };
   const navigate = useNavigate();
+
+  // Admin sees every user's rooms, so an owner filter narrows the room list;
+  // ListUsers is admin-gated by Casbin, so it is only issued for admins.
+  const { data: usersData } = useQuery(
+    listUsers,
+    { page: { page: 1, pageSize: 100 }, keyword: "" },
+    { enabled: isAdmin },
+  );
+  const users = usersData?.users ?? [];
+  const ownerId = isAdmin ? parsePositiveBigInt(search.owner) : null;
 
   const { data: roomsData } = useQuery(listExamRooms, {
     page: { page: 1, pageSize: 100 },
     keyword: "",
+    ownerId: ownerId ?? 0n,
   });
   const rooms = roomsData?.examRooms ?? [];
 
@@ -172,8 +189,16 @@ export function LiveWorkspace() {
 
   const sessionId = parsePositiveBigInt(search.session);
 
+  const selectOwner = (value: string) => {
+    void navigate({
+      to: ".",
+      search: () => (value === "0" ? {} : { owner: value }),
+      replace: true,
+    });
+  };
+
   const selectRoom = (value: string) => {
-    void navigate({ to: ".", search: () => ({ room: value }), replace: true });
+    void navigate({ to: ".", search: (prev) => ({ owner: prev.owner, room: value }), replace: true });
   };
 
   const selectSession = (id: bigint) => {
@@ -194,7 +219,27 @@ export function LiveWorkspace() {
           <h1 className="text-2xl font-semibold tracking-tight">{t("live.title")}</h1>
           <p className="text-sm text-muted-foreground">{t("live.subtitle")}</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {isAdmin ? (
+            <>
+              <Label htmlFor="live-owner" className="text-sm text-muted-foreground">
+                {t("live.ownerLabel")}
+              </Label>
+              <Select value={ownerId != null ? String(ownerId) : "0"} onValueChange={selectOwner}>
+                <SelectTrigger id="live-owner" className="w-48">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="0">{t("live.ownerAll")}</SelectItem>
+                  {users.map((u) => (
+                    <SelectItem key={String(u.id)} value={String(u.id)}>
+                      {u.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </>
+          ) : null}
           <Label htmlFor="live-room" className="text-sm text-muted-foreground">
             {t("live.roomLabel")}
           </Label>
@@ -203,11 +248,15 @@ export function LiveWorkspace() {
               <SelectValue placeholder={t("live.roomPlaceholder")} />
             </SelectTrigger>
             <SelectContent>
-              {rooms.map((r) => (
-                <SelectItem key={String(r.id)} value={String(r.id)}>
-                  {r.name}
-                </SelectItem>
-              ))}
+              {rooms.length === 0 ? (
+                <p className="px-2 py-6 text-center text-sm text-muted-foreground">{t("live.roomEmpty")}</p>
+              ) : (
+                rooms.map((r) => (
+                  <SelectItem key={String(r.id)} value={String(r.id)}>
+                    {isAdmin && r.ownerName && ownerId == null ? `${r.name} · ${r.ownerName}` : r.name}
+                  </SelectItem>
+                ))
+              )}
             </SelectContent>
           </Select>
         </div>

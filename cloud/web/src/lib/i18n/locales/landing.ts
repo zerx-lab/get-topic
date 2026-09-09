@@ -3,9 +3,10 @@
 export const landingEn = {
   landing: {
     nav: {
-      brandFallback: "get-topic",
+      brandFallback: "GetTopic",
       features: "Features",
       howItWorks: "How it works",
+      demo: "Demo",
       pricing: "Pricing",
       install: "Install",
       faq: "FAQ",
@@ -20,9 +21,20 @@ export const landingEn = {
       badge: "AI cloud parsing · pay per question",
       title: "Turn every question on a quiz page into your own cloud exam room — in one click",
       subtitle:
-        "get-topic is a browser plugin plus a cloud service: click once on any quiz page and AI detects and extracts the questions straight into your personal exam room, with remote live-answering support built in.",
+        "GetTopic is a browser plugin plus a cloud service: click once on any quiz page and AI detects and extracts the questions straight into your personal exam room, with remote live-answering support built in.",
       ctaPrimary: "Sign up free and get started",
       ctaSecondary: "Install the browser plugin",
+    },
+    demo: {
+      badge: "Product demo",
+      title: "See it in action",
+      subtitle:
+        "A real quiz page on the left, GetTopic on the right: click sync, watch the questions land in your exam room, then answer remotely from the workspace.",
+      play: "Play demo",
+      duration: "1 min 23 s",
+      dialogTitle: "GetTopic product demo",
+      dialogDescription: "Sync a quiz page and answer it remotely from the workspace.",
+      unsupported: "Your browser cannot play this video.",
     },
     mockup: {
       windowTitle: "quiz.example.com",
@@ -32,7 +44,7 @@ export const landingEn = {
       optionB: "No ordering guarantee",
       optionC: "No congestion control",
       optionD: "Broadcast-based",
-      syncButton: "Sync to get-topic",
+      syncButton: "Sync to GetTopic",
       toastSynced: "Synced · 12 questions",
       toastPrice: "¥1.20 this run · ¥28.80 balance",
     },
@@ -40,7 +52,7 @@ export const landingEn = {
       title: "Three steps to get started",
       subtitle: "From install to synced questions in a few minutes",
       step1Title: "Install the plugin and sign in",
-      step1Desc: "Load the plugin in Chrome or Edge and sign in with your get-topic account",
+      step1Desc: "Load the plugin in Chrome or Edge and sign in with your GetTopic account",
       step2Title: "Choose or create an exam room",
       step2Desc: "Exam rooms file away your questions — switch or create one anytime in the plugin settings",
       step3Title: "Open a quiz page and click sync",
@@ -88,6 +100,12 @@ export const landingEn = {
         redeem: "Top up with redeem codes, credited to your balance instantly",
       },
       cta: "Sign up free",
+      plans: {
+        title: "Or save more with a plan",
+        save: "Save {percent}%",
+        questions: "~{count} questions",
+        cta: "Sign up free",
+      },
     },
     install: {
       title: "Install the browser plugin",
@@ -95,7 +113,6 @@ export const landingEn = {
       step1: "Download or build the plugin to get an .output/chrome-mv3 folder",
       step2: "Open chrome://extensions in Chrome or Edge and enable Developer mode",
       step3: "Click \"Load unpacked\" and select the .output/chrome-mv3 folder",
-      repoCta: "View source on GitHub",
       addressLabel: "After installing, enter this site's address on the plugin's settings page",
       copy: "Copy",
       copied: "Copied",
@@ -131,7 +148,7 @@ export const landingEn = {
       login: "Sign in",
       register: "Sign up free",
       workspace: "Go to workspace",
-      rights: "© {year} get-topic. All rights reserved.",
+      rights: "© {year} GetTopic. All rights reserved.",
     },
   },
 };
@@ -139,9 +156,10 @@ export const landingEn = {
 export const landingZh: typeof landingEn = {
   landing: {
     nav: {
-      brandFallback: "get-topic",
+      brandFallback: "GetTopic",
       features: "功能",
       howItWorks: "使用流程",
+      demo: "演示",
       pricing: "定价",
       install: "安装插件",
       faq: "常见问题",
@@ -156,9 +174,20 @@ export const landingZh: typeof landingEn = {
       badge: "AI 云端解析 · 按题计费",
       title: "把答题网页上的每一道题，一键搬进你自己的云端考场",
       subtitle:
-        "get-topic 是一款浏览器插件加云端服务：在任意答题页点一下，AI 自动判断并抽取题目，存进你自己的考场，还能在网页端远程协助作答。",
+        "GetTopic 是一款浏览器插件加云端服务：在任意答题页点一下，AI 自动判断并抽取题目，存进你自己的考场，还能在网页端远程协助作答。",
       ctaPrimary: "免费注册，开始使用",
       ctaSecondary: "安装浏览器插件",
+    },
+    demo: {
+      badge: "功能演示",
+      title: "看看它是怎么工作的",
+      subtitle:
+        "左边是真实的答题页，右边是 GetTopic：点一下同步，题目实时进入你的考场，再从工作台远程作答。",
+      play: "播放演示",
+      duration: "1 分 23 秒",
+      dialogTitle: "GetTopic 功能演示",
+      dialogDescription: "同步答题页，并从工作台远程作答。",
+      unsupported: "当前浏览器无法播放该视频。",
     },
     mockup: {
       windowTitle: "quiz.example.com",
@@ -168,7 +197,7 @@ export const landingZh: typeof landingEn = {
       optionB: "不保证顺序",
       optionC: "无拥塞控制",
       optionD: "基于广播",
-      syncButton: "同步到 get-topic",
+      syncButton: "同步到 GetTopic",
       toastSynced: "已同步 · 共 12 题",
       toastPrice: "本次 ¥1.20 · 余额 ¥28.80",
     },
@@ -176,7 +205,7 @@ export const landingZh: typeof landingEn = {
       title: "三步开始使用",
       subtitle: "从安装插件到题目同步，几分钟内即可完成",
       step1Title: "安装插件并登录",
-      step1Desc: "在 Chrome 或 Edge 中加载插件，使用你的 get-topic 账号登录",
+      step1Desc: "在 Chrome 或 Edge 中加载插件，使用你的 GetTopic 账号登录",
       step2Title: "选择或新建考场",
       step2Desc: "考场用来归档你的题目，插件设置里可随时切换或新建",
       step3Title: "打开答题页，点一下同步",
@@ -223,6 +252,12 @@ export const landingZh: typeof landingEn = {
         redeem: "充值通过兑换码完成，兑换后立即到账",
       },
       cta: "免费注册",
+      plans: {
+        title: "或选择套餐，更划算",
+        save: "省 {percent}%",
+        questions: "约 {count} 题",
+        cta: "免费注册",
+      },
     },
     install: {
       title: "安装浏览器插件",
@@ -230,7 +265,6 @@ export const landingZh: typeof landingEn = {
       step1: "下载或自行构建插件产物，得到 .output/chrome-mv3 目录",
       step2: "在 Chrome 或 Edge 地址栏打开 chrome://extensions，开启右上角「开发者模式」",
       step3: "点击「加载已解压的扩展程序」，选择 .output/chrome-mv3 目录",
-      repoCta: "在 GitHub 查看源码",
       addressLabel: "安装完成后，请在插件设置页填写本站地址",
       copy: "复制",
       copied: "已复制",
@@ -266,7 +300,7 @@ export const landingZh: typeof landingEn = {
       login: "登录",
       register: "免费注册",
       workspace: "进入工作台",
-      rights: "© {year} get-topic 保留所有权利。",
+      rights: "© {year} GetTopic 保留所有权利。",
     },
   },
 };

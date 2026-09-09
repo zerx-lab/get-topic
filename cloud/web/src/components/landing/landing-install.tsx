@@ -1,4 +1,4 @@
-import { CheckIcon, CopyIcon, DownloadIcon, ExternalLinkIcon, MonitorCogIcon } from "lucide-react";
+import { CheckIcon, CopyIcon, DownloadIcon, MonitorCogIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -6,8 +6,6 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { copyText } from "@/lib/clipboard";
 import { useI18n } from "@/lib/i18n";
-
-const REPO_URL = "https://github.com/zerx-lab/get-topic";
 
 const steps = [
   { icon: DownloadIcon, key: "landing.install.step1" },
@@ -53,13 +51,6 @@ export function LandingInstall() {
               </li>
             ))}
           </ol>
-
-          <Button variant="outline" className="mt-8" asChild>
-            <a href={REPO_URL} target="_blank" rel="noreferrer">
-              <ExternalLinkIcon />
-              {t("landing.install.repoCta")}
-            </a>
-          </Button>
         </div>
 
         <Card className="gap-4 p-6">

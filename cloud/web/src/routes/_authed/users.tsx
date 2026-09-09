@@ -167,7 +167,10 @@ function UsersPage() {
         header: t("common.id"),
         cell: (info) => String(info.getValue()),
       }),
-      columnHelper.accessor("email", { header: t("common.email") }),
+      columnHelper.accessor("email", {
+        header: t("common.email"),
+        cell: (info) => <span title={info.getValue()}>{info.getValue()}</span>,
+      }),
       columnHelper.accessor("name", { header: t("common.name") }),
       columnHelper.accessor("roles", {
         header: t("common.roles"),

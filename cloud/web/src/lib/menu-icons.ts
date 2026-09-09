@@ -16,10 +16,12 @@ import {
   PlugIcon,
   PuzzleIcon,
   RadioIcon,
+  ReceiptIcon,
   ScrollTextIcon,
   SettingsIcon,
   ShieldIcon,
   SlidersHorizontalIcon,
+  TagsIcon,
   TicketIcon,
   TriangleAlertIcon,
   UserIcon,
@@ -54,6 +56,8 @@ export const iconByName: Record<string, LucideIcon> = {
   WalletIcon,
   TicketIcon,
   LayoutTemplateIcon,
+  TagsIcon,
+  ReceiptIcon,
 };
 
 export function menuIcon(name: string): LucideIcon {

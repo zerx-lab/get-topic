@@ -14,6 +14,7 @@ import { useI18n } from "@/lib/i18n";
 
 const navLinks = [
   { href: "#features", key: "landing.nav.features" },
+  { href: "#demo", key: "landing.nav.demo" },
   { href: "#how-it-works", key: "landing.nav.howItWorks" },
   { href: "#pricing", key: "landing.nav.pricing" },
   { href: "#install", key: "landing.nav.install" },

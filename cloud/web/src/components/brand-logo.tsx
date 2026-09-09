@@ -1,38 +1,26 @@
 import { cn } from "@/lib/utils";
 
 /**
- * BrandLogo — the gettopic mark.
+ * BrandLogo — the GetTopic mark.
  *
- * A rounded-square tile in the brand blue with a stylized "z" whose lower
- * stroke extends into a baseline bar, evoking a lab bench / toolkit shelf.
- * Pure SVG, theme-agnostic (uses its own gradient), scales crisply at any size.
+ * Two stacked pages (the quiz page being captured) with a magnifier over the
+ * front one: "find the questions on the page". Pure SVG, theme-agnostic,
+ * same artwork as `public/favicon.svg` and the extension icons.
  */
 export function BrandLogo({ className }: { className?: string }) {
   return (
     <svg
       viewBox="0 0 32 32"
       role="img"
-      aria-label="gettopic"
+      aria-label="GetTopic"
       className={cn("size-8 shrink-0", className)}
     >
-      <defs>
-        <linearGradient id="zlk-tile" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#3b9bff" />
-          <stop offset="1" stopColor="#1677ff" />
-        </linearGradient>
-      </defs>
-      <rect x="0" y="0" width="32" height="32" rx="8" fill="url(#zlk-tile)" />
-      {/* stylized "z": top bar, diagonal, baseline bar */}
-      <path
-        d="M9 10.5h14l-11 11h11"
-        fill="none"
-        stroke="#fff"
-        strokeWidth="2.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      {/* spark dot — the "Lab" accent */}
-      <circle cx="22.5" cy="9.5" r="2.2" fill="#bfe0ff" />
+      <rect x="2" y="6" width="19" height="23" rx="4" fill="#8fbcff" />
+      <rect x="7" y="2" width="19" height="23" rx="4" fill="#1677ff" />
+      <rect x="11" y="7.5" width="11" height="2.6" rx="1.3" fill="#fff" />
+      <rect x="11" y="12.5" width="7.5" height="2.6" rx="1.3" fill="#fff" opacity=".75" />
+      <circle cx="22" cy="22" r="5.2" fill="#fff" stroke="#0b4fc2" strokeWidth="2" />
+      <path d="M25.8 25.8l3.6 3.6" stroke="#0b4fc2" strokeWidth="2.8" strokeLinecap="round" />
     </svg>
   );
 }
