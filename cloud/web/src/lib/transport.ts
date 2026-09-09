@@ -2,7 +2,7 @@ import { Code, ConnectError, createClient, type Interceptor } from "@connectrpc/
 import { createConnectTransport } from "@connectrpc/connect-web";
 
 import { AuthService } from "@/gen/zerx/v1/auth_pb";
-import { clearTokens, getAccessToken, getRefreshToken, setTokens } from "@/lib/auth";
+import { clearTokens, getAccessToken, getRefreshToken, isTokenExpired, setTokens } from "@/lib/auth";
 
 const baseUrl = "/api";
 
@@ -36,6 +36,28 @@ function failAuth(): void {
   }
 }
 
+// AuthService methods that run without a token (login, sign-up, refresh,
+// password reset). A 401 from these is the real answer and must never trigger
+// a refresh; every other AuthService method (Me, Logout, ChangePassword, …)
+// is an ordinary authenticated call.
+const TOKENLESS_AUTH_METHODS: Record<string, true> = {
+  Login: true,
+  Register: true,
+  VerifyEmail: true,
+  ResendVerification: true,
+  Refresh: true,
+  GetCaptcha: true,
+  RequestPasswordReset: true,
+  ConfirmPasswordReset: true,
+};
+
+function startRefresh(): Promise<boolean> {
+  refreshPromise ??= refreshTokens().finally(() => {
+    refreshPromise = null;
+  });
+  return refreshPromise;
+}
+
 const authInterceptor: Interceptor = (next) => async (req) => {
   const applyToken = () => {
     const token = getAccessToken();
@@ -44,23 +66,26 @@ const authInterceptor: Interceptor = (next) => async (req) => {
     }
   };
 
-  applyToken();
+  const tokenless =
+    req.service.typeName === AuthService.typeName && TOKENLESS_AUTH_METHODS[req.method.name] === true;
 
-  // Never run refresh logic for the auth service itself (login/refresh/me):
-  // a failed login must surface as-is, not trigger a token refresh.
-  const isAuthService = req.service.typeName === AuthService.typeName;
+  // A token we already know is expired would only produce a 401 round trip
+  // (visible as a failed request in the browser console). Refresh first; if
+  // that fails, let the request go out and take the normal 401 path below.
+  if (!tokenless && isTokenExpired(getAccessToken()) && getRefreshToken()) {
+    await startRefresh();
+  }
+
+  applyToken();
 
   try {
     return await next(req);
   } catch (err) {
-    if (isAuthService || !(err instanceof ConnectError) || err.code !== Code.Unauthenticated) {
+    if (tokenless || !(err instanceof ConnectError) || err.code !== Code.Unauthenticated) {
       throw err;
     }
 
-    refreshPromise ??= refreshTokens().finally(() => {
-      refreshPromise = null;
-    });
-    const refreshed = await refreshPromise;
+    const refreshed = await startRefresh();
 
     if (refreshed) {
       applyToken();
@@ -103,10 +128,7 @@ export async function authedFetch(input: string, init?: RequestInit): Promise<Re
     return res;
   }
 
-  refreshPromise ??= refreshTokens().finally(() => {
-    refreshPromise = null;
-  });
-  const refreshed = await refreshPromise;
+  const refreshed = await startRefresh();
   if (!refreshed) {
     failAuth();
     return res;

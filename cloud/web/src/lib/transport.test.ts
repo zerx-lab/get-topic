@@ -147,18 +147,51 @@ describe("transport auth interceptor", () => {
     expect(loc.href).toBe("http://localhost/users");
   });
 
-  it("never refreshes for AuthService calls themselves", async () => {
-    stubLocation();
+  it("never refreshes for token-less AuthService calls (login)", async () => {
+    stubLocation("/login");
     const fetchMock = mockFetch(() => unauthenticated());
 
     const client = createClient(AuthService, transport);
-    const err = await client.me({}).catch((e: unknown) => e);
+    const err = await client.login({ email: "a@b.com", password: "wrong" }).catch((e: unknown) => e);
 
     expect((err as ConnectError).code).toBe(Code.Unauthenticated);
     expect(fetchMock.to(REFRESH_URL)).toHaveLength(0);
     expect(fetchMock.seen).toHaveLength(1);
-    // Tokens are untouched: a failing auth call surfaces as-is.
+    // Tokens are untouched: a failing login surfaces as-is.
     expect(getAccessToken()).toBe("old-access");
+  });
+
+  it("refreshes and retries authenticated AuthService calls such as Me", async () => {
+    stubLocation();
+    const fetchMock = mockFetch((call) => {
+      if (call.url === REFRESH_URL) return refreshed();
+      return call.bearer === "Bearer new-access" ? json(200, { user: { id: "1" } }) : unauthenticated();
+    });
+
+    const client = createClient(AuthService, transport);
+    const res = await client.me({});
+
+    expect(res.user?.id).toBe(1n);
+    expect(fetchMock.to(REFRESH_URL)).toHaveLength(1);
+    expect(getAccessToken()).toBe("new-access");
+  });
+
+  it("refreshes an expired token before the first request instead of provoking a 401", async () => {
+    // exp in the past; signature irrelevant for the client-side check.
+    const expired = `h.${btoa(JSON.stringify({ exp: Math.floor(Date.now() / 1000) - 60 }))}.s`;
+    setTokens(expired, "refresh-1", "sess-1");
+    stubLocation();
+    const fetchMock = mockFetch((call) => {
+      if (call.url === REFRESH_URL) return refreshed();
+      return call.bearer === "Bearer new-access" ? json(200, { users: [] }) : unauthenticated();
+    });
+
+    const client = createClient(UserService, transport);
+    await client.listUsers({});
+
+    expect(fetchMock.to(REFRESH_URL)).toHaveLength(1);
+    // The stale token never went over the wire.
+    expect(fetchMock.to(LIST_USERS_URL).map((c) => c.bearer)).toEqual(["Bearer new-access"]);
   });
 
   it("does not refresh when there is no refresh token", async () => {

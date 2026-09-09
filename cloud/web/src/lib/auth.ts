@@ -33,6 +33,25 @@ export function isAuthenticated(): boolean {
   return getAccessToken() !== null;
 }
 
+// isTokenExpired decodes the JWT `exp` claim client-side (no signature check:
+// this is only an optimisation to refresh before a round trip that would 401).
+// Tokens without a readable `exp` are treated as live so the server decides.
+// The 10 s margin absorbs clock skew and request latency.
+export function isTokenExpired(token: string | null, nowMs = Date.now()): boolean {
+  if (!token) return false;
+  const payload = token.split(".")[1];
+  if (!payload) return false;
+  try {
+    const claims: unknown = JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/")));
+    if (!claims || typeof claims !== "object" || !("exp" in claims) || typeof claims.exp !== "number") {
+      return false;
+    }
+    return claims.exp * 1000 <= nowMs + 10_000;
+  } catch {
+    return false;
+  }
+}
+
 // AuthApi is the subset injected into the router context (no React hooks, so it
 // is usable from beforeLoad).
 export type AuthApi = {
