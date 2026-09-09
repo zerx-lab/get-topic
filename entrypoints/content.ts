@@ -23,8 +23,9 @@ import {
 } from '@/utils/messages';
 import { serializePage } from '@/utils/page-snapshot';
 import { screenshotBytes, type Screenshot } from '@/utils/screenshot';
-import { applyTemplates } from '@/utils/template/apply';
+import { applyTemplatesDetailed } from '@/utils/template/apply';
 import { learnTemplates } from '@/utils/template/learn';
+import { skeletonSignature } from '@/utils/template/skeleton';
 import type { StoredTemplate } from '@/utils/template/types';
 
 /** 把分析结果打印到页面控制台，便于开发期核对抽取质量。 */
@@ -305,6 +306,32 @@ function mountBadge(handlers: { onDetect: () => void; onAssist: () => void }) {
       host.remove();
     },
   };
+}
+
+/** 等页面结构静默：连续 quietMs 内没有（插件自身以外的）DOM 变动即返回，最多等 maxMs；SPA 切题过渡未结束时不抽取。 */
+function waitForDomSettle(ignore: (node: Node) => boolean, quietMs = 200, maxMs = 1500): Promise<void> {
+  const { promise, resolve } = Promise.withResolvers<void>();
+  const observer = new MutationObserver((mutations) => {
+    if (!mutations.some((m) => !ignore(m.target))) return;
+    clearTimeout(quiet);
+    quiet = setTimeout(finish, quietMs);
+  });
+  const finish = (): void => {
+    observer.disconnect();
+    clearTimeout(quiet);
+    clearTimeout(max);
+    resolve();
+  };
+  let quiet = setTimeout(finish, quietMs);
+  const max = setTimeout(finish, maxMs);
+  observer.observe(document.documentElement, {
+    subtree: true,
+    childList: true,
+    characterData: true,
+    attributes: true,
+    attributeFilter: ['class', 'style', 'hidden'],
+  });
+  return promise;
 }
 
 /** 截图期间隐藏悬浮按钮 → 等一帧让浏览器重绘（后台标签页 rAF 不触发，改为短暂等待）→ 由 background 截图。失败不阻断抽题。 */
@@ -689,6 +716,8 @@ export default defineContentScript({
       };
       const promise = (async () => {
         setBadge('running', '同步中…', '· 正在截图');
+        await waitForDomSettle((n) => badge.contains(n));
+        ensureCurrent();
         const screenshot = await captureScreenshot(badge);
         ensureCurrent();
         stampRefs(document);
@@ -702,7 +731,15 @@ export default defineContentScript({
           console.warn('[GetTopic] 模板拉取失败：', error instanceof Error ? error.message : error);
         }
         ensureCurrent();
-        const extraction = applyTemplates(document, templates);
+        const detailed = applyTemplatesDetailed(document, templates);
+        const extraction = detailed.extraction;
+        console.log('[GetTopic] 模板匹配', {
+          模板数: templates.length,
+          候选: detailed.containers.length,
+          签名命中: detailed.matches.filter((m) => m?.via === 'signature').length,
+          结构命中: detailed.matches.filter((m) => m?.via === 'structure').length,
+          未命中签名: detailed.containers.filter((_, i) => detailed.matches[i] === null).map((c) => skeletonSignature(c)),
+        });
         if (!extraction.ok && extraction.reason === 'invalid') {
           void sendMessage({ type: 'templates:report-failure', templateId: extraction.templateId }).catch(() => {});
         }

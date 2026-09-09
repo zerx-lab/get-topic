@@ -322,12 +322,16 @@ export function learnTemplates(doc: Document, analysis: PageAnalysis, isVisible:
   if (candidates.length === 0) return [];
 
   const stored: StoredTemplate[] = candidates.map((c, i) => ({ id: String(i), signature: c.template.signature, body: c.template }));
-  const { extraction, containers } = applyTemplatesDetailed(doc, stored, isVisible);
+  const { extraction, containers, matches } = applyTemplatesDetailed(doc, stored, isVisible);
   if (!extraction.ok) return [];
 
+  // 只认「自己模板 + 签名命中」：被别的候选结构兜底匹配上的候选视为冗余不上传。
   const out: PageTemplate[] = [];
   for (const c of candidates) {
-    const got = extraction.analysis.questions[containers.indexOf(c.container)];
+    const i = containers.indexOf(c.container);
+    const m = matches[i];
+    const got = extraction.analysis.questions[i];
+    if (m === null || m === undefined || m.via !== 'signature' || m.template.body !== c.template) continue;
     if (got !== undefined && sameQuestion(got, c.q, c.template.question)) out.push(c.template);
   }
   return out;

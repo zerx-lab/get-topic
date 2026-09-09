@@ -142,83 +142,149 @@ function extractNavigation(body: Element, tpl: PageTemplate): PageNavigation {
   return nav;
 }
 
-/** 候选题目容器：各模板容器路径解析结果的并集，去掉祖先也是候选的元素，按 DOM 序。 */
-export function candidateContainers(body: Element, templates: StoredTemplate[]): Element[] {
-  const set = new Set<Element>();
-  for (const t of templates) {
-    for (const el of resolvePath(body, t.body.container)) set.add(el);
+export interface Candidate {
+  el: Element;
+  /** 其容器路径解析出该元素的模板下标（`templates` 数组序，升序）。 */
+  owners: number[];
+}
+
+/** 候选题目容器：各模板容器路径解析结果中可见元素的并集，去掉祖先也是候选的元素，按 DOM 序。 */
+export function candidateContainers(
+  body: Element,
+  templates: StoredTemplate[],
+  isVisible: (el: Element) => boolean,
+): Candidate[] {
+  const owners = new Map<Element, number[]>();
+  for (const [i, t] of templates.entries()) {
+    for (const el of resolvePath(body, t.body.container)) {
+      if (!isVisible(el)) continue;
+      const list = owners.get(el);
+      if (list === undefined) owners.set(el, [i]);
+      else list.push(i);
+    }
   }
-  const out: Element[] = [];
-  for (const el of set) {
+  const out: Candidate[] = [];
+  for (const [el, list] of owners) {
     let nested = false;
     let cur = el.parentElement;
     while (cur !== null && cur !== body) {
-      if (set.has(cur)) {
+      if (owners.has(cur)) {
         nested = true;
         break;
       }
       cur = cur.parentElement;
     }
-    if (!nested) out.push(el);
+    if (!nested) out.push({ el, owners: list });
   }
-  out.sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+  out.sort((a, b) => (a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
   return out;
+}
+
+export interface ContainerMatch {
+  container: Element;
+  template: StoredTemplate;
+  /** signature = 骨架签名命中；structure = 签名不同但按模板路径仍能抽出连贯的题。 */
+  via: 'signature' | 'structure';
 }
 
 export interface DetailedExtraction {
   extraction: Extraction;
-  /** 参与抽取的容器（与 `analysis.questions` 一一对应；no-match 时为空）。 */
+  /** 可见候选容器，DOM 序（no-match 时可能非空：用于诊断）。 */
   containers: Element[];
+  /** 与 `containers` 一一对应；未匹配位置为 null。 */
+  matches: (ContainerMatch | null)[];
 }
 
-/** `applyTemplates` 的带容器版本（学习自检用）。 */
+/** 结构兜底的连贯性门槛：选项文本两两不同，且题干不等于任一选项（防止错模板抽出垃圾）。 */
+function coherent(q: Question): boolean {
+  const seen = new Set<string>();
+  for (const o of q.options) {
+    const t = norm(o.text);
+    if (t === q.stem || seen.has(t)) return false;
+    seen.add(t);
+  }
+  return true;
+}
+
+/**
+ * `applyTemplates` 的带容器版本（学习自检与诊断日志用）。每个可见候选容器先按骨架签名
+ * 匹配最热模板；签名不命中或抽不出题时按「解析出它的模板 → 其余模板」顺序结构兜底。
+ */
 export function applyTemplatesDetailed(
   doc: Document,
   templates: StoredTemplate[],
   isVisible: (el: Element) => boolean = defaultIsVisible,
 ): DetailedExtraction {
   const body = doc.body;
-  if (templates.length === 0 || body === null) return { extraction: { ok: false, reason: 'no-match' }, containers: [] };
-  const containers = candidateContainers(body, templates);
-  if (containers.length === 0) return { extraction: { ok: false, reason: 'no-match' }, containers: [] };
+  const empty: DetailedExtraction = { extraction: { ok: false, reason: 'no-match' }, containers: [], matches: [] };
+  if (templates.length === 0 || body === null) return empty;
+  const candidates = candidateContainers(body, templates, isVisible);
+  if (candidates.length === 0) return empty;
+  const containers = candidates.map((c) => c.el);
 
-  const matched: StoredTemplate[] = [];
-  for (const container of containers) {
-    const sig = skeletonSignature(container, isVisible);
-    const tpl = templates.find((t) => t.signature === sig);
-    if (tpl === undefined) return { extraction: { ok: false, reason: 'no-match' }, containers: [] };
-    matched.push(tpl);
-  }
-  const first = matched[0];
-  if (first === undefined) return { extraction: { ok: false, reason: 'no-match' }, containers: [] };
+  const bySig = new Map<string, StoredTemplate>();
+  for (const t of templates) if (!bySig.has(t.signature)) bySig.set(t.signature, t);
 
+  const matches: (ContainerMatch | null)[] = [];
   const questions: Question[] = [];
-  for (const [i, container] of containers.entries()) {
-    const tpl = matched[i] ?? first;
-    const q = extractQuestion(container, body, tpl.body, i);
-    if (q === null) return { extraction: { ok: false, reason: 'invalid', templateId: tpl.id }, containers };
-    questions.push(q);
+  let invalidId: string | null = null;
+  for (const [i, c] of candidates.entries()) {
+    const tier1 = bySig.get(skeletonSignature(c.el, isVisible));
+    let match: ContainerMatch | null = null;
+    if (tier1 !== undefined) {
+      const q = extractQuestion(c.el, body, tier1.body, i);
+      if (q !== null) {
+        match = { container: c.el, template: tier1, via: 'signature' };
+        questions.push(q);
+      }
+    }
+    if (match === null) {
+      const tried = new Set<StoredTemplate>();
+      if (tier1 !== undefined) tried.add(tier1);
+      const order = c.owners.map((idx) => templates[idx]).concat(templates);
+      for (const t of order) {
+        if (t === undefined || tried.has(t)) continue;
+        tried.add(t);
+        const q = extractQuestion(c.el, body, t.body, i);
+        if (q === null || !coherent(q)) continue;
+        match = { container: c.el, template: t, via: 'structure' };
+        questions.push(q);
+        break;
+      }
+    }
+    if (match === null && tier1 !== undefined && invalidId === null) invalidId = tier1.id;
+    matches.push(match);
+  }
+
+  const first = matches[0];
+  if (first === undefined || first === null || matches.some((m) => m === null)) {
+    return {
+      extraction: invalidId === null ? { ok: false, reason: 'no-match' } : { ok: false, reason: 'invalid', templateId: invalidId },
+      containers,
+      matches,
+    };
   }
 
   return {
     extraction: {
       ok: true,
-      templateId: first.id,
+      templateId: first.template.id,
       analysis: {
         isQuizPage: true,
         reason: '命中页面模板',
         title: doc.title || null,
         questions,
-        navigation: extractNavigation(body, first.body),
+        navigation: extractNavigation(body, first.template.body),
       } satisfies PageAnalysis,
     },
     containers,
+    matches,
   };
 }
 
 /**
- * 用云端下发的模板在本地抽题：容器骨架签名全部命中才算匹配；命中但结构校验失败
- * 返回 `invalid` 并带模板 id（调用方上报失败）。
+ * 用云端下发的模板在本地抽题：全部可见候选容器都匹配（签名命中或结构兜底）才算匹配；
+ * 签名命中却抽不出题且无其他模板可救时返回 `invalid` 并带模板 id（调用方上报失败）。
  */
 export function applyTemplates(
   doc: Document,
