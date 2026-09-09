@@ -9,7 +9,7 @@ import {
   tableFeatures,
   useTable,
 } from "@tanstack/react-table";
-import { DownloadIcon, PlusIcon, SearchIcon } from "lucide-react";
+import { DownloadIcon, PlusIcon, SearchIcon, Trash2Icon } from "lucide-react";
 import { type FormEvent, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -31,6 +31,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Table,
   TableBody,
@@ -44,6 +45,7 @@ import {
   createExamRoom,
   deleteExamRoom,
   listExamRooms,
+  purgeExamRoom,
   updateExamRoom,
 } from "@/gen/zerx/v1/exam-ExamRoomService_connectquery";
 import { downloadBlob } from "@/lib/download";
@@ -119,10 +121,13 @@ function ExamRoomsPage() {
   const [pageSize, setPageSize] = useState(PAGE_SIZE);
   const [keywordInput, setKeywordInput] = useState("");
   const [keyword, setKeyword] = useState("");
+  // Admin-only trash view: soft-deleted rooms, purgeable for good.
+  const [trash, setTrash] = useState(false);
 
   const { data, isPending } = useQuery(listExamRooms, {
     page: { page, pageSize },
     keyword,
+    deleted: trash,
   });
 
   const rooms = data?.examRooms ?? [];
@@ -159,13 +164,21 @@ function ExamRoomsPage() {
         header: t("common.created"),
         cell: (info) => new Date(info.getValue()).toLocaleString(),
       }),
+      ...(trash
+        ? [
+            columnHelper.accessor("deletedAt", {
+              header: t("examRooms.deletedAt"),
+              cell: (info) => new Date(info.getValue()).toLocaleString(),
+            }),
+          ]
+        : []),
       columnHelper.display({
         id: "actions",
         header: () => <span className="sr-only">{t("common.actions")}</span>,
-        cell: (info) => <ExamRoomRowActions room={info.row.original} />,
+        cell: (info) => <ExamRoomRowActions room={info.row.original} trash={trash} />,
       }),
     ]),
-    [t, isAdmin],
+    [t, isAdmin, trash],
   );
 
   const table = useTable({ features, data: rooms, columns });
@@ -189,20 +202,40 @@ function ExamRoomsPage() {
       </div>
 
       <Card className="flex min-h-0 flex-1 flex-col gap-0 overflow-hidden py-0">
-        <div className="border-b bg-card px-4 py-3"><form className="flex items-center gap-2" onSubmit={applySearch}>
-          <div className="relative w-full max-w-xs">
-            <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              placeholder={t("examRooms.searchPlaceholder")}
-              value={keywordInput}
-              onChange={(e) => setKeywordInput(e.target.value)}
-              className="pl-8"
-            />
-          </div>
-          <Button type="submit" variant="secondary">
-            {t("common.search")}
-          </Button>
-        </form></div>
+        <div className="flex flex-wrap items-center gap-2 border-b bg-card px-4 py-3">
+          <form className="flex items-center gap-2" onSubmit={applySearch}>
+            <div className="relative w-full max-w-xs">
+              <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                placeholder={t("examRooms.searchPlaceholder")}
+                value={keywordInput}
+                onChange={(e) => setKeywordInput(e.target.value)}
+                className="pl-8"
+              />
+            </div>
+            <Button type="submit" variant="secondary">
+              {t("common.search")}
+            </Button>
+          </form>
+          {isAdmin && (
+            <Tabs
+              className="ml-auto"
+              value={trash ? "trash" : "live"}
+              onValueChange={(v) => {
+                setTrash(v === "trash");
+                setPage(1);
+              }}
+            >
+              <TabsList>
+                <TabsTrigger value="live">{t("examRooms.viewLive")}</TabsTrigger>
+                <TabsTrigger value="trash">
+                  <Trash2Icon className="size-4" />
+                  {t("examRooms.viewTrash")}
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+          )}
+        </div>
 
         <Table>
           <TableHeader>{table.getHeaderGroups().map((headerGroup) => (
@@ -330,17 +363,24 @@ function CreateExamRoomDialog() {
   );
 }
 
-function ExamRoomRowActions({ room }: { room: ExamRoom }) {
+function ExamRoomRowActions({ room, trash }: { room: ExamRoom; trash: boolean }) {
   return (
     <div className="flex flex-wrap justify-end gap-1">
-      <Can code="examRoom:export">
-        <ExportExamRoomButton room={room} />
-      </Can>
-      <Can code="examRoom:update">
-        <EditExamRoomDialog room={room} />
-      </Can>
-      <Can code="examRoom:delete">
-        <DeleteExamRoomDialog room={room} />
+      {!trash && (
+        <>
+          <Can code="examRoom:export">
+            <ExportExamRoomButton room={room} />
+          </Can>
+          <Can code="examRoom:update">
+            <EditExamRoomDialog room={room} />
+          </Can>
+          <Can code="examRoom:delete">
+            <DeleteExamRoomDialog room={room} />
+          </Can>
+        </>
+      )}
+      <Can code="examRoom:purge">
+        <PurgeExamRoomDialog room={room} />
       </Can>
     </div>
   );
@@ -468,6 +508,52 @@ function DeleteExamRoomDialog({ room }: { room: ExamRoom }) {
           </Button>
           <Button variant="destructive" disabled={mutation.isPending} onClick={() => void handleDelete()}>
             {t("common.delete")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// PurgeExamRoomDialog permanently removes a room (live or already in the
+// trash) with all its reports, questions and screenshots. Admin only.
+function PurgeExamRoomDialog({ room }: { room: ExamRoom }) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const invalidate = useInvalidateExamRooms();
+  const mutation = useMutation(purgeExamRoom);
+
+  const handlePurge = async () => {
+    try {
+      await mutation.mutateAsync({ id: room.id });
+      toast.success(t("examRooms.purgedToast"));
+      await invalidate();
+      setOpen(false);
+    } catch (err) {
+      toast.error(errMsg(err, t("register.failed")));
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant="ghost" size="sm" className="text-destructive hover:bg-destructive/10 hover:text-destructive">
+          {t("examRooms.purge")}
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{t("examRooms.purgeTitle")}</DialogTitle>
+          <DialogDescription>
+            {t("examRooms.purgeDesc", { name: room.name, count: Number(room.questionCount) })}
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setOpen(false)}>
+            {t("common.cancel")}
+          </Button>
+          <Button variant="destructive" disabled={mutation.isPending} onClick={() => void handlePurge()}>
+            {t("examRooms.purge")}
           </Button>
         </DialogFooter>
       </DialogContent>

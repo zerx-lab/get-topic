@@ -56,6 +56,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { GetQuestionResponse, Question } from "@/gen/zerx/v1/exam_pb";
 import { listExamRooms } from "@/gen/zerx/v1/exam-ExamRoomService_connectquery";
 import {
@@ -63,9 +64,11 @@ import {
   deleteQuestions,
   getQuestion,
   listQuestions,
+  purgeQuestions,
 } from "@/gen/zerx/v1/exam-QuestionService_connectquery";
 import { cn } from "@/lib/utils";
 import { useI18n, type TranslateFn } from "@/lib/i18n";
+import { usePermissions } from "@/lib/permissions";
 
 const PAGE_SIZE = 10;
 const QUESTION_TYPES = ["single", "multiple", "judge", "fill", "short", "unknown"] as const;
@@ -98,6 +101,8 @@ const columnHelper = createColumnHelper<typeof features, Question>();
 
 function QuestionsPage() {
   const { t } = useI18n();
+  const { roles } = usePermissions();
+  const isAdmin = roles.includes("admin");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(PAGE_SIZE);
   const [keywordInput, setKeywordInput] = useState("");
@@ -105,6 +110,9 @@ function QuestionsPage() {
   const [examRoomFilter, setExamRoomFilter] = useState<bigint>(0n);
   const [typeFilter, setTypeFilter] = useState("");
   const [sort, setSort] = useState<"latest" | "index">("latest");
+  // Admin-only trash view: soft-deleted questions, purgeable for good. The
+  // detail dialog only resolves live questions, so row click is off here.
+  const [trash, setTrash] = useState(false);
   const [detailId, setDetailId] = useState<bigint | null>(null);
   const [selected, setSelected] = useState<ReadonlySet<bigint>>(() => new Set());
 
@@ -120,6 +128,7 @@ function QuestionsPage() {
     keyword,
     type: typeFilter,
     sort,
+    deleted: trash,
   });
 
   const questions = useMemo(() => data?.questions ?? [], [data]);
@@ -215,15 +224,23 @@ function QuestionsPage() {
         header: t("common.created"),
         cell: (info) => new Date(info.getValue()).toLocaleString(),
       }),
+      ...(trash
+        ? [
+            columnHelper.accessor("deletedAt", {
+              header: t("questions.deletedAt"),
+              cell: (info) => new Date(info.getValue()).toLocaleString(),
+            }),
+          ]
+        : []),
       columnHelper.display({
         id: "actions",
         header: () => <span className="sr-only">{t("common.actions")}</span>,
         cell: (info) => (
-          <QuestionRowActions question={info.row.original} onView={setDetailId} />
+          <QuestionRowActions question={info.row.original} trash={trash} onView={setDetailId} />
         ),
       }),
     ]),
-    [t, selected, selectedVisible.length, allVisibleSelected, visibleIds],
+    [t, selected, selectedVisible.length, allVisibleSelected, visibleIds, trash],
   );
 
   const table = useTable({ features, data: questions, columns });
@@ -314,12 +331,38 @@ function QuestionsPage() {
             </SelectContent>
           </Select>
 
-          <Can code="question:delete">
-            <BatchDeleteQuestionsDialog
-              ids={selectedVisible}
-              onDeleted={() => setSelected(new Set())}
-            />
-          </Can>
+          {isAdmin && (
+            <Tabs
+              value={trash ? "trash" : "live"}
+              onValueChange={(v) => {
+                setTrash(v === "trash");
+                setSelected(new Set());
+                setPage(1);
+              }}
+            >
+              <TabsList>
+                <TabsTrigger value="live">{t("questions.viewLive")}</TabsTrigger>
+                <TabsTrigger value="trash">
+                  <Trash2Icon className="size-4" />
+                  {t("questions.viewTrash")}
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+          )}
+
+          <div className="ml-auto flex items-center gap-2">
+            {!trash && (
+              <Can code="question:delete">
+                <BatchDeleteQuestionsDialog
+                  ids={selectedVisible}
+                  onDeleted={() => setSelected(new Set())}
+                />
+              </Can>
+            )}
+            <Can code="question:purge">
+              <PurgeQuestionsDialog ids={selectedVisible} batch onPurged={() => setSelected(new Set())} />
+            </Can>
+          </div>
         </div>
 
         <Table>
@@ -351,8 +394,8 @@ function QuestionsPage() {
               table.getRowModel().rows.map((row) => (
                 <TableRow
                   key={row.id}
-                  className="cursor-pointer"
-                  onClick={() => setDetailId(row.original.id)}
+                  className={trash ? undefined : "cursor-pointer"}
+                  onClick={trash ? undefined : () => setDetailId(row.original.id)}
                 >
                   {row.getAllCells().map((cell) => (
                     <TableCell
@@ -387,19 +430,28 @@ function QuestionsPage() {
 
 function QuestionRowActions({
   question,
+  trash,
   onView,
 }: {
   question: Question;
+  trash: boolean;
   onView: (id: bigint) => void;
 }) {
   const { t } = useI18n();
   return (
     <div className="flex flex-wrap justify-end gap-1">
-      <Button variant="ghost" size="sm" onClick={() => onView(question.id)}>
-        {t("questions.view")}
-      </Button>
-      <Can code="question:delete">
-        <DeleteQuestionDialog question={question} />
+      {!trash && (
+        <>
+          <Button variant="ghost" size="sm" onClick={() => onView(question.id)}>
+            {t("questions.view")}
+          </Button>
+          <Can code="question:delete">
+            <DeleteQuestionDialog question={question} />
+          </Can>
+        </>
+      )}
+      <Can code="question:purge">
+        <PurgeQuestionsDialog ids={[question.id]} />
       </Can>
     </div>
   );
@@ -489,6 +541,72 @@ function BatchDeleteQuestionsDialog({ ids, onDeleted }: { ids: bigint[]; onDelet
           </Button>
           <Button variant="destructive" disabled={mutation.isPending} onClick={() => void handleDelete()}>
             {t("common.delete")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// PurgeQuestionsDialog permanently removes the given questions (live or
+// already in the trash). batch renders the toolbar trigger, otherwise the
+// per-row one. Admin only.
+function PurgeQuestionsDialog({
+  ids,
+  batch = false,
+  onPurged,
+}: {
+  ids: bigint[];
+  batch?: boolean;
+  onPurged?: () => void;
+}) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const invalidate = useInvalidateQuestions();
+  const mutation = useMutation(purgeQuestions);
+
+  const handlePurge = async () => {
+    try {
+      const res = await mutation.mutateAsync({ ids });
+      toast.success(t("questions.purgedToast", { count: Number(res.purged) }));
+      onPurged?.();
+      invalidate();
+      setOpen(false);
+    } catch (err) {
+      toast.error(errMsg(err, t("register.failed")));
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        {batch ? (
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={ids.length === 0}
+            className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+          >
+            <Trash2Icon className="size-4" />
+            {t("questions.batchPurge", { count: ids.length })}
+          </Button>
+        ) : (
+          <Button variant="ghost" size="sm" className="text-destructive hover:bg-destructive/10 hover:text-destructive">
+            {t("questions.purge")}
+          </Button>
+        )}
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{t("questions.purgeTitle")}</DialogTitle>
+          <DialogDescription>{t("questions.purgeDesc", { count: ids.length })}</DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setOpen(false)}>
+            {t("common.cancel")}
+          </Button>
+          <Button variant="destructive" disabled={mutation.isPending} onClick={() => void handlePurge()}>
+            {t("questions.purge")}
           </Button>
         </DialogFooter>
       </DialogContent>

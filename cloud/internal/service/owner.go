@@ -107,3 +107,7 @@ func loadOwnedSession(ctx context.Context, db *gorm.DB, id uint64) (model.LiveSe
 func ownedRoomIDs(db *gorm.DB, userID uint64) *gorm.DB {
 	return db.Model(&model.ExamRoom{}).Select("id").Where("owner_id = ?", userID)
 }
+
+// unscoped is a gorm.G Scopes hook that lifts the soft-delete filter (the
+// generics API has no Unscoped()). Used by the admin trash / purge paths.
+func unscoped(st *gorm.Statement) { st.Unscoped = true }

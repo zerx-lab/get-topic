@@ -35,7 +35,10 @@ type ExamRoom struct {
 	UpdatedAt     string `protobuf:"bytes,8,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
 	OwnerId       uint64 `protobuf:"varint,9,opt,name=owner_id,json=ownerId,proto3" json:"owner_id,omitempty"`
 	// Owner's display name; empty when the owner no longer exists.
-	OwnerName     string `protobuf:"bytes,10,opt,name=owner_name,json=ownerName,proto3" json:"owner_name,omitempty"`
+	OwnerName string `protobuf:"bytes,10,opt,name=owner_name,json=ownerName,proto3" json:"owner_name,omitempty"`
+	// Soft-delete time (RFC 3339); empty for live rooms. Only populated when
+	// listing the trash (ListExamRoomsRequest.deleted).
+	DeletedAt     string `protobuf:"bytes,11,opt,name=deleted_at,json=deletedAt,proto3" json:"deleted_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -133,6 +136,13 @@ func (x *ExamRoom) GetOwnerName() string {
 	return ""
 }
 
+func (x *ExamRoom) GetDeletedAt() string {
+	if x != nil {
+		return x.DeletedAt
+	}
+	return ""
+}
+
 type ListExamRoomsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Page  *PageRequest           `protobuf:"bytes,1,opt,name=page,proto3" json:"page,omitempty"`
@@ -140,7 +150,10 @@ type ListExamRoomsRequest struct {
 	Keyword string `protobuf:"bytes,2,opt,name=keyword,proto3" json:"keyword,omitempty"`
 	// Restrict to rooms owned by this user (0 = all). Admin only; ignored
 	// for other callers, who always see just their own rooms.
-	OwnerId       uint64 `protobuf:"varint,3,opt,name=owner_id,json=ownerId,proto3" json:"owner_id,omitempty"`
+	OwnerId uint64 `protobuf:"varint,3,opt,name=owner_id,json=ownerId,proto3" json:"owner_id,omitempty"`
+	// Admin only: list soft-deleted rooms (the trash) instead of live ones.
+	// Ignored for other callers.
+	Deleted       bool `protobuf:"varint,4,opt,name=deleted,proto3" json:"deleted,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -194,6 +207,13 @@ func (x *ListExamRoomsRequest) GetOwnerId() uint64 {
 		return x.OwnerId
 	}
 	return 0
+}
+
+func (x *ListExamRoomsRequest) GetDeleted() bool {
+	if x != nil {
+		return x.Deleted
+	}
+	return false
 }
 
 type ListExamRoomsResponse struct {
@@ -456,6 +476,88 @@ func (*DeleteExamRoomResponse) Descriptor() ([]byte, []int) {
 	return file_zerx_v1_exam_proto_rawDescGZIP(), []int{6}
 }
 
+// PurgeExamRoom hard-deletes a room (live or soft-deleted) together with its
+// reports, questions, live sessions and screenshot files/blobs. Admin only.
+type PurgeExamRoomRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            uint64                 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PurgeExamRoomRequest) Reset() {
+	*x = PurgeExamRoomRequest{}
+	mi := &file_zerx_v1_exam_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PurgeExamRoomRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PurgeExamRoomRequest) ProtoMessage() {}
+
+func (x *PurgeExamRoomRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_zerx_v1_exam_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PurgeExamRoomRequest.ProtoReflect.Descriptor instead.
+func (*PurgeExamRoomRequest) Descriptor() ([]byte, []int) {
+	return file_zerx_v1_exam_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *PurgeExamRoomRequest) GetId() uint64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+type PurgeExamRoomResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PurgeExamRoomResponse) Reset() {
+	*x = PurgeExamRoomResponse{}
+	mi := &file_zerx_v1_exam_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PurgeExamRoomResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PurgeExamRoomResponse) ProtoMessage() {}
+
+func (x *PurgeExamRoomResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_zerx_v1_exam_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PurgeExamRoomResponse.ProtoReflect.Descriptor instead.
+func (*PurgeExamRoomResponse) Descriptor() ([]byte, []int) {
+	return file_zerx_v1_exam_proto_rawDescGZIP(), []int{8}
+}
+
 type QuestionOption struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Label string                 `protobuf:"bytes,1,opt,name=label,proto3" json:"label,omitempty"`
@@ -469,7 +571,7 @@ type QuestionOption struct {
 
 func (x *QuestionOption) Reset() {
 	*x = QuestionOption{}
-	mi := &file_zerx_v1_exam_proto_msgTypes[7]
+	mi := &file_zerx_v1_exam_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -481,7 +583,7 @@ func (x *QuestionOption) String() string {
 func (*QuestionOption) ProtoMessage() {}
 
 func (x *QuestionOption) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_exam_proto_msgTypes[7]
+	mi := &file_zerx_v1_exam_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -494,7 +596,7 @@ func (x *QuestionOption) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QuestionOption.ProtoReflect.Descriptor instead.
 func (*QuestionOption) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_exam_proto_rawDescGZIP(), []int{7}
+	return file_zerx_v1_exam_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *QuestionOption) GetLabel() string {
@@ -540,7 +642,7 @@ type QuestionInput struct {
 
 func (x *QuestionInput) Reset() {
 	*x = QuestionInput{}
-	mi := &file_zerx_v1_exam_proto_msgTypes[8]
+	mi := &file_zerx_v1_exam_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -552,7 +654,7 @@ func (x *QuestionInput) String() string {
 func (*QuestionInput) ProtoMessage() {}
 
 func (x *QuestionInput) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_exam_proto_msgTypes[8]
+	mi := &file_zerx_v1_exam_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -565,7 +667,7 @@ func (x *QuestionInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QuestionInput.ProtoReflect.Descriptor instead.
 func (*QuestionInput) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_exam_proto_rawDescGZIP(), []int{8}
+	return file_zerx_v1_exam_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *QuestionInput) GetIndex() int32 {
@@ -638,7 +740,7 @@ type NavigationInput struct {
 
 func (x *NavigationInput) Reset() {
 	*x = NavigationInput{}
-	mi := &file_zerx_v1_exam_proto_msgTypes[9]
+	mi := &file_zerx_v1_exam_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -650,7 +752,7 @@ func (x *NavigationInput) String() string {
 func (*NavigationInput) ProtoMessage() {}
 
 func (x *NavigationInput) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_exam_proto_msgTypes[9]
+	mi := &file_zerx_v1_exam_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -663,7 +765,7 @@ func (x *NavigationInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NavigationInput.ProtoReflect.Descriptor instead.
 func (*NavigationInput) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_exam_proto_rawDescGZIP(), []int{9}
+	return file_zerx_v1_exam_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *NavigationInput) GetHasNext() bool {
@@ -702,7 +804,7 @@ type ScreenshotInput struct {
 
 func (x *ScreenshotInput) Reset() {
 	*x = ScreenshotInput{}
-	mi := &file_zerx_v1_exam_proto_msgTypes[10]
+	mi := &file_zerx_v1_exam_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -714,7 +816,7 @@ func (x *ScreenshotInput) String() string {
 func (*ScreenshotInput) ProtoMessage() {}
 
 func (x *ScreenshotInput) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_exam_proto_msgTypes[10]
+	mi := &file_zerx_v1_exam_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -727,7 +829,7 @@ func (x *ScreenshotInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScreenshotInput.ProtoReflect.Descriptor instead.
 func (*ScreenshotInput) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_exam_proto_rawDescGZIP(), []int{10}
+	return file_zerx_v1_exam_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *ScreenshotInput) GetData() []byte {
@@ -776,7 +878,7 @@ type NavigationJump struct {
 
 func (x *NavigationJump) Reset() {
 	*x = NavigationJump{}
-	mi := &file_zerx_v1_exam_proto_msgTypes[11]
+	mi := &file_zerx_v1_exam_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -788,7 +890,7 @@ func (x *NavigationJump) String() string {
 func (*NavigationJump) ProtoMessage() {}
 
 func (x *NavigationJump) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_exam_proto_msgTypes[11]
+	mi := &file_zerx_v1_exam_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -801,7 +903,7 @@ func (x *NavigationJump) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NavigationJump.ProtoReflect.Descriptor instead.
 func (*NavigationJump) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_exam_proto_rawDescGZIP(), []int{11}
+	return file_zerx_v1_exam_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *NavigationJump) GetIndex() int32 {
@@ -829,7 +931,7 @@ type PageNavigation struct {
 
 func (x *PageNavigation) Reset() {
 	*x = PageNavigation{}
-	mi := &file_zerx_v1_exam_proto_msgTypes[12]
+	mi := &file_zerx_v1_exam_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -841,7 +943,7 @@ func (x *PageNavigation) String() string {
 func (*PageNavigation) ProtoMessage() {}
 
 func (x *PageNavigation) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_exam_proto_msgTypes[12]
+	mi := &file_zerx_v1_exam_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -854,7 +956,7 @@ func (x *PageNavigation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PageNavigation.ProtoReflect.Descriptor instead.
 func (*PageNavigation) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_exam_proto_rawDescGZIP(), []int{12}
+	return file_zerx_v1_exam_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *PageNavigation) GetNext() string {
@@ -893,7 +995,7 @@ type PageAnalysis struct {
 
 func (x *PageAnalysis) Reset() {
 	*x = PageAnalysis{}
-	mi := &file_zerx_v1_exam_proto_msgTypes[13]
+	mi := &file_zerx_v1_exam_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -905,7 +1007,7 @@ func (x *PageAnalysis) String() string {
 func (*PageAnalysis) ProtoMessage() {}
 
 func (x *PageAnalysis) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_exam_proto_msgTypes[13]
+	mi := &file_zerx_v1_exam_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -918,7 +1020,7 @@ func (x *PageAnalysis) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PageAnalysis.ProtoReflect.Descriptor instead.
 func (*PageAnalysis) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_exam_proto_rawDescGZIP(), []int{13}
+	return file_zerx_v1_exam_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *PageAnalysis) GetIsQuizPage() bool {
@@ -973,7 +1075,7 @@ type AnalyzePageRequest struct {
 
 func (x *AnalyzePageRequest) Reset() {
 	*x = AnalyzePageRequest{}
-	mi := &file_zerx_v1_exam_proto_msgTypes[14]
+	mi := &file_zerx_v1_exam_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -985,7 +1087,7 @@ func (x *AnalyzePageRequest) String() string {
 func (*AnalyzePageRequest) ProtoMessage() {}
 
 func (x *AnalyzePageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_exam_proto_msgTypes[14]
+	mi := &file_zerx_v1_exam_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -998,7 +1100,7 @@ func (x *AnalyzePageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnalyzePageRequest.ProtoReflect.Descriptor instead.
 func (*AnalyzePageRequest) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_exam_proto_rawDescGZIP(), []int{14}
+	return file_zerx_v1_exam_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *AnalyzePageRequest) GetExamRoomId() uint64 {
@@ -1064,7 +1166,7 @@ type AnalyzePageResponse struct {
 
 func (x *AnalyzePageResponse) Reset() {
 	*x = AnalyzePageResponse{}
-	mi := &file_zerx_v1_exam_proto_msgTypes[15]
+	mi := &file_zerx_v1_exam_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1076,7 +1178,7 @@ func (x *AnalyzePageResponse) String() string {
 func (*AnalyzePageResponse) ProtoMessage() {}
 
 func (x *AnalyzePageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_exam_proto_msgTypes[15]
+	mi := &file_zerx_v1_exam_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1089,7 +1191,7 @@ func (x *AnalyzePageResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnalyzePageResponse.ProtoReflect.Descriptor instead.
 func (*AnalyzePageResponse) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_exam_proto_rawDescGZIP(), []int{15}
+	return file_zerx_v1_exam_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *AnalyzePageResponse) GetAnalysis() *PageAnalysis {
@@ -1145,7 +1247,7 @@ type SubmitPageRequest struct {
 
 func (x *SubmitPageRequest) Reset() {
 	*x = SubmitPageRequest{}
-	mi := &file_zerx_v1_exam_proto_msgTypes[16]
+	mi := &file_zerx_v1_exam_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1157,7 +1259,7 @@ func (x *SubmitPageRequest) String() string {
 func (*SubmitPageRequest) ProtoMessage() {}
 
 func (x *SubmitPageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_exam_proto_msgTypes[16]
+	mi := &file_zerx_v1_exam_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1170,7 +1272,7 @@ func (x *SubmitPageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SubmitPageRequest.ProtoReflect.Descriptor instead.
 func (*SubmitPageRequest) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_exam_proto_rawDescGZIP(), []int{16}
+	return file_zerx_v1_exam_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *SubmitPageRequest) GetExamRoomId() uint64 {
@@ -1234,7 +1336,7 @@ type SubmitPageResponse struct {
 
 func (x *SubmitPageResponse) Reset() {
 	*x = SubmitPageResponse{}
-	mi := &file_zerx_v1_exam_proto_msgTypes[17]
+	mi := &file_zerx_v1_exam_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1246,7 +1348,7 @@ func (x *SubmitPageResponse) String() string {
 func (*SubmitPageResponse) ProtoMessage() {}
 
 func (x *SubmitPageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_exam_proto_msgTypes[17]
+	mi := &file_zerx_v1_exam_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1259,7 +1361,7 @@ func (x *SubmitPageResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SubmitPageResponse.ProtoReflect.Descriptor instead.
 func (*SubmitPageResponse) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_exam_proto_rawDescGZIP(), []int{17}
+	return file_zerx_v1_exam_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *SubmitPageResponse) GetReportId() uint64 {
@@ -1304,7 +1406,7 @@ type Screenshot struct {
 
 func (x *Screenshot) Reset() {
 	*x = Screenshot{}
-	mi := &file_zerx_v1_exam_proto_msgTypes[18]
+	mi := &file_zerx_v1_exam_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1316,7 +1418,7 @@ func (x *Screenshot) String() string {
 func (*Screenshot) ProtoMessage() {}
 
 func (x *Screenshot) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_exam_proto_msgTypes[18]
+	mi := &file_zerx_v1_exam_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1329,7 +1431,7 @@ func (x *Screenshot) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Screenshot.ProtoReflect.Descriptor instead.
 func (*Screenshot) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_exam_proto_rawDescGZIP(), []int{18}
+	return file_zerx_v1_exam_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *Screenshot) GetUrl() string {
@@ -1389,7 +1491,7 @@ type Report struct {
 
 func (x *Report) Reset() {
 	*x = Report{}
-	mi := &file_zerx_v1_exam_proto_msgTypes[19]
+	mi := &file_zerx_v1_exam_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1401,7 +1503,7 @@ func (x *Report) String() string {
 func (*Report) ProtoMessage() {}
 
 func (x *Report) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_exam_proto_msgTypes[19]
+	mi := &file_zerx_v1_exam_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1414,7 +1516,7 @@ func (x *Report) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Report.ProtoReflect.Descriptor instead.
 func (*Report) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_exam_proto_rawDescGZIP(), []int{19}
+	return file_zerx_v1_exam_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *Report) GetId() uint64 {
@@ -1524,13 +1626,16 @@ type Question struct {
 	RemoteAnswer     *string `protobuf:"bytes,16,opt,name=remote_answer,json=remoteAnswer,proto3,oneof" json:"remote_answer,omitempty"`
 	RemoteNote       string  `protobuf:"bytes,17,opt,name=remote_note,json=remoteNote,proto3" json:"remote_note,omitempty"`
 	RemoteAnsweredAt string  `protobuf:"bytes,18,opt,name=remote_answered_at,json=remoteAnsweredAt,proto3" json:"remote_answered_at,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// Soft-delete time (RFC 3339); empty for live questions. Only populated
+	// when listing the trash (ListQuestionsRequest.deleted).
+	DeletedAt     string `protobuf:"bytes,19,opt,name=deleted_at,json=deletedAt,proto3" json:"deleted_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Question) Reset() {
 	*x = Question{}
-	mi := &file_zerx_v1_exam_proto_msgTypes[20]
+	mi := &file_zerx_v1_exam_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1542,7 +1647,7 @@ func (x *Question) String() string {
 func (*Question) ProtoMessage() {}
 
 func (x *Question) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_exam_proto_msgTypes[20]
+	mi := &file_zerx_v1_exam_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1555,7 +1660,7 @@ func (x *Question) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Question.ProtoReflect.Descriptor instead.
 func (*Question) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_exam_proto_rawDescGZIP(), []int{20}
+	return file_zerx_v1_exam_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *Question) GetId() uint64 {
@@ -1684,6 +1789,13 @@ func (x *Question) GetRemoteAnsweredAt() string {
 	return ""
 }
 
+func (x *Question) GetDeletedAt() string {
+	if x != nil {
+		return x.DeletedAt
+	}
+	return ""
+}
+
 type ListQuestionsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Page  *PageRequest           `protobuf:"bytes,1,opt,name=page,proto3" json:"page,omitempty"`
@@ -1695,14 +1807,17 @@ type ListQuestionsRequest struct {
 	Type string `protobuf:"bytes,4,opt,name=type,proto3" json:"type,omitempty"`
 	// Row order: "" / "latest" = newest first (id DESC); "index" = by question
 	// number ascending (unset numbers last), then id ASC.
-	Sort          string `protobuf:"bytes,5,opt,name=sort,proto3" json:"sort,omitempty"`
+	Sort string `protobuf:"bytes,5,opt,name=sort,proto3" json:"sort,omitempty"`
+	// Admin only: list soft-deleted questions (the trash) instead of live
+	// ones. Ignored for other callers.
+	Deleted       bool `protobuf:"varint,6,opt,name=deleted,proto3" json:"deleted,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ListQuestionsRequest) Reset() {
 	*x = ListQuestionsRequest{}
-	mi := &file_zerx_v1_exam_proto_msgTypes[21]
+	mi := &file_zerx_v1_exam_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1714,7 +1829,7 @@ func (x *ListQuestionsRequest) String() string {
 func (*ListQuestionsRequest) ProtoMessage() {}
 
 func (x *ListQuestionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_exam_proto_msgTypes[21]
+	mi := &file_zerx_v1_exam_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1727,7 +1842,7 @@ func (x *ListQuestionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListQuestionsRequest.ProtoReflect.Descriptor instead.
 func (*ListQuestionsRequest) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_exam_proto_rawDescGZIP(), []int{21}
+	return file_zerx_v1_exam_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *ListQuestionsRequest) GetPage() *PageRequest {
@@ -1765,6 +1880,13 @@ func (x *ListQuestionsRequest) GetSort() string {
 	return ""
 }
 
+func (x *ListQuestionsRequest) GetDeleted() bool {
+	if x != nil {
+		return x.Deleted
+	}
+	return false
+}
+
 type ListQuestionsResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Questions     []*Question            `protobuf:"bytes,1,rep,name=questions,proto3" json:"questions,omitempty"`
@@ -1775,7 +1897,7 @@ type ListQuestionsResponse struct {
 
 func (x *ListQuestionsResponse) Reset() {
 	*x = ListQuestionsResponse{}
-	mi := &file_zerx_v1_exam_proto_msgTypes[22]
+	mi := &file_zerx_v1_exam_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1787,7 +1909,7 @@ func (x *ListQuestionsResponse) String() string {
 func (*ListQuestionsResponse) ProtoMessage() {}
 
 func (x *ListQuestionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_exam_proto_msgTypes[22]
+	mi := &file_zerx_v1_exam_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1800,7 +1922,7 @@ func (x *ListQuestionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListQuestionsResponse.ProtoReflect.Descriptor instead.
 func (*ListQuestionsResponse) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_exam_proto_rawDescGZIP(), []int{22}
+	return file_zerx_v1_exam_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *ListQuestionsResponse) GetQuestions() []*Question {
@@ -1826,7 +1948,7 @@ type GetQuestionRequest struct {
 
 func (x *GetQuestionRequest) Reset() {
 	*x = GetQuestionRequest{}
-	mi := &file_zerx_v1_exam_proto_msgTypes[23]
+	mi := &file_zerx_v1_exam_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1838,7 +1960,7 @@ func (x *GetQuestionRequest) String() string {
 func (*GetQuestionRequest) ProtoMessage() {}
 
 func (x *GetQuestionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_exam_proto_msgTypes[23]
+	mi := &file_zerx_v1_exam_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1851,7 +1973,7 @@ func (x *GetQuestionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetQuestionRequest.ProtoReflect.Descriptor instead.
 func (*GetQuestionRequest) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_exam_proto_rawDescGZIP(), []int{23}
+	return file_zerx_v1_exam_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *GetQuestionRequest) GetId() uint64 {
@@ -1872,7 +1994,7 @@ type GetQuestionResponse struct {
 
 func (x *GetQuestionResponse) Reset() {
 	*x = GetQuestionResponse{}
-	mi := &file_zerx_v1_exam_proto_msgTypes[24]
+	mi := &file_zerx_v1_exam_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1884,7 +2006,7 @@ func (x *GetQuestionResponse) String() string {
 func (*GetQuestionResponse) ProtoMessage() {}
 
 func (x *GetQuestionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_exam_proto_msgTypes[24]
+	mi := &file_zerx_v1_exam_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1897,7 +2019,7 @@ func (x *GetQuestionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetQuestionResponse.ProtoReflect.Descriptor instead.
 func (*GetQuestionResponse) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_exam_proto_rawDescGZIP(), []int{24}
+	return file_zerx_v1_exam_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *GetQuestionResponse) GetQuestion() *Question {
@@ -1930,7 +2052,7 @@ type DeleteQuestionRequest struct {
 
 func (x *DeleteQuestionRequest) Reset() {
 	*x = DeleteQuestionRequest{}
-	mi := &file_zerx_v1_exam_proto_msgTypes[25]
+	mi := &file_zerx_v1_exam_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1942,7 +2064,7 @@ func (x *DeleteQuestionRequest) String() string {
 func (*DeleteQuestionRequest) ProtoMessage() {}
 
 func (x *DeleteQuestionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_exam_proto_msgTypes[25]
+	mi := &file_zerx_v1_exam_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1955,7 +2077,7 @@ func (x *DeleteQuestionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteQuestionRequest.ProtoReflect.Descriptor instead.
 func (*DeleteQuestionRequest) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_exam_proto_rawDescGZIP(), []int{25}
+	return file_zerx_v1_exam_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *DeleteQuestionRequest) GetId() uint64 {
@@ -1973,7 +2095,7 @@ type DeleteQuestionResponse struct {
 
 func (x *DeleteQuestionResponse) Reset() {
 	*x = DeleteQuestionResponse{}
-	mi := &file_zerx_v1_exam_proto_msgTypes[26]
+	mi := &file_zerx_v1_exam_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1985,7 +2107,7 @@ func (x *DeleteQuestionResponse) String() string {
 func (*DeleteQuestionResponse) ProtoMessage() {}
 
 func (x *DeleteQuestionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_exam_proto_msgTypes[26]
+	mi := &file_zerx_v1_exam_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1998,7 +2120,7 @@ func (x *DeleteQuestionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteQuestionResponse.ProtoReflect.Descriptor instead.
 func (*DeleteQuestionResponse) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_exam_proto_rawDescGZIP(), []int{26}
+	return file_zerx_v1_exam_proto_rawDescGZIP(), []int{28}
 }
 
 type DeleteQuestionsRequest struct {
@@ -2010,7 +2132,7 @@ type DeleteQuestionsRequest struct {
 
 func (x *DeleteQuestionsRequest) Reset() {
 	*x = DeleteQuestionsRequest{}
-	mi := &file_zerx_v1_exam_proto_msgTypes[27]
+	mi := &file_zerx_v1_exam_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2022,7 +2144,7 @@ func (x *DeleteQuestionsRequest) String() string {
 func (*DeleteQuestionsRequest) ProtoMessage() {}
 
 func (x *DeleteQuestionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_exam_proto_msgTypes[27]
+	mi := &file_zerx_v1_exam_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2035,7 +2157,7 @@ func (x *DeleteQuestionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteQuestionsRequest.ProtoReflect.Descriptor instead.
 func (*DeleteQuestionsRequest) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_exam_proto_rawDescGZIP(), []int{27}
+	return file_zerx_v1_exam_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *DeleteQuestionsRequest) GetIds() []uint64 {
@@ -2055,7 +2177,7 @@ type DeleteQuestionsResponse struct {
 
 func (x *DeleteQuestionsResponse) Reset() {
 	*x = DeleteQuestionsResponse{}
-	mi := &file_zerx_v1_exam_proto_msgTypes[28]
+	mi := &file_zerx_v1_exam_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2067,7 +2189,7 @@ func (x *DeleteQuestionsResponse) String() string {
 func (*DeleteQuestionsResponse) ProtoMessage() {}
 
 func (x *DeleteQuestionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_exam_proto_msgTypes[28]
+	mi := &file_zerx_v1_exam_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2080,7 +2202,7 @@ func (x *DeleteQuestionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteQuestionsResponse.ProtoReflect.Descriptor instead.
 func (*DeleteQuestionsResponse) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_exam_proto_rawDescGZIP(), []int{28}
+	return file_zerx_v1_exam_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *DeleteQuestionsResponse) GetDeleted() int64 {
@@ -2090,11 +2212,102 @@ func (x *DeleteQuestionsResponse) GetDeleted() int64 {
 	return 0
 }
 
+// PurgeQuestions hard-deletes questions by id, whether live or already
+// soft-deleted. Admin only.
+type PurgeQuestionsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Ids           []uint64               `protobuf:"varint,1,rep,packed,name=ids,proto3" json:"ids,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PurgeQuestionsRequest) Reset() {
+	*x = PurgeQuestionsRequest{}
+	mi := &file_zerx_v1_exam_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PurgeQuestionsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PurgeQuestionsRequest) ProtoMessage() {}
+
+func (x *PurgeQuestionsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_zerx_v1_exam_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PurgeQuestionsRequest.ProtoReflect.Descriptor instead.
+func (*PurgeQuestionsRequest) Descriptor() ([]byte, []int) {
+	return file_zerx_v1_exam_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *PurgeQuestionsRequest) GetIds() []uint64 {
+	if x != nil {
+		return x.Ids
+	}
+	return nil
+}
+
+type PurgeQuestionsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Number of rows actually removed (unknown ids are skipped).
+	Purged        int64 `protobuf:"varint,1,opt,name=purged,proto3" json:"purged,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PurgeQuestionsResponse) Reset() {
+	*x = PurgeQuestionsResponse{}
+	mi := &file_zerx_v1_exam_proto_msgTypes[32]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PurgeQuestionsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PurgeQuestionsResponse) ProtoMessage() {}
+
+func (x *PurgeQuestionsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_zerx_v1_exam_proto_msgTypes[32]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PurgeQuestionsResponse.ProtoReflect.Descriptor instead.
+func (*PurgeQuestionsResponse) Descriptor() ([]byte, []int) {
+	return file_zerx_v1_exam_proto_rawDescGZIP(), []int{32}
+}
+
+func (x *PurgeQuestionsResponse) GetPurged() int64 {
+	if x != nil {
+		return x.Purged
+	}
+	return 0
+}
+
 var File_zerx_v1_exam_proto protoreflect.FileDescriptor
 
 const file_zerx_v1_exam_proto_rawDesc = "" +
 	"\n" +
-	"\x12zerx/v1/exam.proto\x12\azerx.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\x14zerx/v1/common.proto\"\x8d\x02\n" +
+	"\x12zerx/v1/exam.proto\x12\azerx.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\x14zerx/v1/common.proto\"\xac\x02\n" +
 	"\bExamRoom\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x04R\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
@@ -2108,11 +2321,14 @@ const file_zerx_v1_exam_proto_rawDesc = "" +
 	"\bowner_id\x18\t \x01(\x04R\aownerId\x12\x1d\n" +
 	"\n" +
 	"owner_name\x18\n" +
-	" \x01(\tR\townerNameJ\x04\b\x03\x10\x04\"u\n" +
+	" \x01(\tR\townerName\x12\x1d\n" +
+	"\n" +
+	"deleted_at\x18\v \x01(\tR\tdeletedAtJ\x04\b\x03\x10\x04\"\x8f\x01\n" +
 	"\x14ListExamRoomsRequest\x12(\n" +
 	"\x04page\x18\x01 \x01(\v2\x14.zerx.v1.PageRequestR\x04page\x12\x18\n" +
 	"\akeyword\x18\x02 \x01(\tR\akeyword\x12\x19\n" +
-	"\bowner_id\x18\x03 \x01(\x04R\aownerId\"_\n" +
+	"\bowner_id\x18\x03 \x01(\x04R\aownerId\x12\x18\n" +
+	"\adeleted\x18\x04 \x01(\bR\adeleted\"_\n" +
 	"\x15ListExamRoomsResponse\x120\n" +
 	"\n" +
 	"exam_rooms\x18\x01 \x03(\v2\x11.zerx.v1.ExamRoomR\texamRooms\x12\x14\n" +
@@ -2128,7 +2344,10 @@ const file_zerx_v1_exam_proto_rawDesc = "" +
 	"\x06status\x18\x04 \x01(\bR\x06status\"0\n" +
 	"\x15DeleteExamRoomRequest\x12\x17\n" +
 	"\x02id\x18\x01 \x01(\x04B\a\xbaH\x042\x02 \x00R\x02id\"\x18\n" +
-	"\x16DeleteExamRoomResponse\"Y\n" +
+	"\x16DeleteExamRoomResponse\"/\n" +
+	"\x14PurgeExamRoomRequest\x12\x17\n" +
+	"\x02id\x18\x01 \x01(\x04B\a\xbaH\x042\x02 \x00R\x02id\"\x17\n" +
+	"\x15PurgeExamRoomResponse\"Y\n" +
 	"\x0eQuestionOption\x12\x14\n" +
 	"\x05label\x18\x01 \x01(\tR\x05label\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12\x15\n" +
@@ -2247,7 +2466,7 @@ const file_zerx_v1_exam_proto_rawDesc = "" +
 	"\vtemplate_id\x18\f \x01(\x04R\n" +
 	"templateIdB\x11\n" +
 	"\x0f_analysis_titleB\r\n" +
-	"\v_screenshot\"\x95\x05\n" +
+	"\v_screenshot\"\xb4\x05\n" +
 	"\bQuestion\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x04R\x02id\x12 \n" +
 	"\fexam_room_id\x18\x02 \x01(\x04R\n" +
@@ -2272,19 +2491,22 @@ const file_zerx_v1_exam_proto_rawDesc = "" +
 	"\rremote_answer\x18\x10 \x01(\tH\x04R\fremoteAnswer\x88\x01\x01\x12\x1f\n" +
 	"\vremote_note\x18\x11 \x01(\tR\n" +
 	"remoteNote\x12,\n" +
-	"\x12remote_answered_at\x18\x12 \x01(\tR\x10remoteAnsweredAtB\b\n" +
+	"\x12remote_answered_at\x18\x12 \x01(\tR\x10remoteAnsweredAt\x12\x1d\n" +
+	"\n" +
+	"deleted_at\x18\x13 \x01(\tR\tdeletedAtB\b\n" +
 	"\x06_indexB\b\n" +
 	"\x06_scoreB\t\n" +
 	"\a_answerB\x0e\n" +
 	"\f_user_answerB\x10\n" +
-	"\x0e_remote_answer\"\xf4\x01\n" +
+	"\x0e_remote_answer\"\x8e\x02\n" +
 	"\x14ListQuestionsRequest\x12(\n" +
 	"\x04page\x18\x01 \x01(\v2\x14.zerx.v1.PageRequestR\x04page\x12 \n" +
 	"\fexam_room_id\x18\x02 \x01(\x04R\n" +
 	"examRoomId\x12\x18\n" +
 	"\akeyword\x18\x03 \x01(\tR\akeyword\x12J\n" +
 	"\x04type\x18\x04 \x01(\tB6\xbaH3r1R\x00R\x06singleR\bmultipleR\x05judgeR\x04fillR\x05shortR\aunknownR\x04type\x12*\n" +
-	"\x04sort\x18\x05 \x01(\tB\x16\xbaH\x13r\x11R\x00R\x06latestR\x05indexR\x04sort\"^\n" +
+	"\x04sort\x18\x05 \x01(\tB\x16\xbaH\x13r\x11R\x00R\x06latestR\x05indexR\x04sort\x12\x18\n" +
+	"\adeleted\x18\x06 \x01(\bR\adeleted\"^\n" +
 	"\x15ListQuestionsResponse\x12/\n" +
 	"\tquestions\x18\x01 \x03(\v2\x11.zerx.v1.QuestionR\tquestions\x12\x14\n" +
 	"\x05total\x18\x02 \x01(\x03R\x05total\"-\n" +
@@ -2300,12 +2522,17 @@ const file_zerx_v1_exam_proto_rawDesc = "" +
 	"\x16DeleteQuestionsRequest\x12%\n" +
 	"\x03ids\x18\x01 \x03(\x04B\x13\xbaH\x10\x92\x01\r\b\x01\x10\xf4\x03\x18\x01\"\x042\x02 \x00R\x03ids\"3\n" +
 	"\x17DeleteQuestionsResponse\x12\x18\n" +
-	"\adeleted\x18\x01 \x01(\x03R\adeleted2\xbe\x02\n" +
+	"\adeleted\x18\x01 \x01(\x03R\adeleted\">\n" +
+	"\x15PurgeQuestionsRequest\x12%\n" +
+	"\x03ids\x18\x01 \x03(\x04B\x13\xbaH\x10\x92\x01\r\b\x01\x10\xf4\x03\x18\x01\"\x042\x02 \x00R\x03ids\"0\n" +
+	"\x16PurgeQuestionsResponse\x12\x16\n" +
+	"\x06purged\x18\x01 \x01(\x03R\x06purged2\x8e\x03\n" +
 	"\x0fExamRoomService\x12N\n" +
 	"\rListExamRooms\x12\x1d.zerx.v1.ListExamRoomsRequest\x1a\x1e.zerx.v1.ListExamRoomsResponse\x12C\n" +
 	"\x0eCreateExamRoom\x12\x1e.zerx.v1.CreateExamRoomRequest\x1a\x11.zerx.v1.ExamRoom\x12C\n" +
 	"\x0eUpdateExamRoom\x12\x1e.zerx.v1.UpdateExamRoomRequest\x1a\x11.zerx.v1.ExamRoom\x12Q\n" +
-	"\x0eDeleteExamRoom\x12\x1e.zerx.v1.DeleteExamRoomRequest\x1a\x1f.zerx.v1.DeleteExamRoomResponse2\xe5\x03\n" +
+	"\x0eDeleteExamRoom\x12\x1e.zerx.v1.DeleteExamRoomRequest\x1a\x1f.zerx.v1.DeleteExamRoomResponse\x12N\n" +
+	"\rPurgeExamRoom\x12\x1d.zerx.v1.PurgeExamRoomRequest\x1a\x1e.zerx.v1.PurgeExamRoomResponse2\xb8\x04\n" +
 	"\x0fQuestionService\x12H\n" +
 	"\vAnalyzePage\x12\x1b.zerx.v1.AnalyzePageRequest\x1a\x1c.zerx.v1.AnalyzePageResponse\x12E\n" +
 	"\n" +
@@ -2313,7 +2540,8 @@ const file_zerx_v1_exam_proto_rawDesc = "" +
 	"\rListQuestions\x12\x1d.zerx.v1.ListQuestionsRequest\x1a\x1e.zerx.v1.ListQuestionsResponse\x12H\n" +
 	"\vGetQuestion\x12\x1b.zerx.v1.GetQuestionRequest\x1a\x1c.zerx.v1.GetQuestionResponse\x12Q\n" +
 	"\x0eDeleteQuestion\x12\x1e.zerx.v1.DeleteQuestionRequest\x1a\x1f.zerx.v1.DeleteQuestionResponse\x12T\n" +
-	"\x0fDeleteQuestions\x12\x1f.zerx.v1.DeleteQuestionsRequest\x1a .zerx.v1.DeleteQuestionsResponseB5Z3github.com/zerx-lab/get-topic/gen/go/zerx/v1;zerxv1b\x06proto3"
+	"\x0fDeleteQuestions\x12\x1f.zerx.v1.DeleteQuestionsRequest\x1a .zerx.v1.DeleteQuestionsResponse\x12Q\n" +
+	"\x0ePurgeQuestions\x12\x1e.zerx.v1.PurgeQuestionsRequest\x1a\x1f.zerx.v1.PurgeQuestionsResponseB5Z3github.com/zerx-lab/get-topic/gen/go/zerx/v1;zerxv1b\x06proto3"
 
 var (
 	file_zerx_v1_exam_proto_rawDescOnce sync.Once
@@ -2327,7 +2555,7 @@ func file_zerx_v1_exam_proto_rawDescGZIP() []byte {
 	return file_zerx_v1_exam_proto_rawDescData
 }
 
-var file_zerx_v1_exam_proto_msgTypes = make([]protoimpl.MessageInfo, 29)
+var file_zerx_v1_exam_proto_msgTypes = make([]protoimpl.MessageInfo, 33)
 var file_zerx_v1_exam_proto_goTypes = []any{
 	(*ExamRoom)(nil),                // 0: zerx.v1.ExamRoom
 	(*ListExamRoomsRequest)(nil),    // 1: zerx.v1.ListExamRoomsRequest
@@ -2336,74 +2564,82 @@ var file_zerx_v1_exam_proto_goTypes = []any{
 	(*UpdateExamRoomRequest)(nil),   // 4: zerx.v1.UpdateExamRoomRequest
 	(*DeleteExamRoomRequest)(nil),   // 5: zerx.v1.DeleteExamRoomRequest
 	(*DeleteExamRoomResponse)(nil),  // 6: zerx.v1.DeleteExamRoomResponse
-	(*QuestionOption)(nil),          // 7: zerx.v1.QuestionOption
-	(*QuestionInput)(nil),           // 8: zerx.v1.QuestionInput
-	(*NavigationInput)(nil),         // 9: zerx.v1.NavigationInput
-	(*ScreenshotInput)(nil),         // 10: zerx.v1.ScreenshotInput
-	(*NavigationJump)(nil),          // 11: zerx.v1.NavigationJump
-	(*PageNavigation)(nil),          // 12: zerx.v1.PageNavigation
-	(*PageAnalysis)(nil),            // 13: zerx.v1.PageAnalysis
-	(*AnalyzePageRequest)(nil),      // 14: zerx.v1.AnalyzePageRequest
-	(*AnalyzePageResponse)(nil),     // 15: zerx.v1.AnalyzePageResponse
-	(*SubmitPageRequest)(nil),       // 16: zerx.v1.SubmitPageRequest
-	(*SubmitPageResponse)(nil),      // 17: zerx.v1.SubmitPageResponse
-	(*Screenshot)(nil),              // 18: zerx.v1.Screenshot
-	(*Report)(nil),                  // 19: zerx.v1.Report
-	(*Question)(nil),                // 20: zerx.v1.Question
-	(*ListQuestionsRequest)(nil),    // 21: zerx.v1.ListQuestionsRequest
-	(*ListQuestionsResponse)(nil),   // 22: zerx.v1.ListQuestionsResponse
-	(*GetQuestionRequest)(nil),      // 23: zerx.v1.GetQuestionRequest
-	(*GetQuestionResponse)(nil),     // 24: zerx.v1.GetQuestionResponse
-	(*DeleteQuestionRequest)(nil),   // 25: zerx.v1.DeleteQuestionRequest
-	(*DeleteQuestionResponse)(nil),  // 26: zerx.v1.DeleteQuestionResponse
-	(*DeleteQuestionsRequest)(nil),  // 27: zerx.v1.DeleteQuestionsRequest
-	(*DeleteQuestionsResponse)(nil), // 28: zerx.v1.DeleteQuestionsResponse
-	(*PageRequest)(nil),             // 29: zerx.v1.PageRequest
-	(*structpb.Struct)(nil),         // 30: google.protobuf.Struct
+	(*PurgeExamRoomRequest)(nil),    // 7: zerx.v1.PurgeExamRoomRequest
+	(*PurgeExamRoomResponse)(nil),   // 8: zerx.v1.PurgeExamRoomResponse
+	(*QuestionOption)(nil),          // 9: zerx.v1.QuestionOption
+	(*QuestionInput)(nil),           // 10: zerx.v1.QuestionInput
+	(*NavigationInput)(nil),         // 11: zerx.v1.NavigationInput
+	(*ScreenshotInput)(nil),         // 12: zerx.v1.ScreenshotInput
+	(*NavigationJump)(nil),          // 13: zerx.v1.NavigationJump
+	(*PageNavigation)(nil),          // 14: zerx.v1.PageNavigation
+	(*PageAnalysis)(nil),            // 15: zerx.v1.PageAnalysis
+	(*AnalyzePageRequest)(nil),      // 16: zerx.v1.AnalyzePageRequest
+	(*AnalyzePageResponse)(nil),     // 17: zerx.v1.AnalyzePageResponse
+	(*SubmitPageRequest)(nil),       // 18: zerx.v1.SubmitPageRequest
+	(*SubmitPageResponse)(nil),      // 19: zerx.v1.SubmitPageResponse
+	(*Screenshot)(nil),              // 20: zerx.v1.Screenshot
+	(*Report)(nil),                  // 21: zerx.v1.Report
+	(*Question)(nil),                // 22: zerx.v1.Question
+	(*ListQuestionsRequest)(nil),    // 23: zerx.v1.ListQuestionsRequest
+	(*ListQuestionsResponse)(nil),   // 24: zerx.v1.ListQuestionsResponse
+	(*GetQuestionRequest)(nil),      // 25: zerx.v1.GetQuestionRequest
+	(*GetQuestionResponse)(nil),     // 26: zerx.v1.GetQuestionResponse
+	(*DeleteQuestionRequest)(nil),   // 27: zerx.v1.DeleteQuestionRequest
+	(*DeleteQuestionResponse)(nil),  // 28: zerx.v1.DeleteQuestionResponse
+	(*DeleteQuestionsRequest)(nil),  // 29: zerx.v1.DeleteQuestionsRequest
+	(*DeleteQuestionsResponse)(nil), // 30: zerx.v1.DeleteQuestionsResponse
+	(*PurgeQuestionsRequest)(nil),   // 31: zerx.v1.PurgeQuestionsRequest
+	(*PurgeQuestionsResponse)(nil),  // 32: zerx.v1.PurgeQuestionsResponse
+	(*PageRequest)(nil),             // 33: zerx.v1.PageRequest
+	(*structpb.Struct)(nil),         // 34: google.protobuf.Struct
 }
 var file_zerx_v1_exam_proto_depIdxs = []int32{
-	29, // 0: zerx.v1.ListExamRoomsRequest.page:type_name -> zerx.v1.PageRequest
+	33, // 0: zerx.v1.ListExamRoomsRequest.page:type_name -> zerx.v1.PageRequest
 	0,  // 1: zerx.v1.ListExamRoomsResponse.exam_rooms:type_name -> zerx.v1.ExamRoom
-	7,  // 2: zerx.v1.QuestionInput.options:type_name -> zerx.v1.QuestionOption
-	30, // 3: zerx.v1.QuestionInput.extra:type_name -> google.protobuf.Struct
-	11, // 4: zerx.v1.PageNavigation.jumps:type_name -> zerx.v1.NavigationJump
-	8,  // 5: zerx.v1.PageAnalysis.questions:type_name -> zerx.v1.QuestionInput
-	12, // 6: zerx.v1.PageAnalysis.navigation:type_name -> zerx.v1.PageNavigation
-	10, // 7: zerx.v1.AnalyzePageRequest.screenshot:type_name -> zerx.v1.ScreenshotInput
-	13, // 8: zerx.v1.AnalyzePageResponse.analysis:type_name -> zerx.v1.PageAnalysis
-	13, // 9: zerx.v1.SubmitPageRequest.analysis:type_name -> zerx.v1.PageAnalysis
-	10, // 10: zerx.v1.SubmitPageRequest.screenshot:type_name -> zerx.v1.ScreenshotInput
-	18, // 11: zerx.v1.Report.screenshot:type_name -> zerx.v1.Screenshot
-	9,  // 12: zerx.v1.Report.navigation:type_name -> zerx.v1.NavigationInput
-	7,  // 13: zerx.v1.Question.options:type_name -> zerx.v1.QuestionOption
-	30, // 14: zerx.v1.Question.extra:type_name -> google.protobuf.Struct
-	29, // 15: zerx.v1.ListQuestionsRequest.page:type_name -> zerx.v1.PageRequest
-	20, // 16: zerx.v1.ListQuestionsResponse.questions:type_name -> zerx.v1.Question
-	20, // 17: zerx.v1.GetQuestionResponse.question:type_name -> zerx.v1.Question
-	19, // 18: zerx.v1.GetQuestionResponse.report:type_name -> zerx.v1.Report
+	9,  // 2: zerx.v1.QuestionInput.options:type_name -> zerx.v1.QuestionOption
+	34, // 3: zerx.v1.QuestionInput.extra:type_name -> google.protobuf.Struct
+	13, // 4: zerx.v1.PageNavigation.jumps:type_name -> zerx.v1.NavigationJump
+	10, // 5: zerx.v1.PageAnalysis.questions:type_name -> zerx.v1.QuestionInput
+	14, // 6: zerx.v1.PageAnalysis.navigation:type_name -> zerx.v1.PageNavigation
+	12, // 7: zerx.v1.AnalyzePageRequest.screenshot:type_name -> zerx.v1.ScreenshotInput
+	15, // 8: zerx.v1.AnalyzePageResponse.analysis:type_name -> zerx.v1.PageAnalysis
+	15, // 9: zerx.v1.SubmitPageRequest.analysis:type_name -> zerx.v1.PageAnalysis
+	12, // 10: zerx.v1.SubmitPageRequest.screenshot:type_name -> zerx.v1.ScreenshotInput
+	20, // 11: zerx.v1.Report.screenshot:type_name -> zerx.v1.Screenshot
+	11, // 12: zerx.v1.Report.navigation:type_name -> zerx.v1.NavigationInput
+	9,  // 13: zerx.v1.Question.options:type_name -> zerx.v1.QuestionOption
+	34, // 14: zerx.v1.Question.extra:type_name -> google.protobuf.Struct
+	33, // 15: zerx.v1.ListQuestionsRequest.page:type_name -> zerx.v1.PageRequest
+	22, // 16: zerx.v1.ListQuestionsResponse.questions:type_name -> zerx.v1.Question
+	22, // 17: zerx.v1.GetQuestionResponse.question:type_name -> zerx.v1.Question
+	21, // 18: zerx.v1.GetQuestionResponse.report:type_name -> zerx.v1.Report
 	0,  // 19: zerx.v1.GetQuestionResponse.exam_room:type_name -> zerx.v1.ExamRoom
 	1,  // 20: zerx.v1.ExamRoomService.ListExamRooms:input_type -> zerx.v1.ListExamRoomsRequest
 	3,  // 21: zerx.v1.ExamRoomService.CreateExamRoom:input_type -> zerx.v1.CreateExamRoomRequest
 	4,  // 22: zerx.v1.ExamRoomService.UpdateExamRoom:input_type -> zerx.v1.UpdateExamRoomRequest
 	5,  // 23: zerx.v1.ExamRoomService.DeleteExamRoom:input_type -> zerx.v1.DeleteExamRoomRequest
-	14, // 24: zerx.v1.QuestionService.AnalyzePage:input_type -> zerx.v1.AnalyzePageRequest
-	16, // 25: zerx.v1.QuestionService.SubmitPage:input_type -> zerx.v1.SubmitPageRequest
-	21, // 26: zerx.v1.QuestionService.ListQuestions:input_type -> zerx.v1.ListQuestionsRequest
-	23, // 27: zerx.v1.QuestionService.GetQuestion:input_type -> zerx.v1.GetQuestionRequest
-	25, // 28: zerx.v1.QuestionService.DeleteQuestion:input_type -> zerx.v1.DeleteQuestionRequest
-	27, // 29: zerx.v1.QuestionService.DeleteQuestions:input_type -> zerx.v1.DeleteQuestionsRequest
-	2,  // 30: zerx.v1.ExamRoomService.ListExamRooms:output_type -> zerx.v1.ListExamRoomsResponse
-	0,  // 31: zerx.v1.ExamRoomService.CreateExamRoom:output_type -> zerx.v1.ExamRoom
-	0,  // 32: zerx.v1.ExamRoomService.UpdateExamRoom:output_type -> zerx.v1.ExamRoom
-	6,  // 33: zerx.v1.ExamRoomService.DeleteExamRoom:output_type -> zerx.v1.DeleteExamRoomResponse
-	15, // 34: zerx.v1.QuestionService.AnalyzePage:output_type -> zerx.v1.AnalyzePageResponse
-	17, // 35: zerx.v1.QuestionService.SubmitPage:output_type -> zerx.v1.SubmitPageResponse
-	22, // 36: zerx.v1.QuestionService.ListQuestions:output_type -> zerx.v1.ListQuestionsResponse
-	24, // 37: zerx.v1.QuestionService.GetQuestion:output_type -> zerx.v1.GetQuestionResponse
-	26, // 38: zerx.v1.QuestionService.DeleteQuestion:output_type -> zerx.v1.DeleteQuestionResponse
-	28, // 39: zerx.v1.QuestionService.DeleteQuestions:output_type -> zerx.v1.DeleteQuestionsResponse
-	30, // [30:40] is the sub-list for method output_type
-	20, // [20:30] is the sub-list for method input_type
+	7,  // 24: zerx.v1.ExamRoomService.PurgeExamRoom:input_type -> zerx.v1.PurgeExamRoomRequest
+	16, // 25: zerx.v1.QuestionService.AnalyzePage:input_type -> zerx.v1.AnalyzePageRequest
+	18, // 26: zerx.v1.QuestionService.SubmitPage:input_type -> zerx.v1.SubmitPageRequest
+	23, // 27: zerx.v1.QuestionService.ListQuestions:input_type -> zerx.v1.ListQuestionsRequest
+	25, // 28: zerx.v1.QuestionService.GetQuestion:input_type -> zerx.v1.GetQuestionRequest
+	27, // 29: zerx.v1.QuestionService.DeleteQuestion:input_type -> zerx.v1.DeleteQuestionRequest
+	29, // 30: zerx.v1.QuestionService.DeleteQuestions:input_type -> zerx.v1.DeleteQuestionsRequest
+	31, // 31: zerx.v1.QuestionService.PurgeQuestions:input_type -> zerx.v1.PurgeQuestionsRequest
+	2,  // 32: zerx.v1.ExamRoomService.ListExamRooms:output_type -> zerx.v1.ListExamRoomsResponse
+	0,  // 33: zerx.v1.ExamRoomService.CreateExamRoom:output_type -> zerx.v1.ExamRoom
+	0,  // 34: zerx.v1.ExamRoomService.UpdateExamRoom:output_type -> zerx.v1.ExamRoom
+	6,  // 35: zerx.v1.ExamRoomService.DeleteExamRoom:output_type -> zerx.v1.DeleteExamRoomResponse
+	8,  // 36: zerx.v1.ExamRoomService.PurgeExamRoom:output_type -> zerx.v1.PurgeExamRoomResponse
+	17, // 37: zerx.v1.QuestionService.AnalyzePage:output_type -> zerx.v1.AnalyzePageResponse
+	19, // 38: zerx.v1.QuestionService.SubmitPage:output_type -> zerx.v1.SubmitPageResponse
+	24, // 39: zerx.v1.QuestionService.ListQuestions:output_type -> zerx.v1.ListQuestionsResponse
+	26, // 40: zerx.v1.QuestionService.GetQuestion:output_type -> zerx.v1.GetQuestionResponse
+	28, // 41: zerx.v1.QuestionService.DeleteQuestion:output_type -> zerx.v1.DeleteQuestionResponse
+	30, // 42: zerx.v1.QuestionService.DeleteQuestions:output_type -> zerx.v1.DeleteQuestionsResponse
+	32, // 43: zerx.v1.QuestionService.PurgeQuestions:output_type -> zerx.v1.PurgeQuestionsResponse
+	32, // [32:44] is the sub-list for method output_type
+	20, // [20:32] is the sub-list for method input_type
 	20, // [20:20] is the sub-list for extension type_name
 	20, // [20:20] is the sub-list for extension extendee
 	0,  // [0:20] is the sub-list for field type_name
@@ -2415,21 +2651,21 @@ func file_zerx_v1_exam_proto_init() {
 		return
 	}
 	file_zerx_v1_common_proto_init()
-	file_zerx_v1_exam_proto_msgTypes[7].OneofWrappers = []any{}
-	file_zerx_v1_exam_proto_msgTypes[8].OneofWrappers = []any{}
-	file_zerx_v1_exam_proto_msgTypes[12].OneofWrappers = []any{}
-	file_zerx_v1_exam_proto_msgTypes[13].OneofWrappers = []any{}
+	file_zerx_v1_exam_proto_msgTypes[9].OneofWrappers = []any{}
+	file_zerx_v1_exam_proto_msgTypes[10].OneofWrappers = []any{}
 	file_zerx_v1_exam_proto_msgTypes[14].OneofWrappers = []any{}
+	file_zerx_v1_exam_proto_msgTypes[15].OneofWrappers = []any{}
 	file_zerx_v1_exam_proto_msgTypes[16].OneofWrappers = []any{}
-	file_zerx_v1_exam_proto_msgTypes[19].OneofWrappers = []any{}
-	file_zerx_v1_exam_proto_msgTypes[20].OneofWrappers = []any{}
+	file_zerx_v1_exam_proto_msgTypes[18].OneofWrappers = []any{}
+	file_zerx_v1_exam_proto_msgTypes[21].OneofWrappers = []any{}
+	file_zerx_v1_exam_proto_msgTypes[22].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_zerx_v1_exam_proto_rawDesc), len(file_zerx_v1_exam_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   29,
+			NumMessages:   33,
 			NumExtensions: 0,
 			NumServices:   2,
 		},

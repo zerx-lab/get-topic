@@ -24,7 +24,7 @@ type ExamRoomService struct {
 var _ zerxv1connect.ExamRoomServiceHandler = (*ExamRoomService)(nil)
 
 // NewExamRoomService constructs the exam room handler. store is used to
-// remove report screenshots when a room is deleted.
+// remove report screenshots when a room is purged.
 func NewExamRoomService(db *gorm.DB, store storage.Storage) *ExamRoomService {
 	return &ExamRoomService{db: db, store: store}
 }
@@ -37,8 +37,12 @@ func (s *ExamRoomService) ListExamRooms(ctx context.Context, req *connect.Reques
 	_, ps, offset := normalizePage(req.Msg.GetPage().GetPage(), req.Msg.GetPage().GetPageSize())
 
 	ownerFilter := req.Msg.GetOwnerId()
+	trash := admin && req.Msg.GetDeleted()
 	apply := func() gorm.ChainInterface[model.ExamRoom] {
 		q := gorm.G[model.ExamRoom](s.db).Where("1 = 1")
+		if trash {
+			q = q.Scopes(unscoped).Where("deleted_at IS NOT NULL")
+		}
 		if !admin {
 			q = q.Where("owner_id = ?", userID)
 		} else if ownerFilter != 0 {
@@ -65,7 +69,7 @@ func (s *ExamRoomService) ListExamRooms(ctx context.Context, req *connect.Reques
 		ids = append(ids, r.ID)
 		ownerIDs = append(ownerIDs, r.OwnerID)
 	}
-	counts, err := questionCountsByRoom(ctx, s.db, ids)
+	counts, err := questionCountsByRoom(ctx, s.db, ids, trash)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
@@ -102,8 +106,9 @@ func userNamesByID(ctx context.Context, db *gorm.DB, userIDs []uint64) (map[uint
 }
 
 // questionCountsByRoom batches a single COUNT(id) GROUP BY exam_room_id query
-// for roomIDs, avoiding one query per room.
-func questionCountsByRoom(ctx context.Context, db *gorm.DB, roomIDs []uint64) (map[uint64]int64, error) {
+// for roomIDs, avoiding one query per room. includeDeleted counts soft-deleted
+// questions too (what a purge would remove) for the admin trash view.
+func questionCountsByRoom(ctx context.Context, db *gorm.DB, roomIDs []uint64, includeDeleted bool) (map[uint64]int64, error) {
 	counts := make(map[uint64]int64, len(roomIDs))
 	if len(roomIDs) == 0 {
 		return counts, nil
@@ -113,8 +118,12 @@ func questionCountsByRoom(ctx context.Context, db *gorm.DB, roomIDs []uint64) (m
 		ExamRoomID uint64
 		N          int64
 	}
+	liveOnly := "deleted_at IS NULL AND "
+	if includeDeleted {
+		liveOnly = ""
+	}
 	err := db.WithContext(ctx).Raw(
-		"SELECT exam_room_id, COUNT(id) AS n FROM questions WHERE deleted_at IS NULL AND exam_room_id IN ? GROUP BY exam_room_id",
+		"SELECT exam_room_id, COUNT(id) AS n FROM questions WHERE "+liveOnly+"exam_room_id IN ? GROUP BY exam_room_id",
 		roomIDs,
 	).Scan(&rows).Error
 	if err != nil {
@@ -178,11 +187,10 @@ func (s *ExamRoomService) UpdateExamRoom(ctx context.Context, req *connect.Reque
 	return connect.NewResponse(toProtoExamRoom(r, count)), nil
 }
 
-// DeleteExamRoom soft-deletes the room and every report/question submitted
-// into it, hard-deletes its live sessions, and removes the reports'
-// screenshot files, all in the same transaction. Blob removal from storage
-// happens after commit and is best-effort: a stale blob is harmless, whereas
-// a File row pointing at a missing blob is not.
+// DeleteExamRoom soft-deletes the room and every report / question /
+// screenshot file submitted into it and hard-deletes its live sessions
+// (transient connection state), all in one transaction. Nothing is removed
+// from blob storage: the room stays recoverable until an admin purges it.
 func (s *ExamRoomService) DeleteExamRoom(ctx context.Context, req *connect.Request[zerxv1.DeleteExamRoomRequest]) (*connect.Response[zerxv1.DeleteExamRoomResponse], error) {
 	id := req.Msg.GetId()
 	old, err := loadOwnedRoom(ctx, s.db, id)
@@ -190,24 +198,9 @@ func (s *ExamRoomService) DeleteExamRoom(ctx context.Context, req *connect.Reque
 		return nil, err
 	}
 
-	var blobKeys []string
 	txErr := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		var files []model.File
-		if err := tx.Where("id IN (?)",
-			tx.Model(&model.Report{}).Select("screenshot_file_id").Where("exam_room_id = ? AND screenshot_file_id IS NOT NULL", id),
-		).Find(&files).Error; err != nil {
+		if err := tx.Where("id IN (?)", roomScreenshotFileIDs(tx, id)).Delete(&model.File{}).Error; err != nil {
 			return err
-		}
-		if len(files) > 0 {
-			fileIDs := make([]uint64, 0, len(files))
-			blobKeys = make([]string, 0, len(files))
-			for i := range files {
-				fileIDs = append(fileIDs, files[i].ID)
-				blobKeys = append(blobKeys, files[i].Key)
-			}
-			if err := tx.Where("id IN ?", fileIDs).Delete(&model.File{}).Error; err != nil {
-				return err
-			}
 		}
 		if err := tx.Where("exam_room_id = ?", id).Delete(&model.Question{}).Error; err != nil {
 			return err
@@ -225,12 +218,69 @@ func (s *ExamRoomService) DeleteExamRoom(ctx context.Context, req *connect.Reque
 		if res.RowsAffected == 0 {
 			return gorm.ErrRecordNotFound
 		}
-
 		return nil
 	})
 	if errors.Is(txErr, gorm.ErrRecordNotFound) {
-		return nil, connect.NewError(connect.CodeNotFound, errors.New("exam room not found"))
+		return nil, roomNotFound()
 	}
+	if txErr != nil {
+		return nil, connect.NewError(connect.CodeInternal, txErr)
+	}
+
+	audit.Record(ctx, auditJSON(map[string]any{"before": map[string]any{"id": old.ID, "name": old.Name, "owner_id": old.OwnerID}}))
+	return connect.NewResponse(&zerxv1.DeleteExamRoomResponse{}), nil
+}
+
+// roomScreenshotFileIDs is the subquery selecting the screenshot file ids of
+// every report in roomID. It inherits db's scoping (call it on an Unscoped db
+// to include soft-deleted reports).
+func roomScreenshotFileIDs(db *gorm.DB, roomID uint64) *gorm.DB {
+	return db.Model(&model.Report{}).Select("screenshot_file_id").Where("exam_room_id = ? AND screenshot_file_id IS NOT NULL", roomID)
+}
+
+// PurgeExamRoom hard-deletes a room — live or already soft-deleted — with its
+// reports, questions, live sessions and screenshot file rows in one
+// transaction, then removes the screenshot blobs. Blob removal happens after
+// commit and is best-effort: a stale blob is harmless, whereas a File row
+// pointing at a missing blob is not. Authorization is Casbin (admin only).
+func (s *ExamRoomService) PurgeExamRoom(ctx context.Context, req *connect.Request[zerxv1.PurgeExamRoomRequest]) (*connect.Response[zerxv1.PurgeExamRoomResponse], error) {
+	id := req.Msg.GetId()
+	old, err := gorm.G[model.ExamRoom](s.db).Scopes(unscoped).Where("id = ?", id).First(ctx)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, roomNotFound()
+		}
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+
+	var blobKeys []string
+	txErr := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var files []model.File
+		if err := tx.Unscoped().Where("id IN (?)", roomScreenshotFileIDs(tx.Unscoped(), id)).Find(&files).Error; err != nil {
+			return err
+		}
+		if len(files) > 0 {
+			fileIDs := make([]uint64, 0, len(files))
+			blobKeys = make([]string, 0, len(files))
+			for i := range files {
+				fileIDs = append(fileIDs, files[i].ID)
+				blobKeys = append(blobKeys, files[i].Key)
+			}
+			if err := tx.Unscoped().Where("id IN ?", fileIDs).Delete(&model.File{}).Error; err != nil {
+				return err
+			}
+		}
+		if err := tx.Unscoped().Where("exam_room_id = ?", id).Delete(&model.Question{}).Error; err != nil {
+			return err
+		}
+		if err := tx.Unscoped().Where("exam_room_id = ?", id).Delete(&model.Report{}).Error; err != nil {
+			return err
+		}
+		if err := tx.Unscoped().Where("exam_room_id = ?", id).Delete(&model.LiveSession{}).Error; err != nil {
+			return err
+		}
+		return tx.Unscoped().Where("id = ?", id).Delete(&model.ExamRoom{}).Error
+	})
 	if txErr != nil {
 		return nil, connect.NewError(connect.CodeInternal, txErr)
 	}
@@ -238,8 +288,8 @@ func (s *ExamRoomService) DeleteExamRoom(ctx context.Context, req *connect.Reque
 		_ = s.store.Delete(ctx, key) // best-effort; the DB rows are already gone
 	}
 
-	audit.Record(ctx, auditJSON(map[string]any{"before": map[string]any{"id": old.ID, "name": old.Name, "owner_id": old.OwnerID}}))
-	return connect.NewResponse(&zerxv1.DeleteExamRoomResponse{}), nil
+	audit.Record(ctx, auditJSON(map[string]any{"before": map[string]any{"id": old.ID, "name": old.Name, "owner_id": old.OwnerID, "was_deleted": old.DeletedAt.Valid}}))
+	return connect.NewResponse(&zerxv1.PurgeExamRoomResponse{}), nil
 }
 
 // isDuplicateKeyErr reports whether err looks like a unique-constraint

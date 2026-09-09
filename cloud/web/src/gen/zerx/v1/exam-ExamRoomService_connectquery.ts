@@ -23,3 +23,8 @@ export const updateExamRoom = ExamRoomService.method.updateExamRoom;
  * @generated from rpc zerx.v1.ExamRoomService.DeleteExamRoom
  */
 export const deleteExamRoom = ExamRoomService.method.deleteExamRoom;
+
+/**
+ * @generated from rpc zerx.v1.ExamRoomService.PurgeExamRoom
+ */
+export const purgeExamRoom = ExamRoomService.method.purgeExamRoom;

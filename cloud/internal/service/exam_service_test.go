@@ -440,39 +440,145 @@ func TestDeleteExamRoomCascades(t *testing.T) {
 	}
 }
 
-func TestDeleteExamRoomRemovesScreenshotBlobs(t *testing.T) {
+// TestDeleteExamRoomIsSoftAndOnlyAdminSeesTrash: a user delete keeps the room,
+// its questions and the screenshot blob recoverable; the room shows up only in
+// the admin trash listing (users never see it), and PurgeExamRoom removes rows
+// and blob for good.
+func TestDeleteExamRoomIsSoftAndOnlyAdminSeesTrash(t *testing.T) {
 	env := newExamTestEnv(t)
 	ctx, _ := userCtx(t, env.db, "a@b.com", model.RoleUser)
+	adminCtx, _ := userCtx(t, env.db, "root@b.com", model.RoleAdmin)
 
 	room, err := env.rooms.CreateExamRoom(ctx, connect.NewRequest(&zerxv1.CreateExamRoomRequest{Name: "Blob Room", Status: true}))
 	if err != nil {
 		t.Fatalf("CreateExamRoom: %v", err)
 	}
-	req := analyzeReq(room.Msg.GetId(), "")
+	roomID := room.Msg.GetId()
+	req := analyzeReq(roomID, "")
 	req.Screenshot = &zerxv1.ScreenshotInput{Data: []byte("fake-jpeg-bytes"), MimeType: "image/jpeg", Width: 8, Height: 6}
 	resp, err := env.question.AnalyzePage(ctx, connect.NewRequest(req))
 	if err != nil {
 		t.Fatalf("AnalyzePage: %v", err)
 	}
-	key := fmt.Sprintf("exam/%d/%d.jpg", room.Msg.GetId(), resp.Msg.GetReportId())
-	if _, _, err := env.store.Open(ctx, key); err != nil {
-		t.Fatalf("screenshot blob missing before delete: %v", err)
-	}
+	key := fmt.Sprintf("exam/%d/%d.jpg", roomID, resp.Msg.GetReportId())
+	questionID := resp.Msg.GetQuestionIds()[0]
 
-	if _, err := env.rooms.DeleteExamRoom(ctx, connect.NewRequest(&zerxv1.DeleteExamRoomRequest{Id: room.Msg.GetId()})); err != nil {
+	if _, err := env.rooms.DeleteExamRoom(ctx, connect.NewRequest(&zerxv1.DeleteExamRoomRequest{Id: roomID})); err != nil {
 		t.Fatalf("DeleteExamRoom: %v", err)
 	}
 
-	if _, _, err := env.store.Open(ctx, key); err == nil {
-		t.Fatalf("screenshot blob still readable after room delete")
+	// Soft: rows and blob survive.
+	if _, _, err := env.store.Open(ctx, key); err != nil {
+		t.Fatalf("screenshot blob removed by a soft delete: %v", err)
 	}
-	files, err := gorm.G[model.File](env.db).Where("key = ?", key).Find(ctx)
+	if n := countUnscoped(t, env.db, &model.Question{}, "id = ? AND deleted_at IS NOT NULL", questionID); n != 1 {
+		t.Fatalf("soft-deleted question rows = %d, want 1", n)
+	}
+
+	// Users cannot list the trash even if they ask for it.
+	userTrash, err := env.rooms.ListExamRooms(ctx, connect.NewRequest(&zerxv1.ListExamRoomsRequest{Deleted: true}))
 	if err != nil {
-		t.Fatalf("find files: %v", err)
+		t.Fatalf("ListExamRooms(user, deleted): %v", err)
 	}
-	if len(files) != 0 {
-		t.Fatalf("file row still visible after room delete: %+v", files)
+	if userTrash.Msg.GetTotal() != 0 {
+		t.Fatalf("user trash total = %d, want 0", userTrash.Msg.GetTotal())
 	}
+
+	// Admin trash lists the room with its deletion time and full question count.
+	adminTrash, err := env.rooms.ListExamRooms(adminCtx, connect.NewRequest(&zerxv1.ListExamRoomsRequest{Deleted: true}))
+	if err != nil {
+		t.Fatalf("ListExamRooms(admin, deleted): %v", err)
+	}
+	if adminTrash.Msg.GetTotal() != 1 || adminTrash.Msg.GetExamRooms()[0].GetId() != roomID {
+		t.Fatalf("admin trash = %v, want room %d", adminTrash.Msg.GetExamRooms(), roomID)
+	}
+	if got := adminTrash.Msg.GetExamRooms()[0]; got.GetDeletedAt() == "" || got.GetQuestionCount() != 1 {
+		t.Fatalf("trash room = %+v, want deleted_at set and question_count 1", got)
+	}
+	adminLive, err := env.rooms.ListExamRooms(adminCtx, connect.NewRequest(&zerxv1.ListExamRoomsRequest{}))
+	if err != nil {
+		t.Fatalf("ListExamRooms(admin): %v", err)
+	}
+	if adminLive.Msg.GetTotal() != 0 {
+		t.Fatalf("admin live total = %d, want 0", adminLive.Msg.GetTotal())
+	}
+	questionTrash, err := env.question.ListQuestions(adminCtx, connect.NewRequest(&zerxv1.ListQuestionsRequest{Deleted: true, ExamRoomId: roomID}))
+	if err != nil {
+		t.Fatalf("ListQuestions(admin, deleted): %v", err)
+	}
+	if questionTrash.Msg.GetTotal() != 1 || questionTrash.Msg.GetQuestions()[0].GetDeletedAt() == "" || questionTrash.Msg.GetQuestions()[0].GetExamRoomName() != "Blob Room" {
+		t.Fatalf("question trash = %v, want 1 row with deleted_at and room name", questionTrash.Msg.GetQuestions())
+	}
+
+	// Purge: rows and blob gone.
+	if _, err := env.rooms.PurgeExamRoom(adminCtx, connect.NewRequest(&zerxv1.PurgeExamRoomRequest{Id: roomID})); err != nil {
+		t.Fatalf("PurgeExamRoom: %v", err)
+	}
+	if _, _, err := env.store.Open(ctx, key); err == nil {
+		t.Fatalf("screenshot blob still readable after purge")
+	}
+	if n := countUnscoped(t, env.db, &model.ExamRoom{}, "id = ?", roomID); n != 0 {
+		t.Fatalf("exam room rows after purge = %d, want 0", n)
+	}
+	for _, m := range []any{&model.Report{}, &model.Question{}} {
+		if n := countUnscoped(t, env.db, m, "exam_room_id = ?", roomID); n != 0 {
+			t.Fatalf("%T rows after purge = %d, want 0", m, n)
+		}
+	}
+	if n := countUnscoped(t, env.db, &model.File{}, "key = ?", key); n != 0 {
+		t.Fatalf("file rows after purge = %d, want 0", n)
+	}
+	if _, err := env.rooms.PurgeExamRoom(adminCtx, connect.NewRequest(&zerxv1.PurgeExamRoomRequest{Id: roomID})); connect.CodeOf(err) != connect.CodeNotFound {
+		t.Fatalf("PurgeExamRoom(again) error = %v, want CodeNotFound", err)
+	}
+}
+
+// TestPurgeQuestionsRemovesLiveAndSoftDeletedRows: DeleteQuestion keeps the
+// row; PurgeQuestions removes both a soft-deleted and a live question in one
+// call and reports the count.
+func TestPurgeQuestionsRemovesLiveAndSoftDeletedRows(t *testing.T) {
+	env := newExamTestEnv(t)
+	ctx, _ := userCtx(t, env.db, "a@b.com", model.RoleUser)
+	adminCtx, _ := userCtx(t, env.db, "root@b.com", model.RoleAdmin)
+
+	room, err := env.rooms.CreateExamRoom(ctx, connect.NewRequest(&zerxv1.CreateExamRoomRequest{Name: "Purge Room", Status: true}))
+	if err != nil {
+		t.Fatalf("CreateExamRoom: %v", err)
+	}
+	env.ai.text = `{"isQuizPage": true, "questions": [{"type": "short", "stem": "a"}, {"type": "short", "stem": "b"}]}`
+	resp, err := env.question.AnalyzePage(ctx, connect.NewRequest(analyzeReq(room.Msg.GetId(), "")))
+	if err != nil {
+		t.Fatalf("AnalyzePage: %v", err)
+	}
+	ids := resp.Msg.GetQuestionIds()
+
+	if _, err := env.question.DeleteQuestion(ctx, connect.NewRequest(&zerxv1.DeleteQuestionRequest{Id: ids[0]})); err != nil {
+		t.Fatalf("DeleteQuestion: %v", err)
+	}
+	if n := countUnscoped(t, env.db, &model.Question{}, "id = ? AND deleted_at IS NOT NULL", ids[0]); n != 1 {
+		t.Fatalf("soft-deleted rows = %d, want 1", n)
+	}
+
+	purged, err := env.question.PurgeQuestions(adminCtx, connect.NewRequest(&zerxv1.PurgeQuestionsRequest{Ids: []uint64{ids[0], ids[1], 999999}}))
+	if err != nil {
+		t.Fatalf("PurgeQuestions: %v", err)
+	}
+	if purged.Msg.GetPurged() != 2 {
+		t.Fatalf("purged = %d, want 2", purged.Msg.GetPurged())
+	}
+	if n := countUnscoped(t, env.db, &model.Question{}, "id IN ?", ids); n != 0 {
+		t.Fatalf("question rows after purge = %d, want 0", n)
+	}
+}
+
+// countUnscoped counts rows of table m matching cond, including soft-deleted ones.
+func countUnscoped(t *testing.T, db *gorm.DB, m any, cond string, args ...any) int64 {
+	t.Helper()
+	var n int64
+	if err := db.Unscoped().Model(m).Where(cond, args...).Count(&n).Error; err != nil {
+		t.Fatalf("count %T: %v", m, err)
+	}
+	return n
 }
 
 func TestDeleteQuestionsBatch(t *testing.T) {

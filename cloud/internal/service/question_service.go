@@ -393,7 +393,10 @@ func (s *QuestionService) ListQuestions(ctx context.Context, req *connect.Reques
 	}
 	_, ps, offset := normalizePage(req.Msg.GetPage().GetPage(), req.Msg.GetPage().GetPageSize())
 	roomID := req.Msg.GetExamRoomId()
-	if roomID > 0 {
+	trash := admin && req.Msg.GetDeleted()
+	// The trash may be filtered by a room that is itself soft-deleted, so the
+	// live-room ownership check only applies outside it (admins see all).
+	if roomID > 0 && !trash {
 		if _, err := loadOwnedRoom(ctx, s.db, roomID); err != nil {
 			return nil, err
 		}
@@ -401,6 +404,9 @@ func (s *QuestionService) ListQuestions(ctx context.Context, req *connect.Reques
 
 	apply := func() gorm.ChainInterface[model.Question] {
 		q := gorm.G[model.Question](s.db).Where("1 = 1")
+		if trash {
+			q = q.Scopes(unscoped).Where("deleted_at IS NOT NULL")
+		}
 		switch {
 		case roomID > 0:
 			q = q.Where("exam_room_id = ?", roomID)
@@ -458,7 +464,9 @@ func questionListOrder(sort string) clause.OrderBy {
 }
 
 // loadQuestionContext batches the exam_room / report lookups needed to
-// denormalize a page of questions, avoiding one query per row.
+// denormalize a page of questions, avoiding one query per row. Lookups are
+// unscoped so questions listed from the trash still resolve their (also
+// soft-deleted) room and report.
 func loadQuestionContext(ctx context.Context, db *gorm.DB, questions []model.Question) (map[uint64]model.ExamRoom, map[uint64]model.Report, error) {
 	roomIDSet := make(map[uint64]struct{}, len(questions))
 	reportIDSet := make(map[uint64]struct{}, len(questions))
@@ -473,7 +481,7 @@ func loadQuestionContext(ctx context.Context, db *gorm.DB, questions []model.Que
 		for id := range roomIDSet {
 			ids = append(ids, id)
 		}
-		rs, err := gorm.G[model.ExamRoom](db).Where("id IN ?", ids).Find(ctx)
+		rs, err := gorm.G[model.ExamRoom](db).Scopes(unscoped).Where("id IN ?", ids).Find(ctx)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -488,7 +496,7 @@ func loadQuestionContext(ctx context.Context, db *gorm.DB, questions []model.Que
 		for id := range reportIDSet {
 			ids = append(ids, id)
 		}
-		reps, err := gorm.G[model.Report](db).Where("id IN ?", ids).Find(ctx)
+		reps, err := gorm.G[model.Report](db).Scopes(unscoped).Where("id IN ?", ids).Find(ctx)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -595,6 +603,20 @@ func (s *QuestionService) DeleteQuestions(ctx context.Context, req *connect.Requ
 
 	audit.Record(ctx, auditJSON(map[string]any{"ids": ids, "deleted": deleted}))
 	return connect.NewResponse(&zerxv1.DeleteQuestionsResponse{Deleted: int64(deleted)}), nil
+}
+
+// PurgeQuestions hard-deletes every question in ids, live or already
+// soft-deleted. Unknown ids are skipped; the response reports how many rows
+// were removed. Authorization is Casbin (admin only).
+func (s *QuestionService) PurgeQuestions(ctx context.Context, req *connect.Request[zerxv1.PurgeQuestionsRequest]) (*connect.Response[zerxv1.PurgeQuestionsResponse], error) {
+	ids := req.Msg.GetIds()
+	purged, err := gorm.G[model.Question](s.db).Scopes(unscoped).Where("id IN ?", ids).Delete(ctx)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+
+	audit.Record(ctx, auditJSON(map[string]any{"ids": ids, "purged": purged}))
+	return connect.NewResponse(&zerxv1.PurgeQuestionsResponse{Purged: int64(purged)}), nil
 }
 
 // marshalQuestionOptions serializes plugin-submitted options into the stored

@@ -227,7 +227,7 @@ func normalizePage(page, pageSize int32) (p, ps, offset int) {
 // toProtoExamRoom maps an exam room row to its proto representation. count is
 // the room's (non-deleted) question count, batched by the caller.
 func toProtoExamRoom(r model.ExamRoom, count int64) *zerxv1.ExamRoom {
-	return &zerxv1.ExamRoom{
+	out := &zerxv1.ExamRoom{
 		Id:            r.ID,
 		Name:          r.Name,
 		Description:   r.Description,
@@ -237,6 +237,10 @@ func toProtoExamRoom(r model.ExamRoom, count int64) *zerxv1.ExamRoom {
 		UpdatedAt:     r.UpdatedAt.Format(time.RFC3339),
 		OwnerId:       r.OwnerID,
 	}
+	if r.DeletedAt.Valid {
+		out.DeletedAt = r.DeletedAt.Time.Format(time.RFC3339)
+	}
+	return out
 }
 
 // optionalTime formats a nullable timestamp as RFC3339 ("" when nil).
@@ -412,6 +416,9 @@ func toProtoQuestion(q model.Question, roomName, pageURL, pageTitle string) *zer
 	out.RemoteNote = q.RemoteNote
 	if q.RemoteAnsweredAt != nil {
 		out.RemoteAnsweredAt = q.RemoteAnsweredAt.Format(time.RFC3339)
+	}
+	if q.DeletedAt.Valid {
+		out.DeletedAt = q.DeletedAt.Time.Format(time.RFC3339)
 	}
 
 	var rows []questionOptionJSON

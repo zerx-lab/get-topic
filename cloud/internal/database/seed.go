@@ -3,6 +3,7 @@ package database
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 
 	"gorm.io/gorm"
@@ -16,11 +17,23 @@ import (
 type seedMenu struct {
 	menu    model.Menu
 	buttons []model.MenuButton
+	// adminButtons: buttons granted to admin only even when userButtons is
+	// set (destructive actions such as purging soft-deleted rows).
+	adminButtons []model.MenuButton
 	// userVisible: granted to the built-in "user" role's menu set.
 	userVisible bool
 	// userButtons: every button of this menu is also granted to the "user"
 	// role (self-serve modules where row-level ownership lives in the handler).
 	userButtons bool
+}
+
+// allButtons returns buttons followed by adminButtons; an index < len(buttons)
+// is a user-grantable button.
+func (m seedMenu) allButtons() []model.MenuButton {
+	if len(m.adminButtons) == 0 {
+		return m.buttons
+	}
+	return append(slices.Clone(m.buttons), m.adminButtons...)
 }
 
 // crudButtons builds the standard create/update/delete button set for a resource.
@@ -46,8 +59,8 @@ var seedMenuTree = []seedMenuNode{
 	{
 		node: seedMenu{menu: model.Menu{Path: "", Name: "exam", Title: "nav.exam", Icon: "GraduationCapIcon", Sort: 5}, userVisible: true, userButtons: true},
 		children: []seedMenuNode{
-			{node: seedMenu{menu: model.Menu{Path: "/exam-rooms", Name: "exam_rooms", Title: "nav.examRooms", Icon: "DoorOpenIcon", Sort: 1}, buttons: append(crudButtons("examRoom", "考场"), model.MenuButton{Code: "examRoom:export", Name: "考场题目导出"}), userVisible: true, userButtons: true}},
-			{node: seedMenu{menu: model.Menu{Path: "/questions", Name: "questions", Title: "nav.questions", Icon: "ListChecksIcon", Sort: 2}, buttons: []model.MenuButton{{Code: "question:delete", Name: "题目删除"}}, userVisible: true, userButtons: true}},
+			{node: seedMenu{menu: model.Menu{Path: "/exam-rooms", Name: "exam_rooms", Title: "nav.examRooms", Icon: "DoorOpenIcon", Sort: 1}, buttons: append(crudButtons("examRoom", "考场"), model.MenuButton{Code: "examRoom:export", Name: "考场题目导出"}), adminButtons: []model.MenuButton{{Code: "examRoom:purge", Name: "考场彻底删除"}}, userVisible: true, userButtons: true}},
+			{node: seedMenu{menu: model.Menu{Path: "/questions", Name: "questions", Title: "nav.questions", Icon: "ListChecksIcon", Sort: 2}, buttons: []model.MenuButton{{Code: "question:delete", Name: "题目删除"}}, adminButtons: []model.MenuButton{{Code: "question:purge", Name: "题目彻底删除"}}, userVisible: true, userButtons: true}},
 			{node: seedMenu{menu: model.Menu{Path: "/live", Name: "live", Title: "nav.live", Icon: "RadioIcon", Sort: 3}, buttons: []model.MenuButton{{Code: "live:answer", Name: "远程作答"}}, userVisible: true, userButtons: true}},
 		},
 	},
@@ -69,7 +82,7 @@ var seedMenuTree = []seedMenuNode{
 			{node: seedMenu{menu: model.Menu{Path: "/redeem-codes", Name: "redeem-codes", Title: "nav.redeemCodes", Icon: "TicketIcon", Sort: 12}, buttons: []model.MenuButton{{Code: "redeemCode:create", Name: "兑换码生成"}}}},
 			{node: seedMenu{menu: model.Menu{Path: "/page-templates", Name: "page-templates", Title: "nav.pageTemplates", Icon: "LayoutTemplateIcon", Sort: 13}, buttons: []model.MenuButton{{Code: "pageTemplate:delete", Name: "页面模板删除"}}}},
 			{node: seedMenu{menu: model.Menu{Path: "/pricing", Name: "pricing", Title: "nav.pricing", Icon: "TagsIcon", Sort: 14}, buttons: []model.MenuButton{{Code: "pricing:update", Name: "定价设置保存"}, {Code: "plan:create", Name: "套餐新增"}, {Code: "plan:update", Name: "套餐编辑"}, {Code: "plan:delete", Name: "套餐删除"}}}},
-			{node: seedMenu{menu: model.Menu{Path: "/payment-orders", Name: "payment-orders", Title: "nav.paymentOrders", Icon: "ReceiptIcon", Sort: 15}}},
+			{node: seedMenu{menu: model.Menu{Path: "/payment-orders", Name: "payment-orders", Title: "nav.paymentOrders", Icon: "ReceiptIcon", Sort: 15}, buttons: []model.MenuButton{{Code: "paymentOrder:cleanup", Name: "支付订单清理"}}}},
 		},
 	},
 	{
@@ -230,14 +243,13 @@ func Seed(db *gorm.DB, extraMenus []MenuSeed) error {
 				userMenuIDs = append(userMenuIDs, m.ID)
 			}
 
-			for j := range nodes[i].node.buttons {
-				b := nodes[i].node.buttons[j]
+			for j, b := range nodes[i].node.allButtons() {
 				b.MenuID = m.ID
 				if err := gorm.G[model.MenuButton](db).Create(ctx, &b); err != nil {
 					return fmt.Errorf("seed button %q: %w", b.Code, err)
 				}
 				adminButtonIDs = append(adminButtonIDs, b.ID)
-				if nodes[i].node.userButtons {
+				if nodes[i].node.userButtons && j < len(nodes[i].node.buttons) {
 					userButtonIDs = append(userButtonIDs, b.ID)
 				}
 			}
@@ -407,8 +419,7 @@ func syncMenus(db *gorm.DB, tree []seedMenuNode) error {
 				}
 			}
 
-			for j := range seed.buttons {
-				b := seed.buttons[j]
+			for j, b := range seed.allButtons() {
 				key := buttonKey(menuID, b.Code)
 				id, have := buttonIDs[key]
 				if !have {
@@ -422,7 +433,7 @@ func syncMenus(db *gorm.DB, tree []seedMenuNode) error {
 						return fmt.Errorf("sync button grant admin %q: %w", b.Code, err)
 					}
 				}
-				if seed.userButtons {
+				if seed.userButtons && j < len(seed.buttons) {
 					if err := grantUserButton(id, b.Code); err != nil {
 						return err
 					}

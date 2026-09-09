@@ -10,19 +10,24 @@ option go_package = "github.com/zerx-lab/get-topic/gen/go/zerx/v1;zerxv1";
 
 // ExamRoomService manages exam rooms. Every stored question belongs to
 // exactly one room; rooms are owned by the user who created them (owner_id)
-// and the plugin selects a room by its numeric id. All RPCs require login
-// (selfServe); non-admin callers only see / touch their own rooms.
+// and the plugin selects a room by its numeric id. List/Create/Update/Delete
+// require login (selfServe); non-admin callers only see / touch their own
+// rooms. DeleteExamRoom is always a soft delete (the room and everything in
+// it stay recoverable); PurgeExamRoom permanently removes a room — live or
+// already soft-deleted — and is admin-only (Casbin).
 service ExamRoomService {
   rpc ListExamRooms(ListExamRoomsRequest) returns (ListExamRoomsResponse);
   rpc CreateExamRoom(CreateExamRoomRequest) returns (ExamRoom);
   rpc UpdateExamRoom(UpdateExamRoomRequest) returns (ExamRoom);
   rpc DeleteExamRoom(DeleteExamRoomRequest) returns (DeleteExamRoomResponse);
+  rpc PurgeExamRoom(PurgeExamRoomRequest) returns (PurgeExamRoomResponse);
 }
 
 // QuestionService analyses pages sent by the browser plugin (the cloud calls
 // the AI, stores the result and bills the caller per question) and exposes
 // the stored questions to the admin UI. AnalyzePage requires login
-// (selfServe) and is authorised by exam room ownership.
+// (selfServe) and is authorised by exam room ownership. DeleteQuestion(s)
+// soft-delete; PurgeQuestions permanently removes rows and is admin-only.
 service QuestionService {
   rpc AnalyzePage(AnalyzePageRequest) returns (AnalyzePageResponse);
   rpc SubmitPage(SubmitPageRequest) returns (SubmitPageResponse);
@@ -30,6 +35,7 @@ service QuestionService {
   rpc GetQuestion(GetQuestionRequest) returns (GetQuestionResponse);
   rpc DeleteQuestion(DeleteQuestionRequest) returns (DeleteQuestionResponse);
   rpc DeleteQuestions(DeleteQuestionsRequest) returns (DeleteQuestionsResponse);
+  rpc PurgeQuestions(PurgeQuestionsRequest) returns (PurgeQuestionsResponse);
 }
 
 message ExamRoom {
@@ -45,6 +51,9 @@ message ExamRoom {
   uint64 owner_id = 9;
   // Owner's display name; empty when the owner no longer exists.
   string owner_name = 10;
+  // Soft-delete time (RFC 3339); empty for live rooms. Only populated when
+  // listing the trash (ListExamRoomsRequest.deleted).
+  string deleted_at = 11;
 }
 
 message ListExamRoomsRequest {
@@ -54,6 +63,9 @@ message ListExamRoomsRequest {
   // Restrict to rooms owned by this user (0 = all). Admin only; ignored
   // for other callers, who always see just their own rooms.
   uint64 owner_id = 3;
+  // Admin only: list soft-deleted rooms (the trash) instead of live ones.
+  // Ignored for other callers.
+  bool deleted = 4;
 }
 
 message ListExamRoomsResponse {
@@ -85,6 +97,14 @@ message DeleteExamRoomRequest {
 }
 
 message DeleteExamRoomResponse {}
+
+// PurgeExamRoom hard-deletes a room (live or soft-deleted) together with its
+// reports, questions, live sessions and screenshot files/blobs. Admin only.
+message PurgeExamRoomRequest {
+  uint64 id = 1 [(buf.validate.field).uint64.gt = 0];
+}
+
+message PurgeExamRoomResponse {}
 
 // ---------------------------------------------------------------------------
 // Analysis payload. Mirrors utils/analysis.ts (PageAnalysis / Question) 1:1 —
@@ -268,6 +288,9 @@ message Question {
   optional string remote_answer = 16;
   string remote_note = 17;
   string remote_answered_at = 18;
+  // Soft-delete time (RFC 3339); empty for live questions. Only populated
+  // when listing the trash (ListQuestionsRequest.deleted).
+  string deleted_at = 19;
 }
 
 message ListQuestionsRequest {
@@ -297,6 +320,9 @@ message ListQuestionsRequest {
       "index"
     ]
   }];
+  // Admin only: list soft-deleted questions (the trash) instead of live
+  // ones. Ignored for other callers.
+  bool deleted = 6;
 }
 
 message ListQuestionsResponse {
@@ -334,4 +360,22 @@ message DeleteQuestionsRequest {
 message DeleteQuestionsResponse {
   // Number of questions actually deleted (ids that no longer exist are skipped).
   int64 deleted = 1;
+}
+
+// PurgeQuestions hard-deletes questions by id, whether live or already
+// soft-deleted. Admin only.
+message PurgeQuestionsRequest {
+  repeated uint64 ids = 1 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 500
+    unique: true
+    items: {
+      uint64: {gt: 0}
+    }
+  }];
+}
+
+message PurgeQuestionsResponse {
+  // Number of rows actually removed (unknown ids are skipped).
+  int64 purged = 1;
 }
