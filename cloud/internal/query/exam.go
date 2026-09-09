@@ -43,6 +43,7 @@ var Report = struct {
 	NavHasNext           field.Bool
 	NavHasPrev           field.Bool
 	NavJumpIndexes       field.String
+	TemplateID           field.Number[uint64]
 	CreatedAt            field.Time
 	UpdatedAt            field.Time
 	DeletedAt            field.Field[gorm.DeletedAt]
@@ -62,6 +63,7 @@ var Report = struct {
 	NavHasNext:           field.Bool{}.WithColumn("nav_has_next"),
 	NavHasPrev:           field.Bool{}.WithColumn("nav_has_prev"),
 	NavJumpIndexes:       field.String{}.WithColumn("nav_jump_indexes"),
+	TemplateID:           field.Number[uint64]{}.WithColumn("template_id"),
 	CreatedAt:            field.Time{}.WithColumn("created_at"),
 	UpdatedAt:            field.Time{}.WithColumn("updated_at"),
 	DeletedAt:            field.Field[gorm.DeletedAt]{}.WithColumn("deleted_at"),

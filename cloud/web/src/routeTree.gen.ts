@@ -29,7 +29,9 @@ import { Route as AuthedMenusRouteImport } from './routes/_authed/menus'
 import { Route as AuthedOperationLogsRouteImport } from './routes/_authed/operation-logs'
 import { Route as AuthedPageTemplatesRouteImport } from './routes/_authed/page-templates'
 import { Route as AuthedParamsRouteImport } from './routes/_authed/params'
+import { Route as AuthedPaymentOrdersRouteImport } from './routes/_authed/payment-orders'
 import { Route as AuthedPluginsRouteImport } from './routes/_authed/plugins'
+import { Route as AuthedPricingRouteImport } from './routes/_authed/pricing'
 import { Route as AuthedProfileRouteImport } from './routes/_authed/profile'
 import { Route as AuthedQuestionsRouteImport } from './routes/_authed/questions'
 import { Route as AuthedRedeemCodesRouteImport } from './routes/_authed/redeem-codes'
@@ -146,9 +148,19 @@ const AuthedParamsRoute = AuthedParamsRouteImport.update({
   path: '/params',
   getParentRoute: () => AuthedRouteRoute,
 } as any)
+const AuthedPaymentOrdersRoute = AuthedPaymentOrdersRouteImport.update({
+  id: '/payment-orders',
+  path: '/payment-orders',
+  getParentRoute: () => AuthedRouteRoute,
+} as any)
 const AuthedPluginsRoute = AuthedPluginsRouteImport.update({
   id: '/plugins',
   path: '/plugins',
+  getParentRoute: () => AuthedRouteRoute,
+} as any)
+const AuthedPricingRoute = AuthedPricingRouteImport.update({
+  id: '/pricing',
+  path: '/pricing',
   getParentRoute: () => AuthedRouteRoute,
 } as any)
 const AuthedProfileRoute = AuthedProfileRouteImport.update({
@@ -252,7 +264,9 @@ export interface FileRoutesByFullPath {
   '/operation-logs': typeof AuthedOperationLogsRoute
   '/page-templates': typeof AuthedPageTemplatesRoute
   '/params': typeof AuthedParamsRoute
+  '/payment-orders': typeof AuthedPaymentOrdersRoute
   '/plugins': typeof AuthedPluginsRoute
+  '/pricing': typeof AuthedPricingRoute
   '/profile': typeof AuthedProfileRoute
   '/questions': typeof AuthedQuestionsRoute
   '/redeem-codes': typeof AuthedRedeemCodesRoute
@@ -289,7 +303,9 @@ export interface FileRoutesByTo {
   '/operation-logs': typeof AuthedOperationLogsRoute
   '/page-templates': typeof AuthedPageTemplatesRoute
   '/params': typeof AuthedParamsRoute
+  '/payment-orders': typeof AuthedPaymentOrdersRoute
   '/plugins': typeof AuthedPluginsRoute
+  '/pricing': typeof AuthedPricingRoute
   '/profile': typeof AuthedProfileRoute
   '/questions': typeof AuthedQuestionsRoute
   '/redeem-codes': typeof AuthedRedeemCodesRoute
@@ -329,7 +345,9 @@ export interface FileRoutesById {
   '/_authed/operation-logs': typeof AuthedOperationLogsRoute
   '/_authed/page-templates': typeof AuthedPageTemplatesRoute
   '/_authed/params': typeof AuthedParamsRoute
+  '/_authed/payment-orders': typeof AuthedPaymentOrdersRoute
   '/_authed/plugins': typeof AuthedPluginsRoute
+  '/_authed/pricing': typeof AuthedPricingRoute
   '/_authed/profile': typeof AuthedProfileRoute
   '/_authed/questions': typeof AuthedQuestionsRoute
   '/_authed/redeem-codes': typeof AuthedRedeemCodesRoute
@@ -369,7 +387,9 @@ export interface FileRouteTypes {
     | '/operation-logs'
     | '/page-templates'
     | '/params'
+    | '/payment-orders'
     | '/plugins'
+    | '/pricing'
     | '/profile'
     | '/questions'
     | '/redeem-codes'
@@ -406,7 +426,9 @@ export interface FileRouteTypes {
     | '/operation-logs'
     | '/page-templates'
     | '/params'
+    | '/payment-orders'
     | '/plugins'
+    | '/pricing'
     | '/profile'
     | '/questions'
     | '/redeem-codes'
@@ -445,7 +467,9 @@ export interface FileRouteTypes {
     | '/_authed/operation-logs'
     | '/_authed/page-templates'
     | '/_authed/params'
+    | '/_authed/payment-orders'
     | '/_authed/plugins'
+    | '/_authed/pricing'
     | '/_authed/profile'
     | '/_authed/questions'
     | '/_authed/redeem-codes'
@@ -617,11 +641,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedParamsRouteImport
       parentRoute: typeof AuthedRouteRoute
     }
+    '/_authed/payment-orders': {
+      id: '/_authed/payment-orders'
+      path: '/payment-orders'
+      fullPath: '/payment-orders'
+      preLoaderRoute: typeof AuthedPaymentOrdersRouteImport
+      parentRoute: typeof AuthedRouteRoute
+    }
     '/_authed/plugins': {
       id: '/_authed/plugins'
       path: '/plugins'
       fullPath: '/plugins'
       preLoaderRoute: typeof AuthedPluginsRouteImport
+      parentRoute: typeof AuthedRouteRoute
+    }
+    '/_authed/pricing': {
+      id: '/_authed/pricing'
+      path: '/pricing'
+      fullPath: '/pricing'
+      preLoaderRoute: typeof AuthedPricingRouteImport
       parentRoute: typeof AuthedRouteRoute
     }
     '/_authed/profile': {
@@ -753,7 +791,9 @@ interface AuthedRouteRouteChildren {
   AuthedOperationLogsRoute: typeof AuthedOperationLogsRoute
   AuthedPageTemplatesRoute: typeof AuthedPageTemplatesRoute
   AuthedParamsRoute: typeof AuthedParamsRoute
+  AuthedPaymentOrdersRoute: typeof AuthedPaymentOrdersRoute
   AuthedPluginsRoute: typeof AuthedPluginsRoute
+  AuthedPricingRoute: typeof AuthedPricingRoute
   AuthedProfileRoute: typeof AuthedProfileRoute
   AuthedQuestionsRoute: typeof AuthedQuestionsRoute
   AuthedRedeemCodesRoute: typeof AuthedRedeemCodesRoute
@@ -779,7 +819,9 @@ const AuthedRouteRouteChildren: AuthedRouteRouteChildren = {
   AuthedOperationLogsRoute: AuthedOperationLogsRoute,
   AuthedPageTemplatesRoute: AuthedPageTemplatesRoute,
   AuthedParamsRoute: AuthedParamsRoute,
+  AuthedPaymentOrdersRoute: AuthedPaymentOrdersRoute,
   AuthedPluginsRoute: AuthedPluginsRoute,
+  AuthedPricingRoute: AuthedPricingRoute,
   AuthedProfileRoute: AuthedProfileRoute,
   AuthedQuestionsRoute: AuthedQuestionsRoute,
   AuthedRedeemCodesRoute: AuthedRedeemCodesRoute,

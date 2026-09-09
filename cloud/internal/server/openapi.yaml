@@ -502,7 +502,7 @@ paths:
       tags:
         - zerx.v1.AuthService
       summary: Register
-      description: Register creates an account. The very first registered user becomes admin.
+      description: "Register starts sign-up: stores a pending registration and emails a\r\n 6-digit code. No account exists until VerifyEmail succeeds; an unverified\r\n registration is purged once its code expires."
       operationId: zerx.v1.AuthService.Register
       parameters:
         - name: Connect-Protocol-Version
@@ -569,6 +569,42 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/zerx.v1.RequestPasswordResetResponse'
+  /zerx.v1.AuthService/ResendVerification:
+    post:
+      tags:
+        - zerx.v1.AuthService
+      summary: ResendVerification
+      description: ResendVerification emails a fresh code for a pending registration (public).
+      operationId: zerx.v1.AuthService.ResendVerification
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+        - name: Connect-Timeout-Ms
+          in: header
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/zerx.v1.ResendVerificationRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/zerx.v1.ResendVerificationResponse'
   /zerx.v1.AuthService/RevokeSession:
     post:
       tags:
@@ -677,6 +713,42 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/zerx.v1.User'
+  /zerx.v1.AuthService/VerifyEmail:
+    post:
+      tags:
+        - zerx.v1.AuthService
+      summary: VerifyEmail
+      description: "VerifyEmail completes sign-up with the emailed code and signs the user in\r\n (public). The very first verified user becomes admin."
+      operationId: zerx.v1.AuthService.VerifyEmail
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+        - name: Connect-Timeout-Ms
+          in: header
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/zerx.v1.VerifyEmailRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/zerx.v1.VerifyEmailResponse'
   /zerx.v1.BillingService/AdjustBalance:
     post:
       tags:
@@ -747,6 +819,41 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/zerx.v1.CreateRedeemCodesResponse'
+  /zerx.v1.BillingService/GetBillingOverview:
+    post:
+      tags:
+        - zerx.v1.BillingService
+      summary: GetBillingOverview
+      operationId: zerx.v1.BillingService.GetBillingOverview
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+        - name: Connect-Timeout-Ms
+          in: header
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/zerx.v1.GetBillingOverviewRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/zerx.v1.GetBillingOverviewResponse'
   /zerx.v1.BillingService/GetMyWallet:
     post:
       tags:
@@ -2643,6 +2750,321 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/zerx.v1.SavePageTemplateResponse'
+  /zerx.v1.PaymentService/CreatePaymentOrder:
+    post:
+      tags:
+        - zerx.v1.PaymentService
+      summary: CreatePaymentOrder
+      operationId: zerx.v1.PaymentService.CreatePaymentOrder
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+        - name: Connect-Timeout-Ms
+          in: header
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/zerx.v1.CreatePaymentOrderRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/zerx.v1.PaymentOrder'
+  /zerx.v1.PaymentService/CreatePlan:
+    post:
+      tags:
+        - zerx.v1.PaymentService
+      summary: CreatePlan
+      operationId: zerx.v1.PaymentService.CreatePlan
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+        - name: Connect-Timeout-Ms
+          in: header
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/zerx.v1.CreatePlanRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/zerx.v1.Plan'
+  /zerx.v1.PaymentService/DeletePlan:
+    post:
+      tags:
+        - zerx.v1.PaymentService
+      summary: DeletePlan
+      operationId: zerx.v1.PaymentService.DeletePlan
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+        - name: Connect-Timeout-Ms
+          in: header
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/zerx.v1.DeletePlanRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/zerx.v1.DeletePlanResponse'
+  /zerx.v1.PaymentService/GetPaymentOrder:
+    post:
+      tags:
+        - zerx.v1.PaymentService
+      summary: GetPaymentOrder
+      operationId: zerx.v1.PaymentService.GetPaymentOrder
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+        - name: Connect-Timeout-Ms
+          in: header
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/zerx.v1.GetPaymentOrderRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/zerx.v1.PaymentOrder'
+  /zerx.v1.PaymentService/GetPricing:
+    post:
+      tags:
+        - zerx.v1.PaymentService
+      summary: GetPricing
+      operationId: zerx.v1.PaymentService.GetPricing
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+        - name: Connect-Timeout-Ms
+          in: header
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/zerx.v1.GetPricingRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/zerx.v1.GetPricingResponse'
+  /zerx.v1.PaymentService/ListPaymentOrders:
+    post:
+      tags:
+        - zerx.v1.PaymentService
+      summary: ListPaymentOrders
+      operationId: zerx.v1.PaymentService.ListPaymentOrders
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+        - name: Connect-Timeout-Ms
+          in: header
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/zerx.v1.ListPaymentOrdersRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/zerx.v1.ListPaymentOrdersResponse'
+  /zerx.v1.PaymentService/ListPlans:
+    post:
+      tags:
+        - zerx.v1.PaymentService
+      summary: ListPlans
+      operationId: zerx.v1.PaymentService.ListPlans
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+        - name: Connect-Timeout-Ms
+          in: header
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/zerx.v1.ListPlansRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/zerx.v1.ListPlansResponse'
+  /zerx.v1.PaymentService/UpdatePlan:
+    post:
+      tags:
+        - zerx.v1.PaymentService
+      summary: UpdatePlan
+      operationId: zerx.v1.PaymentService.UpdatePlan
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+        - name: Connect-Timeout-Ms
+          in: header
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/zerx.v1.UpdatePlanRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/zerx.v1.Plan'
+  /zerx.v1.PaymentService/UpdatePricing:
+    post:
+      tags:
+        - zerx.v1.PaymentService
+      summary: UpdatePricing
+      operationId: zerx.v1.PaymentService.UpdatePricing
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+        - name: Connect-Timeout-Ms
+          in: header
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/zerx.v1.UpdatePricingRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/zerx.v1.GetPricingResponse'
   /zerx.v1.PluginService/InstallPlugin:
     post:
       tags:
@@ -3241,286 +3663,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/zerx.v1.Role'
-  /zerx.v1.ShopCategoryService/CreateCategory:
-    post:
-      tags:
-        - zerx.v1.ShopCategoryService
-      summary: CreateCategory
-      operationId: zerx.v1.ShopCategoryService.CreateCategory
-      parameters:
-        - name: Connect-Protocol-Version
-          in: header
-          required: true
-          schema:
-            $ref: '#/components/schemas/connect-protocol-version'
-        - name: Connect-Timeout-Ms
-          in: header
-          schema:
-            $ref: '#/components/schemas/connect-timeout-header'
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/zerx.v1.CreateCategoryRequest'
-        required: true
-      responses:
-        default:
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/connect.error'
-        "200":
-          description: Success
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/zerx.v1.ShopCategory'
-  /zerx.v1.ShopCategoryService/DeleteCategory:
-    post:
-      tags:
-        - zerx.v1.ShopCategoryService
-      summary: DeleteCategory
-      operationId: zerx.v1.ShopCategoryService.DeleteCategory
-      parameters:
-        - name: Connect-Protocol-Version
-          in: header
-          required: true
-          schema:
-            $ref: '#/components/schemas/connect-protocol-version'
-        - name: Connect-Timeout-Ms
-          in: header
-          schema:
-            $ref: '#/components/schemas/connect-timeout-header'
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/zerx.v1.DeleteCategoryRequest'
-        required: true
-      responses:
-        default:
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/connect.error'
-        "200":
-          description: Success
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/zerx.v1.DeleteCategoryResponse'
-  /zerx.v1.ShopCategoryService/ListCategories:
-    post:
-      tags:
-        - zerx.v1.ShopCategoryService
-      summary: ListCategories
-      operationId: zerx.v1.ShopCategoryService.ListCategories
-      parameters:
-        - name: Connect-Protocol-Version
-          in: header
-          required: true
-          schema:
-            $ref: '#/components/schemas/connect-protocol-version'
-        - name: Connect-Timeout-Ms
-          in: header
-          schema:
-            $ref: '#/components/schemas/connect-timeout-header'
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/zerx.v1.ListCategoriesRequest'
-        required: true
-      responses:
-        default:
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/connect.error'
-        "200":
-          description: Success
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/zerx.v1.ListCategoriesResponse'
-  /zerx.v1.ShopProductService/CreateProduct:
-    post:
-      tags:
-        - zerx.v1.ShopProductService
-      summary: CreateProduct
-      operationId: zerx.v1.ShopProductService.CreateProduct
-      parameters:
-        - name: Connect-Protocol-Version
-          in: header
-          required: true
-          schema:
-            $ref: '#/components/schemas/connect-protocol-version'
-        - name: Connect-Timeout-Ms
-          in: header
-          schema:
-            $ref: '#/components/schemas/connect-timeout-header'
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/zerx.v1.CreateProductRequest'
-        required: true
-      responses:
-        default:
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/connect.error'
-        "200":
-          description: Success
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/zerx.v1.ShopProduct'
-  /zerx.v1.ShopProductService/DeleteProduct:
-    post:
-      tags:
-        - zerx.v1.ShopProductService
-      summary: DeleteProduct
-      operationId: zerx.v1.ShopProductService.DeleteProduct
-      parameters:
-        - name: Connect-Protocol-Version
-          in: header
-          required: true
-          schema:
-            $ref: '#/components/schemas/connect-protocol-version'
-        - name: Connect-Timeout-Ms
-          in: header
-          schema:
-            $ref: '#/components/schemas/connect-timeout-header'
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/zerx.v1.DeleteProductRequest'
-        required: true
-      responses:
-        default:
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/connect.error'
-        "200":
-          description: Success
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/zerx.v1.DeleteProductResponse'
-  /zerx.v1.ShopProductService/GetProduct:
-    post:
-      tags:
-        - zerx.v1.ShopProductService
-      summary: GetProduct
-      operationId: zerx.v1.ShopProductService.GetProduct
-      parameters:
-        - name: Connect-Protocol-Version
-          in: header
-          required: true
-          schema:
-            $ref: '#/components/schemas/connect-protocol-version'
-        - name: Connect-Timeout-Ms
-          in: header
-          schema:
-            $ref: '#/components/schemas/connect-timeout-header'
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/zerx.v1.GetProductRequest'
-        required: true
-      responses:
-        default:
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/connect.error'
-        "200":
-          description: Success
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/zerx.v1.ShopProduct'
-  /zerx.v1.ShopProductService/ListProducts:
-    post:
-      tags:
-        - zerx.v1.ShopProductService
-      summary: ListProducts
-      operationId: zerx.v1.ShopProductService.ListProducts
-      parameters:
-        - name: Connect-Protocol-Version
-          in: header
-          required: true
-          schema:
-            $ref: '#/components/schemas/connect-protocol-version'
-        - name: Connect-Timeout-Ms
-          in: header
-          schema:
-            $ref: '#/components/schemas/connect-timeout-header'
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/zerx.v1.ListProductsRequest'
-        required: true
-      responses:
-        default:
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/connect.error'
-        "200":
-          description: Success
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/zerx.v1.ListProductsResponse'
-  /zerx.v1.ShopProductService/UpdateProduct:
-    post:
-      tags:
-        - zerx.v1.ShopProductService
-      summary: UpdateProduct
-      operationId: zerx.v1.ShopProductService.UpdateProduct
-      parameters:
-        - name: Connect-Protocol-Version
-          in: header
-          required: true
-          schema:
-            $ref: '#/components/schemas/connect-protocol-version'
-        - name: Connect-Timeout-Ms
-          in: header
-          schema:
-            $ref: '#/components/schemas/connect-timeout-header'
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/zerx.v1.UpdateProductRequest'
-        required: true
-      responses:
-        default:
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/connect.error'
-        "200":
-          description: Success
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/zerx.v1.ShopProduct'
   /zerx.v1.SiteSettingsService/GetSiteSettings:
     post:
       tags:
@@ -4360,6 +4502,16 @@ components:
         createdAt:
           type: string
           title: created_at
+        userName:
+          type: string
+          title: user_name
+          description: 以下仅管理端 ListTransactions 填充(ListMyTransactions 留空)
+        userEmail:
+          type: string
+          title: user_email
+        operatorEmail:
+          type: string
+          title: operator_email
       title: BalanceTransaction
       additionalProperties: false
     zerx.v1.ChangePasswordRequest:
@@ -4418,15 +4570,6 @@ components:
     zerx.v1.ConfirmPasswordResetResponse:
       type: object
       title: ConfirmPasswordResetResponse
-      additionalProperties: false
-    zerx.v1.CreateCategoryRequest:
-      type: object
-      properties:
-        name:
-          type: string
-          title: name
-          minLength: 1
-      title: CreateCategoryRequest
       additionalProperties: false
     zerx.v1.CreateDictItemRequest:
       type: object
@@ -4588,25 +4731,65 @@ components:
           title: description
       title: CreateParamRequest
       additionalProperties: false
-    zerx.v1.CreateProductRequest:
+    zerx.v1.CreatePaymentOrderRequest:
+      type: object
+      properties:
+        planId:
+          type:
+            - integer
+            - string
+          title: plan_id
+          format: int64
+        amountCents:
+          type:
+            - integer
+            - string
+          title: amount_cents
+          minimum: 0
+          format: int64
+      title: CreatePaymentOrderRequest
+      additionalProperties: false
+      description: |
+        CreatePaymentOrderRequest:二选一。plan_id > 0 购买套餐(amount_cents 忽略);
+         否则 amount_cents 为按量充值金额(须在 topup_min/max 之间且 topup_enabled)。
+        payment_order.target // plan_id or amount_cents is required
+    zerx.v1.CreatePlanRequest:
       type: object
       properties:
         name:
           type: string
           title: name
+          maxLength: 64
           minLength: 1
-        price:
-          type:
-            - integer
-            - string
-          title: price
-          minimum: 0
-          format: int64
         description:
           type: string
           title: description
-      title: CreateProductRequest
+          maxLength: 200
+        priceCents:
+          type:
+            - integer
+            - string
+          title: price_cents
+          minimum: 1
+          format: int64
+        creditCents:
+          type:
+            - integer
+            - string
+          title: credit_cents
+          minimum: 1
+          format: int64
+        sort:
+          type: integer
+          title: sort
+          format: int32
+        enabled:
+          type: boolean
+          title: enabled
+      title: CreatePlanRequest
       additionalProperties: false
+      description: |
+        plan.credit_gt_price // credit_cents must be greater than price_cents
     zerx.v1.CreateRedeemCodesRequest:
       type: object
       properties:
@@ -4709,22 +4892,6 @@ components:
     zerx.v1.DeleteApiResponse:
       type: object
       title: DeleteApiResponse
-      additionalProperties: false
-    zerx.v1.DeleteCategoryRequest:
-      type: object
-      properties:
-        id:
-          exclusiveMinimum: 0
-          type:
-            - integer
-            - string
-          title: id
-          format: int64
-      title: DeleteCategoryRequest
-      additionalProperties: false
-    zerx.v1.DeleteCategoryResponse:
-      type: object
-      title: DeleteCategoryResponse
       additionalProperties: false
     zerx.v1.DeleteDictItemRequest:
       type: object
@@ -4886,7 +5053,7 @@ components:
       type: object
       title: DeleteParamResponse
       additionalProperties: false
-    zerx.v1.DeleteProductRequest:
+    zerx.v1.DeletePlanRequest:
       type: object
       properties:
         id:
@@ -4896,11 +5063,11 @@ components:
             - string
           title: id
           format: int64
-      title: DeleteProductRequest
+      title: DeletePlanRequest
       additionalProperties: false
-    zerx.v1.DeleteProductResponse:
+    zerx.v1.DeletePlanResponse:
       type: object
-      title: DeleteProductResponse
+      title: DeletePlanResponse
       additionalProperties: false
     zerx.v1.DeleteQuestionRequest:
       type: object
@@ -5101,6 +5268,10 @@ components:
             - string
           title: owner_id
           format: int64
+        ownerName:
+          type: string
+          title: owner_name
+          description: Owner's display name; empty when the owner no longer exists.
       title: ExamRoom
       additionalProperties: false
     zerx.v1.File:
@@ -5144,6 +5315,57 @@ components:
           title: visibility
       title: File
       additionalProperties: false
+    zerx.v1.GetBillingOverviewRequest:
+      type: object
+      title: GetBillingOverviewRequest
+      additionalProperties: false
+    zerx.v1.GetBillingOverviewResponse:
+      type: object
+      properties:
+        totalBalanceCents:
+          type:
+            - integer
+            - string
+          title: total_balance_cents
+          format: int64
+          description: 全部用户当前余额之和(可为负)
+        analysisCents:
+          type:
+            - integer
+            - string
+          title: analysis_cents
+          format: int64
+          description: 累计解析扣费(正数)
+        redeemCents:
+          type:
+            - integer
+            - string
+          title: redeem_cents
+          format: int64
+          description: 累计兑换充值
+        adjustCents:
+          type:
+            - integer
+            - string
+          title: adjust_cents
+          format: int64
+          description: 累计管理员调整净额(正=充值,负=扣减)
+        todayAnalysisCents:
+          type:
+            - integer
+            - string
+          title: today_analysis_cents
+          format: int64
+          description: 今日(服务器时区)解析扣费(正数)
+        questionPriceCents:
+          type:
+            - integer
+            - string
+          title: question_price_cents
+          format: int64
+      title: GetBillingOverviewResponse
+      additionalProperties: false
+      description: GetBillingOverviewResponse:全平台费用概览。累计值取自账单流水,余额取自用户表。
     zerx.v1.GetCaptchaRequest:
       type: object
       title: GetCaptchaRequest
@@ -5294,7 +5516,7 @@ components:
           minLength: 1
       title: GetParamRequest
       additionalProperties: false
-    zerx.v1.GetProductRequest:
+    zerx.v1.GetPaymentOrderRequest:
       type: object
       properties:
         id:
@@ -5304,8 +5526,51 @@ components:
             - string
           title: id
           format: int64
-      title: GetProductRequest
+      title: GetPaymentOrderRequest
       additionalProperties: false
+    zerx.v1.GetPricingRequest:
+      type: object
+      title: GetPricingRequest
+      additionalProperties: false
+    zerx.v1.GetPricingResponse:
+      type: object
+      properties:
+        questionPriceCents:
+          type:
+            - integer
+            - string
+          title: question_price_cents
+          format: int64
+          description: 每题单价(分),系统参数 billing.question_price_cents
+        topupEnabled:
+          type: boolean
+          title: topup_enabled
+          description: 按量充值是否开放(系统参数 billing.topup_enabled,缺省 true)
+        topupMinCents:
+          type:
+            - integer
+            - string
+          title: topup_min_cents
+          format: int64
+          description: 按量充值单笔下限 / 上限(分),系统参数 billing.topup_min_cents / billing.topup_max_cents
+        topupMaxCents:
+          type:
+            - integer
+            - string
+          title: topup_max_cents
+          format: int64
+        paymentEnabled:
+          type: boolean
+          title: payment_enabled
+          description: 云端是否已配置支付网关(PAY_APP_ID / PAY_APP_SECRET);false 时前端隐藏支付入口
+        plans:
+          type: array
+          items:
+            $ref: '#/components/schemas/zerx.v1.Plan'
+          title: plans
+      title: GetPricingResponse
+      additionalProperties: false
+      description: GetPricingResponse:公开定价。plans 仅含已启用套餐(按 sort, id 升序)。
     zerx.v1.GetQuestionRequest:
       type: object
       properties:
@@ -5558,30 +5823,6 @@ components:
           title: apis
       title: ListApisResponse
       additionalProperties: false
-    zerx.v1.ListCategoriesRequest:
-      type: object
-      properties:
-        page:
-          title: page
-          $ref: '#/components/schemas/zerx.v1.PageRequest'
-      title: ListCategoriesRequest
-      additionalProperties: false
-    zerx.v1.ListCategoriesResponse:
-      type: object
-      properties:
-        categories:
-          type: array
-          items:
-            $ref: '#/components/schemas/zerx.v1.ShopCategory'
-          title: categories
-        total:
-          type:
-            - integer
-            - string
-          title: total
-          format: int64
-      title: ListCategoriesResponse
-      additionalProperties: false
     zerx.v1.ListDictItemsRequest:
       type: object
       properties:
@@ -5680,6 +5921,15 @@ components:
           type: string
           title: keyword
           description: Matches name.
+        ownerId:
+          type:
+            - integer
+            - string
+          title: owner_id
+          format: int64
+          description: |-
+            Restrict to rooms owned by this user (0 = all). Admin only; ignored
+             for other callers, who always see just their own rooms.
       title: ListExamRoomsRequest
       additionalProperties: false
     zerx.v1.ListExamRoomsResponse:
@@ -5962,6 +6212,56 @@ components:
           format: int64
       title: ListParamsResponse
       additionalProperties: false
+    zerx.v1.ListPaymentOrdersRequest:
+      type: object
+      properties:
+        page:
+          title: page
+          $ref: '#/components/schemas/zerx.v1.PageRequest'
+        keyword:
+          type: string
+          title: keyword
+          description: 用户名 / 邮箱 / 订单号模糊
+        status:
+          type: string
+          title: status
+          enum:
+            - ""
+            - pending
+            - paid
+      title: ListPaymentOrdersRequest
+      additionalProperties: false
+    zerx.v1.ListPaymentOrdersResponse:
+      type: object
+      properties:
+        orders:
+          type: array
+          items:
+            $ref: '#/components/schemas/zerx.v1.PaymentOrder'
+          title: orders
+        total:
+          type:
+            - integer
+            - string
+          title: total
+          format: int64
+      title: ListPaymentOrdersResponse
+      additionalProperties: false
+    zerx.v1.ListPlansRequest:
+      type: object
+      title: ListPlansRequest
+      additionalProperties: false
+    zerx.v1.ListPlansResponse:
+      type: object
+      properties:
+        plans:
+          type: array
+          items:
+            $ref: '#/components/schemas/zerx.v1.Plan'
+          title: plans
+      title: ListPlansResponse
+      additionalProperties: false
+      description: ListPlansResponse:管理端全量(含已禁用),按 sort, id 升序。
     zerx.v1.ListPluginsRequest:
       type: object
       title: ListPluginsRequest
@@ -5979,33 +6279,6 @@ components:
           title: upload_allowed
           description: "upload_allowed mirrors the server gate (admin + non-prod by default); the UI\r\n hides Upload/Uninstall when false so controls don't appear then 403."
       title: ListPluginsResponse
-      additionalProperties: false
-    zerx.v1.ListProductsRequest:
-      type: object
-      properties:
-        page:
-          title: page
-          $ref: '#/components/schemas/zerx.v1.PageRequest'
-        keyword:
-          type: string
-          title: keyword
-      title: ListProductsRequest
-      additionalProperties: false
-    zerx.v1.ListProductsResponse:
-      type: object
-      properties:
-        products:
-          type: array
-          items:
-            $ref: '#/components/schemas/zerx.v1.ShopProduct'
-          title: products
-        total:
-          type:
-            - integer
-            - string
-          title: total
-          format: int64
-      title: ListProductsResponse
       additionalProperties: false
     zerx.v1.ListPublicPagesRequest:
       type: object
@@ -6170,6 +6443,17 @@ components:
             - analysis
             - redeem
             - adjust
+        keyword:
+          type: string
+          title: keyword
+          description: 用户邮箱 / 姓名模糊匹配
+        startAt:
+          type: string
+          title: start_at
+          description: RFC3339;空 = 不限
+        endAt:
+          type: string
+          title: end_at
       title: ListTransactionsRequest
       additionalProperties: false
     zerx.v1.ListTransactionsResponse:
@@ -6185,6 +6469,19 @@ components:
             - integer
             - string
           title: total
+          format: int64
+        incomeCents:
+          type:
+            - integer
+            - string
+          title: income_cents
+          format: int64
+          description: 当前筛选范围内的入账 / 扣费合计(均为正数);ListMyTransactions 同样填充
+        expenseCents:
+          type:
+            - integer
+            - string
+          title: expense_cents
           format: int64
       title: ListTransactionsResponse
       additionalProperties: false
@@ -6776,6 +7073,124 @@ components:
           title: last_hit_at
       title: PageTemplate
       additionalProperties: false
+    zerx.v1.PaymentOrder:
+      type: object
+      properties:
+        id:
+          type:
+            - integer
+            - string
+          title: id
+          format: int64
+        userId:
+          type:
+            - integer
+            - string
+          title: user_id
+          format: int64
+        bizOrderNo:
+          type: string
+          title: biz_order_no
+          description: 本系统订单号(网关 biz_order_no)
+        outTradeNo:
+          type: string
+          title: out_trade_no
+          description: 网关订单号
+        planId:
+          type:
+            - integer
+            - string
+          title: plan_id
+          format: int64
+          description: 0 = 按量充值
+        planName:
+          type: string
+          title: plan_name
+        subject:
+          type: string
+          title: subject
+        amountCents:
+          type:
+            - integer
+            - string
+          title: amount_cents
+          format: int64
+        creditCents:
+          type:
+            - integer
+            - string
+          title: credit_cents
+          format: int64
+        status:
+          type: string
+          title: status
+        codeUrl:
+          type: string
+          title: code_url
+          description: weixin:// 链接,前端渲染二维码
+        providerTradeNo:
+          type: string
+          title: provider_trade_no
+        paidAt:
+          type: string
+          title: paid_at
+        createdAt:
+          type: string
+          title: created_at
+        userName:
+          type: string
+          title: user_name
+          description: 以下仅管理端 ListPaymentOrders 填充
+        userEmail:
+          type: string
+          title: user_email
+      title: PaymentOrder
+      additionalProperties: false
+      description: 'PaymentOrder:支付订单。status: pending | paid。'
+    zerx.v1.Plan:
+      type: object
+      properties:
+        id:
+          type:
+            - integer
+            - string
+          title: id
+          format: int64
+        name:
+          type: string
+          title: name
+        description:
+          type: string
+          title: description
+        priceCents:
+          type:
+            - integer
+            - string
+          title: price_cents
+          format: int64
+          description: 用户实付(分)
+        creditCents:
+          type:
+            - integer
+            - string
+          title: credit_cents
+          format: int64
+          description: 到账余额(分),恒 > price_cents
+        sort:
+          type: integer
+          title: sort
+          format: int32
+        enabled:
+          type: boolean
+          title: enabled
+        createdAt:
+          type: string
+          title: created_at
+        updatedAt:
+          type: string
+          title: updated_at
+      title: Plan
+      additionalProperties: false
     zerx.v1.PluginInfo:
       type: object
       properties:
@@ -7123,20 +7538,23 @@ components:
     zerx.v1.RegisterResponse:
       type: object
       properties:
-        accessToken:
-          type: string
-          title: access_token
-        refreshToken:
-          type: string
-          title: refresh_token
-        user:
-          title: user
-          $ref: '#/components/schemas/zerx.v1.User'
-        sessionId:
-          type: string
-          title: session_id
+        expiresIn:
+          type:
+            - integer
+            - string
+          title: expires_in
+          format: int64
+          description: Seconds until the emailed code expires.
+        resendAfter:
+          type:
+            - integer
+            - string
+          title: resend_after
+          format: int64
+          description: Seconds the client must wait before ResendVerification is accepted.
       title: RegisterResponse
       additionalProperties: false
+      description: RegisterResponse reports the code lifetime; tokens are only issued by VerifyEmail.
     zerx.v1.ReorderMenusRequest:
       type: object
       properties:
@@ -7252,6 +7670,32 @@ components:
     zerx.v1.RequestPasswordResetResponse:
       type: object
       title: RequestPasswordResetResponse
+      additionalProperties: false
+    zerx.v1.ResendVerificationRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          title: email
+          format: email
+      title: ResendVerificationRequest
+      additionalProperties: false
+    zerx.v1.ResendVerificationResponse:
+      type: object
+      properties:
+        expiresIn:
+          type:
+            - integer
+            - string
+          title: expires_in
+          format: int64
+        resendAfter:
+          type:
+            - integer
+            - string
+          title: resend_after
+          format: int64
+      title: ResendVerificationResponse
       additionalProperties: false
     zerx.v1.ResetPasswordRequest:
       type: object
@@ -7567,50 +8011,6 @@ components:
           type: string
           title: qr_image_base64
       title: SetupTotpResponse
-      additionalProperties: false
-    zerx.v1.ShopCategory:
-      type: object
-      properties:
-        id:
-          type:
-            - integer
-            - string
-          title: id
-          format: int64
-        name:
-          type: string
-          title: name
-        createdAt:
-          type: string
-          title: created_at
-      title: ShopCategory
-      additionalProperties: false
-    zerx.v1.ShopProduct:
-      type: object
-      properties:
-        id:
-          type:
-            - integer
-            - string
-          title: id
-          format: int64
-        name:
-          type: string
-          title: name
-        price:
-          type:
-            - integer
-            - string
-          title: price
-          format: int64
-          description: price in cents
-        description:
-          type: string
-          title: description
-        createdAt:
-          type: string
-          title: created_at
-      title: ShopProduct
       additionalProperties: false
     zerx.v1.SiteSettings:
       type: object
@@ -8053,7 +8453,7 @@ components:
           title: description
       title: UpdateParamRequest
       additionalProperties: false
-    zerx.v1.UpdateProductRequest:
+    zerx.v1.UpdatePlanRequest:
       type: object
       properties:
         id:
@@ -8066,19 +8466,68 @@ components:
         name:
           type: string
           title: name
+          maxLength: 64
           minLength: 1
-        price:
-          type:
-            - integer
-            - string
-          title: price
-          minimum: 0
-          format: int64
         description:
           type: string
           title: description
-      title: UpdateProductRequest
+          maxLength: 200
+        priceCents:
+          type:
+            - integer
+            - string
+          title: price_cents
+          minimum: 1
+          format: int64
+        creditCents:
+          type:
+            - integer
+            - string
+          title: credit_cents
+          minimum: 1
+          format: int64
+        sort:
+          type: integer
+          title: sort
+          format: int32
+        enabled:
+          type: boolean
+          title: enabled
+      title: UpdatePlanRequest
       additionalProperties: false
+      description: |
+        plan.credit_gt_price // credit_cents must be greater than price_cents
+    zerx.v1.UpdatePricingRequest:
+      type: object
+      properties:
+        questionPriceCents:
+          type:
+            - integer
+            - string
+          title: question_price_cents
+          minimum: 0
+          format: int64
+        topupEnabled:
+          type: boolean
+          title: topup_enabled
+        topupMinCents:
+          type:
+            - integer
+            - string
+          title: topup_min_cents
+          minimum: 1
+          format: int64
+        topupMaxCents:
+          type:
+            - integer
+            - string
+          title: topup_max_cents
+          minimum: 1
+          format: int64
+      title: UpdatePricingRequest
+      additionalProperties: false
+      description: |
+        pricing.topup_range // topup_max_cents must be >= topup_min_cents
     zerx.v1.UpdateProfileRequest:
       type: object
       properties:
@@ -8220,6 +8669,36 @@ components:
       title: User
       additionalProperties: false
       description: User is the public representation of an account (no password hash).
+    zerx.v1.VerifyEmailRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          title: email
+          format: email
+        code:
+          type: string
+          title: code
+          pattern: ^[0-9]{6}$
+      title: VerifyEmailRequest
+      additionalProperties: false
+    zerx.v1.VerifyEmailResponse:
+      type: object
+      properties:
+        accessToken:
+          type: string
+          title: access_token
+        refreshToken:
+          type: string
+          title: refresh_token
+        user:
+          title: user
+          $ref: '#/components/schemas/zerx.v1.User'
+        sessionId:
+          type: string
+          title: session_id
+      title: VerifyEmailResponse
+      additionalProperties: false
 security: []
 tags:
   - name: zerx.v1.ApiService
@@ -8272,14 +8751,20 @@ tags:
     description: "MenuService manages the navigation tree and button permissions. GetUserMenus\r\n and GetUserButtons are self-serve; the rest are Casbin-gated."
   - name: zerx.v1.SysParamService
     description: SysParamService manages runtime system parameters.
+  - name: zerx.v1.PaymentService
+    description: |-
+      PaymentService:在线充值(对接 ops 支付网关)与套餐 / 定价。
+
+       - GetPricing 公开(官网定价 / 未登录可读);
+       - CreatePaymentOrder / GetPaymentOrder 登录即用(selfServe,订单归属在 handler 校验);
+       - 其余为管理端(Casbin,admin 绕过)。
+
+       计费模型:余额一律「分」。按量付费 = 任意金额充值 1:1 到账;套餐 = 付 price_cents
+       到账 credit_cents,服务端强制 credit_cents > price_cents,保证套餐永远比按量划算。
   - name: zerx.v1.PluginService
     description: "PluginService exposes the compiled-in plugin registry and runtime enable/\r\n disable state. Compile-time plugins cannot be installed/uninstalled at\r\n runtime (that needs a rebuild); enable/disable is a runtime gate that hides a\r\n plugin's menus, denies its procedures, and skips its jobs. Admin-only."
   - name: zerx.v1.RoleService
     description: "RoleService manages RBAC roles and their permission assignments. Authorization\r\n is enforced by the Casbin interceptor (admin bypasses)."
-  - name: zerx.v1.ShopProductService
-    description: "ShopProductService is the example plugin's product CRUD. Provided by the\r\n \"shop\" plugin (internal/plugin/impl/shop); guarded by Casbin like any core\r\n service."
-  - name: zerx.v1.ShopCategoryService
-    description: "ShopCategoryService is the second sub-page of the grouped \"shop\" plugin,\r\n demonstrating a one-group / multiple-sub-page navigation layout."
   - name: zerx.v1.SiteSettingsService
     description: "SiteSettingsService manages site-wide presentation settings (name, logo,\r\n access domain), stored as fixed-key system parameters."
   - name: zerx.v1.PageTemplateService
