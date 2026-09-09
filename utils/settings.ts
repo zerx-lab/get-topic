@@ -13,8 +13,11 @@ export interface Settings {
   cloud: CloudConfig;
 }
 
+/** 编译期注入的默认云端地址（`wxt.config.ts` `define`）：dev 为本地，build 为线上。 */
+export const DEFAULT_CLOUD_BASE_URL: string = __CLOUD_BASE_URL__;
+
 export const DEFAULT_SETTINGS: Settings = {
-  cloud: { baseUrl: '', examRoomId: '', examRoomName: '' },
+  cloud: { baseUrl: DEFAULT_CLOUD_BASE_URL, examRoomId: '', examRoomName: '' },
 };
 
 /** v1 设置形状：考场用云端生成的 code 字符串标识，并含本地 AI 配置；升级时只保留云端地址。 */
@@ -24,7 +27,7 @@ interface SettingsV1 {
 
 /** v1 → v2：考场改为按数字 id 选择、AI 迁到云端；旧考场码与 AI 配置丢弃。 */
 export function migrateSettingsV2(old: SettingsV1): Settings {
-  return { cloud: { baseUrl: old.cloud?.baseUrl ?? '', examRoomId: '', examRoomName: '' } };
+  return { cloud: { baseUrl: old.cloud?.baseUrl || DEFAULT_CLOUD_BASE_URL, examRoomId: '', examRoomName: '' } };
 }
 
 export const settingsItem = storage.defineItem<Settings>('local:gettopic:settings', {

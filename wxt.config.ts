@@ -1,11 +1,15 @@
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'wxt';
 
+/** 插件默认云端地址：dev 指向本地服务，build 指向线上。 */
+const cloudBaseUrl = (mode: string) => (mode === 'development' ? 'http://localhost:8080' : 'https://topic.zerx.dev');
+
 // See https://wxt.dev/api/config.html
 export default defineConfig({
   modules: ['@wxt-dev/module-react'],
-  vite: () => ({
+  vite: (env) => ({
     plugins: [tailwindcss()],
+    define: { __CLOUD_BASE_URL__: JSON.stringify(cloudBaseUrl(env.mode)) },
   }),
   manifest: {
     name: 'GetTopic',

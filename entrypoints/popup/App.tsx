@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Check, CircleAlert, ScanSearch, Settings2, Sparkles } from 'lucide-react';
+import { Check, CircleAlert, ScanSearch, Settings2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { screenshotBytes } from '@/utils/screenshot';
 import { accountItem, type Account } from '@/utils/account';
@@ -73,9 +73,7 @@ function App() {
   return (
     <div className="w-80">
       <header className="flex items-center gap-2.5 border-b px-4 py-3">
-        <div className="flex size-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
-          <Sparkles className="size-4" />
-        </div>
+        <img src="/icon/48.png" alt="" className="size-8 rounded-md" />
         <div className="min-w-0 flex-1">
           <h1 className="text-sm font-semibold leading-tight">GetTopic</h1>
           <p className="text-[11px] text-muted-foreground">

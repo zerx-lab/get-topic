@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { migrateSettingsV2, validateSettings } from './settings';
+import { DEFAULT_CLOUD_BASE_URL, migrateSettingsV2, validateSettings } from './settings';
 
 describe('settings', () => {
   it('migrates v1 settings keeping only the cloud base URL', () => {
@@ -10,7 +10,7 @@ describe('settings', () => {
     expect(migrateSettingsV2(v1)).toEqual({
       cloud: { baseUrl: 'https://cloud.example.com', examRoomId: '', examRoomName: '' },
     });
-    expect(migrateSettingsV2({})).toEqual({ cloud: { baseUrl: '', examRoomId: '', examRoomName: '' } });
+    expect(migrateSettingsV2({})).toEqual({ cloud: { baseUrl: DEFAULT_CLOUD_BASE_URL, examRoomId: '', examRoomName: '' } });
   });
 
   it('requires a base URL and a selected room', () => {

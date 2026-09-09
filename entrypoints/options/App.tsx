@@ -10,7 +10,6 @@ import {
   RefreshCw,
   RotateCcw,
   Save,
-  Sparkles,
   Ticket,
   UserRound,
   Wallet,
@@ -23,13 +22,7 @@ import { useSettings } from '@/hooks/use-settings';
 import { accountItem, type Account } from '@/utils/account';
 import { cn } from '@/utils/cn';
 import { sendMessage } from '@/utils/messages';
-import {
-  isHttpUrl,
-  normalizeSettings,
-  type Settings,
-  type SettingsField,
-  type SettingsIssues,
-} from '@/utils/settings';
+import { type Settings, type SettingsField, type SettingsIssues } from '@/utils/settings';
 
 const fmtYuan = (cents: number): string => `¥${(cents / 100).toFixed(2)}`;
 
@@ -77,9 +70,8 @@ function App() {
     );
   }
 
-  // 账户与考场操作都走已保存的云端地址（background 也按它校验），草稿未保存时先阻断。
+  // 云端地址为编译期固定值，账户按已保存地址匹配。
   const savedBaseUrl = saved.cloud.baseUrl;
-  const baseUrlDirty = normalizeSettings(draft).cloud.baseUrl !== savedBaseUrl;
   const loggedIn = account !== null && account.baseUrl === savedBaseUrl;
 
   return (
@@ -87,9 +79,7 @@ function App() {
       <header className="sticky top-0 z-10 border-b bg-background/80 backdrop-blur">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-6 py-4">
           <div className="flex items-center gap-3">
-            <div className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm">
-              <Sparkles className="size-5" />
-            </div>
+            <img src="/icon/48.png" alt="" className="size-9 rounded-lg" />
             <div>
               <h1 className="text-lg font-semibold leading-tight">GetTopic</h1>
               <p className="text-xs text-muted-foreground">插件设置</p>
@@ -100,13 +90,7 @@ function App() {
       </header>
 
       <main className="mx-auto max-w-3xl space-y-6 px-6 py-8">
-        <CloudSection draft={draft} issues={visibleIssues} touch={touch} update={update} />
-        <AccountSection
-          account={account}
-          baseUrl={savedBaseUrl}
-          baseUrlValid={isHttpUrl(savedBaseUrl)}
-          baseUrlDirty={baseUrlDirty}
-        />
+        <AccountSection account={account} baseUrl={savedBaseUrl} />
         <RoomSection draft={draft} issues={visibleIssues} touch={touch} update={update} loggedIn={loggedIn} />
       </main>
 
@@ -170,34 +154,6 @@ interface SectionProps {
   update: (patch: (prev: Settings) => Settings) => void;
 }
 
-function CloudSection({ draft, issues, touch, update }: SectionProps) {
-  return (
-    <Card
-      icon={<Cloud className="size-4" />}
-      title="云端服务"
-      description="页面解析、题目存储与实时答题都由云端完成；保存地址后再登录账户。"
-    >
-      <Field
-        htmlFor="cloud-url"
-        label="服务地址"
-        required
-        hint="GetTopic 云端根地址，例如 https://gettopic.example.com"
-        error={issues['cloud.baseUrl']}
-      >
-        <Input
-          id="cloud-url"
-          type="url"
-          placeholder="https://gettopic.example.com"
-          value={draft.cloud.baseUrl}
-          invalid={!!issues['cloud.baseUrl']}
-          onBlur={() => touch('cloud.baseUrl')}
-          onChange={(e) => update((p) => ({ ...p, cloud: { ...p.cloud, baseUrl: e.target.value } }))}
-        />
-      </Field>
-    </Card>
-  );
-}
-
 // ---------------------------------------------------------------------------
 // 账户
 // ---------------------------------------------------------------------------
@@ -218,20 +174,8 @@ function FeedbackLine({ feedback }: { feedback: Feedback }) {
   );
 }
 
-function AccountSection({
-  account,
-  baseUrl,
-  baseUrlValid,
-  baseUrlDirty,
-}: {
-  account: Account | null;
-  baseUrl: string;
-  baseUrlValid: boolean;
-  baseUrlDirty: boolean;
-}) {
-  const blocker = !baseUrlValid ? '请先填写并保存云端地址' : baseUrlDirty ? '云端地址已修改，请先保存' : null;
-
-  if (account && account.baseUrl !== baseUrl && baseUrlValid) {
+function AccountSection({ account, baseUrl }: { account: Account | null; baseUrl: string }) {
+  if (account && account.baseUrl !== baseUrl) {
     return (
       <Card icon={<UserRound className="size-4" />} title="账户" description="云端地址已变更，请重新登录。">
         <div className="flex items-center justify-between gap-3 rounded-lg bg-muted px-4 py-3 text-sm">
@@ -246,14 +190,10 @@ function AccountSection({
     );
   }
 
-  return account ? (
-    <LoggedInAccount account={account} blocker={blocker} />
-  ) : (
-    <AuthForms baseUrl={baseUrl} blocker={blocker} />
-  );
+  return account ? <LoggedInAccount account={account} /> : <AuthForms baseUrl={baseUrl} />;
 }
 
-function LoggedInAccount({ account, blocker }: { account: Account; blocker: string | null }) {
+function LoggedInAccount({ account }: { account: Account }) {
   const [wallet, setWallet] = useState<{ balanceCents: number; priceCents: number } | null>(null);
   const [walletError, setWalletError] = useState<string | null>(null);
   const [code, setCode] = useState('');
@@ -336,7 +276,7 @@ function LoggedInAccount({ account, blocker }: { account: Account; blocker: stri
             value={code}
             onChange={(e) => setCode(e.target.value)}
           />
-          <Button onClick={redeem} loading={redeeming} disabled={!code.trim() || !!blocker} title={blocker ?? undefined}>
+          <Button onClick={redeem} loading={redeeming} disabled={!code.trim()}>
             {!redeeming && <Ticket className="size-4" />} 兑换
           </Button>
         </div>
@@ -346,7 +286,7 @@ function LoggedInAccount({ account, blocker }: { account: Account; blocker: stri
   );
 }
 
-function AuthForms({ baseUrl, blocker }: { baseUrl: string; blocker: string | null }) {
+function AuthForms({ baseUrl }: { baseUrl: string }) {
   const [tab, setTab] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
@@ -439,7 +379,7 @@ function AuthForms({ baseUrl, blocker }: { baseUrl: string; blocker: string | nu
     }
   };
 
-  const disabled = !!blocker || busy;
+  const disabled = busy;
 
   if (pendingEmail) {
     return (
@@ -572,11 +512,10 @@ function AuthForms({ baseUrl, blocker }: { baseUrl: string; blocker: string | nu
             password.length < (tab === 'register' ? 8 : 1) ||
             (tab === 'register' && !name.trim())
           }
-          title={blocker ?? undefined}
         >
           {tab === 'login' ? '登录' : '发送验证码'}
         </Button>
-        {blocker ? <p className="text-xs text-muted-foreground">{blocker}</p> : <FeedbackLine feedback={feedback} />}
+        <FeedbackLine feedback={feedback} />
       </div>
     </Card>
   );
