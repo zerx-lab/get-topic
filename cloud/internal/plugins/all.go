@@ -8,7 +8,6 @@ package plugins
 
 import (
 	"github.com/zerx-lab/get-topic/internal/plugin"
-	"github.com/zerx-lab/get-topic/internal/plugin/impl/shop"
 	// plugin-import-anchor (do not remove: new plugin imports inserted above this line)
 )
 
@@ -21,6 +20,5 @@ var _ = plugin.All
 // Register adds every compiled-in plugin to the global registry. Called from
 // cmd/server/main.go after config load and before any DB work (pure in-memory).
 func Register() {
-	plugin.Register(shop.New())
 	// plugin-register-anchor (do not remove: new plugin registrations inserted above this line)
 }
