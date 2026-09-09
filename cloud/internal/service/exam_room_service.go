@@ -36,10 +36,13 @@ func (s *ExamRoomService) ListExamRooms(ctx context.Context, req *connect.Reques
 	}
 	_, ps, offset := normalizePage(req.Msg.GetPage().GetPage(), req.Msg.GetPage().GetPageSize())
 
+	ownerFilter := req.Msg.GetOwnerId()
 	apply := func() gorm.ChainInterface[model.ExamRoom] {
 		q := gorm.G[model.ExamRoom](s.db).Where("1 = 1")
 		if !admin {
 			q = q.Where("owner_id = ?", userID)
+		} else if ownerFilter != 0 {
+			q = q.Where("owner_id = ?", ownerFilter)
 		}
 		if kw := req.Msg.GetKeyword(); kw != "" {
 			q = q.Where("name LIKE ?", "%"+kw+"%")
@@ -57,20 +60,45 @@ func (s *ExamRoomService) ListExamRooms(ctx context.Context, req *connect.Reques
 	}
 
 	ids := make([]uint64, 0, len(rooms))
+	ownerIDs := make([]uint64, 0, len(rooms))
 	for _, r := range rooms {
 		ids = append(ids, r.ID)
+		ownerIDs = append(ownerIDs, r.OwnerID)
 	}
 	counts, err := questionCountsByRoom(ctx, s.db, ids)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	ownerNames, err := userNamesByID(ctx, s.db, ownerIDs)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
 
 	out := make([]*zerxv1.ExamRoom, 0, len(rooms))
 	for _, r := range rooms {
-		out = append(out, toProtoExamRoom(r, counts[r.ID]))
+		pr := toProtoExamRoom(r, counts[r.ID])
+		pr.OwnerName = ownerNames[r.OwnerID]
+		out = append(out, pr)
 	}
 
 	return connect.NewResponse(&zerxv1.ListExamRoomsResponse{ExamRooms: out, Total: total}), nil
+}
+
+// userNamesByID resolves display names for userIDs in one query; missing or
+// zero ids are simply absent from the result.
+func userNamesByID(ctx context.Context, db *gorm.DB, userIDs []uint64) (map[uint64]string, error) {
+	names := make(map[uint64]string, len(userIDs))
+	if len(userIDs) == 0 {
+		return names, nil
+	}
+	users, err := gorm.G[model.User](db).Select("id", "name").Where("id IN ?", userIDs).Find(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, u := range users {
+		names[u.ID] = u.Name
+	}
+	return names, nil
 }
 
 // questionCountsByRoom batches a single COUNT(id) GROUP BY exam_room_id query

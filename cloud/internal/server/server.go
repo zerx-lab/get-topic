@@ -30,6 +30,7 @@ import (
 	"github.com/zerx-lab/get-topic/internal/mailer"
 	"github.com/zerx-lab/get-topic/internal/media"
 	"github.com/zerx-lab/get-topic/internal/param"
+	"github.com/zerx-lab/get-topic/internal/pay"
 	"github.com/zerx-lab/get-topic/internal/plugin"
 	"github.com/zerx-lab/get-topic/internal/ratelimit"
 	"github.com/zerx-lab/get-topic/internal/service"
@@ -99,12 +100,15 @@ func New(cfg *config.Config, db *gorm.DB, logger *slog.Logger, scheduler *jobs.S
 	public := map[string]bool{
 		zerxv1connect.AuthServiceLoginProcedure:                   true,
 		zerxv1connect.AuthServiceRegisterProcedure:                true,
+		zerxv1connect.AuthServiceVerifyEmailProcedure:             true,
+		zerxv1connect.AuthServiceResendVerificationProcedure:      true,
 		zerxv1connect.AuthServiceRefreshProcedure:                 true,
 		zerxv1connect.AuthServiceGetCaptchaProcedure:              true,
 		zerxv1connect.AuthServiceRequestPasswordResetProcedure:    true,
 		zerxv1connect.AuthServiceConfirmPasswordResetProcedure:    true,
 		zerxv1connect.SiteSettingsServiceGetSiteSettingsProcedure: true,
 		zerxv1connect.PluginServiceListPublicPagesProcedure:       true,
+		zerxv1connect.PaymentServiceGetPricingProcedure:           true,
 	}
 
 	// selfServe: any authenticated caller is allowed (no Casbin check). The
@@ -147,6 +151,8 @@ func New(cfg *config.Config, db *gorm.DB, logger *slog.Logger, scheduler *jobs.S
 		zerxv1connect.PageTemplateServiceListPageTemplatesProcedure:         true,
 		zerxv1connect.PageTemplateServiceSavePageTemplateProcedure:          true,
 		zerxv1connect.PageTemplateServiceReportPageTemplateFailureProcedure: true,
+		zerxv1connect.PaymentServiceCreatePaymentOrderProcedure:             true,
+		zerxv1connect.PaymentServiceGetPaymentOrderProcedure:                true,
 	}
 
 	// Merge plugin-declared public/self-serve procedures. ValidateAll (run at
@@ -218,6 +224,8 @@ func New(cfg *config.Config, db *gorm.DB, logger *slog.Logger, scheduler *jobs.S
 	reg(zerxv1connect.NewQuestionServiceHandler(service.NewQuestionService(db, store, mediaResolver, aiClient, paramCache), reportOpts))
 	reg(zerxv1connect.NewLiveServiceHandler(service.NewLiveService(db, mediaResolver), opts))
 	reg(zerxv1connect.NewBillingServiceHandler(service.NewBillingService(db, paramCache), opts))
+	payClient := pay.New(cfg.Pay)
+	reg(zerxv1connect.NewPaymentServiceHandler(service.NewPaymentService(db, paramCache, payClient), opts))
 	reg(zerxv1connect.NewPageTemplateServiceHandler(service.NewPageTemplateService(db), opts))
 	pluginRoot := cfg.Plugin.ProjectRoot
 	if pluginRoot == "" {
@@ -254,6 +262,7 @@ func New(cfg *config.Config, db *gorm.DB, logger *slog.Logger, scheduler *jobs.S
 	root.HandleFunc("/api/import/users/template", importUsersTemplateHandler(issuer, enforcer, selfServe))
 	root.HandleFunc("/api/import/users", importUsersHandler(issuer, enforcer, selfServe, db, policy))
 	root.HandleFunc("/api/upload", uploadHandler(issuer, store, mediaResolver, db))
+	root.HandleFunc("/api/pay/notify", payNotifyHandler(cfg.Pay.AppSecret, db, logger))
 	root.Handle("/api/", http.StripPrefix("/api", api))
 	if cfg.Storage.Driver == "local" {
 		prefix := cfg.Storage.LocalBaseURL

@@ -54,6 +54,19 @@ func NewRegistry(db *gorm.DB) Registry {
 				return db.WithContext(ctx).Where("expires_at < ?", now).Delete(&model.LoginAttempt{}).Error
 			},
 		},
+		"payment_order_cleanup": {
+			Description: "清理 48 小时前仍未支付的过期订单",
+			Handler: func(ctx context.Context) error {
+				cutoff := time.Now().Add(-48 * time.Hour)
+				return db.WithContext(ctx).Where("status = ? AND created_at < ?", model.PaymentStatusPending, cutoff).Delete(&model.PaymentOrder{}).Error
+			},
+		},
+		"registration_cleanup": {
+			Description: "删除验证码已失效、始终未完成邮箱验证的注册申请",
+			Handler: func(ctx context.Context) error {
+				return db.WithContext(ctx).Where("expires_at < ?", time.Now()).Delete(&model.PendingRegistration{}).Error
+			},
+		},
 	}
 }
 

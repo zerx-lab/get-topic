@@ -123,8 +123,12 @@ type BalanceTransaction struct {
 	RefId uint64 `protobuf:"varint,6,opt,name=ref_id,json=refId,proto3" json:"ref_id,omitempty"`
 	Note  string `protobuf:"bytes,7,opt,name=note,proto3" json:"note,omitempty"`
 	// adjust 时的管理员 id,否则 0
-	OperatorId    uint64 `protobuf:"varint,8,opt,name=operator_id,json=operatorId,proto3" json:"operator_id,omitempty"`
-	CreatedAt     string `protobuf:"bytes,9,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	OperatorId uint64 `protobuf:"varint,8,opt,name=operator_id,json=operatorId,proto3" json:"operator_id,omitempty"`
+	CreatedAt  string `protobuf:"bytes,9,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	// 以下仅管理端 ListTransactions 填充(ListMyTransactions 留空)
+	UserName      string `protobuf:"bytes,10,opt,name=user_name,json=userName,proto3" json:"user_name,omitempty"`
+	UserEmail     string `protobuf:"bytes,11,opt,name=user_email,json=userEmail,proto3" json:"user_email,omitempty"`
+	OperatorEmail string `protobuf:"bytes,12,opt,name=operator_email,json=operatorEmail,proto3" json:"operator_email,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -222,6 +226,27 @@ func (x *BalanceTransaction) GetCreatedAt() string {
 	return ""
 }
 
+func (x *BalanceTransaction) GetUserName() string {
+	if x != nil {
+		return x.UserName
+	}
+	return ""
+}
+
+func (x *BalanceTransaction) GetUserEmail() string {
+	if x != nil {
+		return x.UserEmail
+	}
+	return ""
+}
+
+func (x *BalanceTransaction) GetOperatorEmail() string {
+	if x != nil {
+		return x.OperatorEmail
+	}
+	return ""
+}
+
 type ListMyTransactionsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Page          *PageRequest           `protobuf:"bytes,1,opt,name=page,proto3" json:"page,omitempty"`
@@ -270,8 +295,13 @@ type ListTransactionsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Page  *PageRequest           `protobuf:"bytes,1,opt,name=page,proto3" json:"page,omitempty"`
 	// 0 = 全部
-	UserId        uint64 `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	Kind          string `protobuf:"bytes,3,opt,name=kind,proto3" json:"kind,omitempty"`
+	UserId uint64 `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Kind   string `protobuf:"bytes,3,opt,name=kind,proto3" json:"kind,omitempty"`
+	// 用户邮箱 / 姓名模糊匹配
+	Keyword string `protobuf:"bytes,4,opt,name=keyword,proto3" json:"keyword,omitempty"`
+	// RFC3339;空 = 不限
+	StartAt       string `protobuf:"bytes,5,opt,name=start_at,json=startAt,proto3" json:"start_at,omitempty"`
+	EndAt         string `protobuf:"bytes,6,opt,name=end_at,json=endAt,proto3" json:"end_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -327,10 +357,34 @@ func (x *ListTransactionsRequest) GetKind() string {
 	return ""
 }
 
+func (x *ListTransactionsRequest) GetKeyword() string {
+	if x != nil {
+		return x.Keyword
+	}
+	return ""
+}
+
+func (x *ListTransactionsRequest) GetStartAt() string {
+	if x != nil {
+		return x.StartAt
+	}
+	return ""
+}
+
+func (x *ListTransactionsRequest) GetEndAt() string {
+	if x != nil {
+		return x.EndAt
+	}
+	return ""
+}
+
 type ListTransactionsResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Transactions  []*BalanceTransaction  `protobuf:"bytes,1,rep,name=transactions,proto3" json:"transactions,omitempty"`
-	Total         int64                  `protobuf:"varint,2,opt,name=total,proto3" json:"total,omitempty"`
+	state        protoimpl.MessageState `protogen:"open.v1"`
+	Transactions []*BalanceTransaction  `protobuf:"bytes,1,rep,name=transactions,proto3" json:"transactions,omitempty"`
+	Total        int64                  `protobuf:"varint,2,opt,name=total,proto3" json:"total,omitempty"`
+	// 当前筛选范围内的入账 / 扣费合计(均为正数);ListMyTransactions 同样填充
+	IncomeCents   int64 `protobuf:"varint,3,opt,name=income_cents,json=incomeCents,proto3" json:"income_cents,omitempty"`
+	ExpenseCents  int64 `protobuf:"varint,4,opt,name=expense_cents,json=expenseCents,proto3" json:"expense_cents,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -379,6 +433,146 @@ func (x *ListTransactionsResponse) GetTotal() int64 {
 	return 0
 }
 
+func (x *ListTransactionsResponse) GetIncomeCents() int64 {
+	if x != nil {
+		return x.IncomeCents
+	}
+	return 0
+}
+
+func (x *ListTransactionsResponse) GetExpenseCents() int64 {
+	if x != nil {
+		return x.ExpenseCents
+	}
+	return 0
+}
+
+type GetBillingOverviewRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetBillingOverviewRequest) Reset() {
+	*x = GetBillingOverviewRequest{}
+	mi := &file_zerx_v1_billing_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetBillingOverviewRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetBillingOverviewRequest) ProtoMessage() {}
+
+func (x *GetBillingOverviewRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_zerx_v1_billing_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetBillingOverviewRequest.ProtoReflect.Descriptor instead.
+func (*GetBillingOverviewRequest) Descriptor() ([]byte, []int) {
+	return file_zerx_v1_billing_proto_rawDescGZIP(), []int{6}
+}
+
+// GetBillingOverviewResponse:全平台费用概览。累计值取自账单流水,余额取自用户表。
+type GetBillingOverviewResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 全部用户当前余额之和(可为负)
+	TotalBalanceCents int64 `protobuf:"varint,1,opt,name=total_balance_cents,json=totalBalanceCents,proto3" json:"total_balance_cents,omitempty"`
+	// 累计解析扣费(正数)
+	AnalysisCents int64 `protobuf:"varint,2,opt,name=analysis_cents,json=analysisCents,proto3" json:"analysis_cents,omitempty"`
+	// 累计兑换充值
+	RedeemCents int64 `protobuf:"varint,3,opt,name=redeem_cents,json=redeemCents,proto3" json:"redeem_cents,omitempty"`
+	// 累计管理员调整净额(正=充值,负=扣减)
+	AdjustCents int64 `protobuf:"varint,4,opt,name=adjust_cents,json=adjustCents,proto3" json:"adjust_cents,omitempty"`
+	// 今日(服务器时区)解析扣费(正数)
+	TodayAnalysisCents int64 `protobuf:"varint,5,opt,name=today_analysis_cents,json=todayAnalysisCents,proto3" json:"today_analysis_cents,omitempty"`
+	QuestionPriceCents int64 `protobuf:"varint,6,opt,name=question_price_cents,json=questionPriceCents,proto3" json:"question_price_cents,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
+}
+
+func (x *GetBillingOverviewResponse) Reset() {
+	*x = GetBillingOverviewResponse{}
+	mi := &file_zerx_v1_billing_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetBillingOverviewResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetBillingOverviewResponse) ProtoMessage() {}
+
+func (x *GetBillingOverviewResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_zerx_v1_billing_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetBillingOverviewResponse.ProtoReflect.Descriptor instead.
+func (*GetBillingOverviewResponse) Descriptor() ([]byte, []int) {
+	return file_zerx_v1_billing_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *GetBillingOverviewResponse) GetTotalBalanceCents() int64 {
+	if x != nil {
+		return x.TotalBalanceCents
+	}
+	return 0
+}
+
+func (x *GetBillingOverviewResponse) GetAnalysisCents() int64 {
+	if x != nil {
+		return x.AnalysisCents
+	}
+	return 0
+}
+
+func (x *GetBillingOverviewResponse) GetRedeemCents() int64 {
+	if x != nil {
+		return x.RedeemCents
+	}
+	return 0
+}
+
+func (x *GetBillingOverviewResponse) GetAdjustCents() int64 {
+	if x != nil {
+		return x.AdjustCents
+	}
+	return 0
+}
+
+func (x *GetBillingOverviewResponse) GetTodayAnalysisCents() int64 {
+	if x != nil {
+		return x.TodayAnalysisCents
+	}
+	return 0
+}
+
+func (x *GetBillingOverviewResponse) GetQuestionPriceCents() int64 {
+	if x != nil {
+		return x.QuestionPriceCents
+	}
+	return 0
+}
+
 type RedeemCodeRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Code          string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
@@ -388,7 +582,7 @@ type RedeemCodeRequest struct {
 
 func (x *RedeemCodeRequest) Reset() {
 	*x = RedeemCodeRequest{}
-	mi := &file_zerx_v1_billing_proto_msgTypes[6]
+	mi := &file_zerx_v1_billing_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -400,7 +594,7 @@ func (x *RedeemCodeRequest) String() string {
 func (*RedeemCodeRequest) ProtoMessage() {}
 
 func (x *RedeemCodeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_billing_proto_msgTypes[6]
+	mi := &file_zerx_v1_billing_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -413,7 +607,7 @@ func (x *RedeemCodeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RedeemCodeRequest.ProtoReflect.Descriptor instead.
 func (*RedeemCodeRequest) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_billing_proto_rawDescGZIP(), []int{6}
+	return file_zerx_v1_billing_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *RedeemCodeRequest) GetCode() string {
@@ -433,7 +627,7 @@ type RedeemCodeResponse struct {
 
 func (x *RedeemCodeResponse) Reset() {
 	*x = RedeemCodeResponse{}
-	mi := &file_zerx_v1_billing_proto_msgTypes[7]
+	mi := &file_zerx_v1_billing_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -445,7 +639,7 @@ func (x *RedeemCodeResponse) String() string {
 func (*RedeemCodeResponse) ProtoMessage() {}
 
 func (x *RedeemCodeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_billing_proto_msgTypes[7]
+	mi := &file_zerx_v1_billing_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -458,7 +652,7 @@ func (x *RedeemCodeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RedeemCodeResponse.ProtoReflect.Descriptor instead.
 func (*RedeemCodeResponse) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_billing_proto_rawDescGZIP(), []int{7}
+	return file_zerx_v1_billing_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *RedeemCodeResponse) GetAmountCents() int64 {
@@ -487,7 +681,7 @@ type AdjustBalanceRequest struct {
 
 func (x *AdjustBalanceRequest) Reset() {
 	*x = AdjustBalanceRequest{}
-	mi := &file_zerx_v1_billing_proto_msgTypes[8]
+	mi := &file_zerx_v1_billing_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -499,7 +693,7 @@ func (x *AdjustBalanceRequest) String() string {
 func (*AdjustBalanceRequest) ProtoMessage() {}
 
 func (x *AdjustBalanceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_billing_proto_msgTypes[8]
+	mi := &file_zerx_v1_billing_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -512,7 +706,7 @@ func (x *AdjustBalanceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AdjustBalanceRequest.ProtoReflect.Descriptor instead.
 func (*AdjustBalanceRequest) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_billing_proto_rawDescGZIP(), []int{8}
+	return file_zerx_v1_billing_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *AdjustBalanceRequest) GetUserId() uint64 {
@@ -546,7 +740,7 @@ type AdjustBalanceResponse struct {
 
 func (x *AdjustBalanceResponse) Reset() {
 	*x = AdjustBalanceResponse{}
-	mi := &file_zerx_v1_billing_proto_msgTypes[9]
+	mi := &file_zerx_v1_billing_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -558,7 +752,7 @@ func (x *AdjustBalanceResponse) String() string {
 func (*AdjustBalanceResponse) ProtoMessage() {}
 
 func (x *AdjustBalanceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_billing_proto_msgTypes[9]
+	mi := &file_zerx_v1_billing_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -571,7 +765,7 @@ func (x *AdjustBalanceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AdjustBalanceResponse.ProtoReflect.Descriptor instead.
 func (*AdjustBalanceResponse) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_billing_proto_rawDescGZIP(), []int{9}
+	return file_zerx_v1_billing_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *AdjustBalanceResponse) GetBalanceCents() int64 {
@@ -606,7 +800,7 @@ type RedeemCode struct {
 
 func (x *RedeemCode) Reset() {
 	*x = RedeemCode{}
-	mi := &file_zerx_v1_billing_proto_msgTypes[10]
+	mi := &file_zerx_v1_billing_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -618,7 +812,7 @@ func (x *RedeemCode) String() string {
 func (*RedeemCode) ProtoMessage() {}
 
 func (x *RedeemCode) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_billing_proto_msgTypes[10]
+	mi := &file_zerx_v1_billing_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -631,7 +825,7 @@ func (x *RedeemCode) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RedeemCode.ProtoReflect.Descriptor instead.
 func (*RedeemCode) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_billing_proto_rawDescGZIP(), []int{10}
+	return file_zerx_v1_billing_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *RedeemCode) GetId() uint64 {
@@ -703,7 +897,7 @@ type CreateRedeemCodesRequest struct {
 
 func (x *CreateRedeemCodesRequest) Reset() {
 	*x = CreateRedeemCodesRequest{}
-	mi := &file_zerx_v1_billing_proto_msgTypes[11]
+	mi := &file_zerx_v1_billing_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -715,7 +909,7 @@ func (x *CreateRedeemCodesRequest) String() string {
 func (*CreateRedeemCodesRequest) ProtoMessage() {}
 
 func (x *CreateRedeemCodesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_billing_proto_msgTypes[11]
+	mi := &file_zerx_v1_billing_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -728,7 +922,7 @@ func (x *CreateRedeemCodesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateRedeemCodesRequest.ProtoReflect.Descriptor instead.
 func (*CreateRedeemCodesRequest) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_billing_proto_rawDescGZIP(), []int{11}
+	return file_zerx_v1_billing_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *CreateRedeemCodesRequest) GetCount() int32 {
@@ -768,7 +962,7 @@ type CreateRedeemCodesResponse struct {
 
 func (x *CreateRedeemCodesResponse) Reset() {
 	*x = CreateRedeemCodesResponse{}
-	mi := &file_zerx_v1_billing_proto_msgTypes[12]
+	mi := &file_zerx_v1_billing_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -780,7 +974,7 @@ func (x *CreateRedeemCodesResponse) String() string {
 func (*CreateRedeemCodesResponse) ProtoMessage() {}
 
 func (x *CreateRedeemCodesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_billing_proto_msgTypes[12]
+	mi := &file_zerx_v1_billing_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -793,7 +987,7 @@ func (x *CreateRedeemCodesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateRedeemCodesResponse.ProtoReflect.Descriptor instead.
 func (*CreateRedeemCodesResponse) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_billing_proto_rawDescGZIP(), []int{12}
+	return file_zerx_v1_billing_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *CreateRedeemCodesResponse) GetCodes() []*RedeemCode {
@@ -814,7 +1008,7 @@ type ListRedeemCodesRequest struct {
 
 func (x *ListRedeemCodesRequest) Reset() {
 	*x = ListRedeemCodesRequest{}
-	mi := &file_zerx_v1_billing_proto_msgTypes[13]
+	mi := &file_zerx_v1_billing_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -826,7 +1020,7 @@ func (x *ListRedeemCodesRequest) String() string {
 func (*ListRedeemCodesRequest) ProtoMessage() {}
 
 func (x *ListRedeemCodesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_billing_proto_msgTypes[13]
+	mi := &file_zerx_v1_billing_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -839,7 +1033,7 @@ func (x *ListRedeemCodesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRedeemCodesRequest.ProtoReflect.Descriptor instead.
 func (*ListRedeemCodesRequest) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_billing_proto_rawDescGZIP(), []int{13}
+	return file_zerx_v1_billing_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *ListRedeemCodesRequest) GetPage() *PageRequest {
@@ -873,7 +1067,7 @@ type ListRedeemCodesResponse struct {
 
 func (x *ListRedeemCodesResponse) Reset() {
 	*x = ListRedeemCodesResponse{}
-	mi := &file_zerx_v1_billing_proto_msgTypes[14]
+	mi := &file_zerx_v1_billing_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -885,7 +1079,7 @@ func (x *ListRedeemCodesResponse) String() string {
 func (*ListRedeemCodesResponse) ProtoMessage() {}
 
 func (x *ListRedeemCodesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_billing_proto_msgTypes[14]
+	mi := &file_zerx_v1_billing_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -898,7 +1092,7 @@ func (x *ListRedeemCodesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRedeemCodesResponse.ProtoReflect.Descriptor instead.
 func (*ListRedeemCodesResponse) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_billing_proto_rawDescGZIP(), []int{14}
+	return file_zerx_v1_billing_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *ListRedeemCodesResponse) GetCodes() []*RedeemCode {
@@ -923,7 +1117,7 @@ const file_zerx_v1_billing_proto_rawDesc = "" +
 	"\x12GetMyWalletRequest\"l\n" +
 	"\x13GetMyWalletResponse\x12#\n" +
 	"\rbalance_cents\x18\x01 \x01(\x03R\fbalanceCents\x120\n" +
-	"\x14question_price_cents\x18\x02 \x01(\x03R\x12questionPriceCents\"\x8f\x02\n" +
+	"\x14question_price_cents\x18\x02 \x01(\x03R\x12questionPriceCents\"\xf2\x02\n" +
 	"\x12BalanceTransaction\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x04R\x02id\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\x04R\x06userId\x12!\n" +
@@ -935,16 +1129,34 @@ const file_zerx_v1_billing_proto_rawDesc = "" +
 	"\voperator_id\x18\b \x01(\x04R\n" +
 	"operatorId\x12\x1d\n" +
 	"\n" +
-	"created_at\x18\t \x01(\tR\tcreatedAt\"E\n" +
+	"created_at\x18\t \x01(\tR\tcreatedAt\x12\x1b\n" +
+	"\tuser_name\x18\n" +
+	" \x01(\tR\buserName\x12\x1d\n" +
+	"\n" +
+	"user_email\x18\v \x01(\tR\tuserEmail\x12%\n" +
+	"\x0eoperator_email\x18\f \x01(\tR\roperatorEmail\"E\n" +
 	"\x19ListMyTransactionsRequest\x12(\n" +
-	"\x04page\x18\x01 \x01(\v2\x14.zerx.v1.PageRequestR\x04page\"\x93\x01\n" +
+	"\x04page\x18\x01 \x01(\v2\x14.zerx.v1.PageRequestR\x04page\"\xdf\x01\n" +
 	"\x17ListTransactionsRequest\x12(\n" +
 	"\x04page\x18\x01 \x01(\v2\x14.zerx.v1.PageRequestR\x04page\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\x04R\x06userId\x125\n" +
-	"\x04kind\x18\x03 \x01(\tB!\xbaH\x1er\x1cR\x00R\banalysisR\x06redeemR\x06adjustR\x04kind\"q\n" +
+	"\x04kind\x18\x03 \x01(\tB!\xbaH\x1er\x1cR\x00R\banalysisR\x06redeemR\x06adjustR\x04kind\x12\x18\n" +
+	"\akeyword\x18\x04 \x01(\tR\akeyword\x12\x19\n" +
+	"\bstart_at\x18\x05 \x01(\tR\astartAt\x12\x15\n" +
+	"\x06end_at\x18\x06 \x01(\tR\x05endAt\"\xb9\x01\n" +
 	"\x18ListTransactionsResponse\x12?\n" +
 	"\ftransactions\x18\x01 \x03(\v2\x1b.zerx.v1.BalanceTransactionR\ftransactions\x12\x14\n" +
-	"\x05total\x18\x02 \x01(\x03R\x05total\"2\n" +
+	"\x05total\x18\x02 \x01(\x03R\x05total\x12!\n" +
+	"\fincome_cents\x18\x03 \x01(\x03R\vincomeCents\x12#\n" +
+	"\rexpense_cents\x18\x04 \x01(\x03R\fexpenseCents\"\x1b\n" +
+	"\x19GetBillingOverviewRequest\"\x9d\x02\n" +
+	"\x1aGetBillingOverviewResponse\x12.\n" +
+	"\x13total_balance_cents\x18\x01 \x01(\x03R\x11totalBalanceCents\x12%\n" +
+	"\x0eanalysis_cents\x18\x02 \x01(\x03R\ranalysisCents\x12!\n" +
+	"\fredeem_cents\x18\x03 \x01(\x03R\vredeemCents\x12!\n" +
+	"\fadjust_cents\x18\x04 \x01(\x03R\vadjustCents\x120\n" +
+	"\x14today_analysis_cents\x18\x05 \x01(\x03R\x12todayAnalysisCents\x120\n" +
+	"\x14question_price_cents\x18\x06 \x01(\x03R\x12questionPriceCents\"2\n" +
 	"\x11RedeemCodeRequest\x12\x1d\n" +
 	"\x04code\x18\x01 \x01(\tB\t\xbaH\x06r\x04\x10\x01\x18@R\x04code\"\\\n" +
 	"\x12RedeemCodeResponse\x12!\n" +
@@ -986,14 +1198,15 @@ const file_zerx_v1_billing_proto_rawDesc = "" +
 	"\x06status\x18\x03 \x01(\tB\"\xbaH\x1fr\x1dR\x00R\x06unusedR\bredeemedR\aexpiredR\x06status\"Z\n" +
 	"\x17ListRedeemCodesResponse\x12)\n" +
 	"\x05codes\x18\x01 \x03(\v2\x13.zerx.v1.RedeemCodeR\x05codes\x12\x14\n" +
-	"\x05total\x18\x02 \x01(\x03R\x05total2\xd9\x04\n" +
+	"\x05total\x18\x02 \x01(\x03R\x05total2\xb8\x05\n" +
 	"\x0eBillingService\x12H\n" +
 	"\vGetMyWallet\x12\x1b.zerx.v1.GetMyWalletRequest\x1a\x1c.zerx.v1.GetMyWalletResponse\x12[\n" +
 	"\x12ListMyTransactions\x12\".zerx.v1.ListMyTransactionsRequest\x1a!.zerx.v1.ListTransactionsResponse\x12E\n" +
 	"\n" +
 	"RedeemCode\x12\x1a.zerx.v1.RedeemCodeRequest\x1a\x1b.zerx.v1.RedeemCodeResponse\x12N\n" +
 	"\rAdjustBalance\x12\x1d.zerx.v1.AdjustBalanceRequest\x1a\x1e.zerx.v1.AdjustBalanceResponse\x12W\n" +
-	"\x10ListTransactions\x12 .zerx.v1.ListTransactionsRequest\x1a!.zerx.v1.ListTransactionsResponse\x12Z\n" +
+	"\x10ListTransactions\x12 .zerx.v1.ListTransactionsRequest\x1a!.zerx.v1.ListTransactionsResponse\x12]\n" +
+	"\x12GetBillingOverview\x12\".zerx.v1.GetBillingOverviewRequest\x1a#.zerx.v1.GetBillingOverviewResponse\x12Z\n" +
 	"\x11CreateRedeemCodes\x12!.zerx.v1.CreateRedeemCodesRequest\x1a\".zerx.v1.CreateRedeemCodesResponse\x12T\n" +
 	"\x0fListRedeemCodes\x12\x1f.zerx.v1.ListRedeemCodesRequest\x1a .zerx.v1.ListRedeemCodesResponseB5Z3github.com/zerx-lab/get-topic/gen/go/zerx/v1;zerxv1b\x06proto3"
 
@@ -1009,49 +1222,53 @@ func file_zerx_v1_billing_proto_rawDescGZIP() []byte {
 	return file_zerx_v1_billing_proto_rawDescData
 }
 
-var file_zerx_v1_billing_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
+var file_zerx_v1_billing_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
 var file_zerx_v1_billing_proto_goTypes = []any{
-	(*GetMyWalletRequest)(nil),        // 0: zerx.v1.GetMyWalletRequest
-	(*GetMyWalletResponse)(nil),       // 1: zerx.v1.GetMyWalletResponse
-	(*BalanceTransaction)(nil),        // 2: zerx.v1.BalanceTransaction
-	(*ListMyTransactionsRequest)(nil), // 3: zerx.v1.ListMyTransactionsRequest
-	(*ListTransactionsRequest)(nil),   // 4: zerx.v1.ListTransactionsRequest
-	(*ListTransactionsResponse)(nil),  // 5: zerx.v1.ListTransactionsResponse
-	(*RedeemCodeRequest)(nil),         // 6: zerx.v1.RedeemCodeRequest
-	(*RedeemCodeResponse)(nil),        // 7: zerx.v1.RedeemCodeResponse
-	(*AdjustBalanceRequest)(nil),      // 8: zerx.v1.AdjustBalanceRequest
-	(*AdjustBalanceResponse)(nil),     // 9: zerx.v1.AdjustBalanceResponse
-	(*RedeemCode)(nil),                // 10: zerx.v1.RedeemCode
-	(*CreateRedeemCodesRequest)(nil),  // 11: zerx.v1.CreateRedeemCodesRequest
-	(*CreateRedeemCodesResponse)(nil), // 12: zerx.v1.CreateRedeemCodesResponse
-	(*ListRedeemCodesRequest)(nil),    // 13: zerx.v1.ListRedeemCodesRequest
-	(*ListRedeemCodesResponse)(nil),   // 14: zerx.v1.ListRedeemCodesResponse
-	(*PageRequest)(nil),               // 15: zerx.v1.PageRequest
+	(*GetMyWalletRequest)(nil),         // 0: zerx.v1.GetMyWalletRequest
+	(*GetMyWalletResponse)(nil),        // 1: zerx.v1.GetMyWalletResponse
+	(*BalanceTransaction)(nil),         // 2: zerx.v1.BalanceTransaction
+	(*ListMyTransactionsRequest)(nil),  // 3: zerx.v1.ListMyTransactionsRequest
+	(*ListTransactionsRequest)(nil),    // 4: zerx.v1.ListTransactionsRequest
+	(*ListTransactionsResponse)(nil),   // 5: zerx.v1.ListTransactionsResponse
+	(*GetBillingOverviewRequest)(nil),  // 6: zerx.v1.GetBillingOverviewRequest
+	(*GetBillingOverviewResponse)(nil), // 7: zerx.v1.GetBillingOverviewResponse
+	(*RedeemCodeRequest)(nil),          // 8: zerx.v1.RedeemCodeRequest
+	(*RedeemCodeResponse)(nil),         // 9: zerx.v1.RedeemCodeResponse
+	(*AdjustBalanceRequest)(nil),       // 10: zerx.v1.AdjustBalanceRequest
+	(*AdjustBalanceResponse)(nil),      // 11: zerx.v1.AdjustBalanceResponse
+	(*RedeemCode)(nil),                 // 12: zerx.v1.RedeemCode
+	(*CreateRedeemCodesRequest)(nil),   // 13: zerx.v1.CreateRedeemCodesRequest
+	(*CreateRedeemCodesResponse)(nil),  // 14: zerx.v1.CreateRedeemCodesResponse
+	(*ListRedeemCodesRequest)(nil),     // 15: zerx.v1.ListRedeemCodesRequest
+	(*ListRedeemCodesResponse)(nil),    // 16: zerx.v1.ListRedeemCodesResponse
+	(*PageRequest)(nil),                // 17: zerx.v1.PageRequest
 }
 var file_zerx_v1_billing_proto_depIdxs = []int32{
-	15, // 0: zerx.v1.ListMyTransactionsRequest.page:type_name -> zerx.v1.PageRequest
-	15, // 1: zerx.v1.ListTransactionsRequest.page:type_name -> zerx.v1.PageRequest
+	17, // 0: zerx.v1.ListMyTransactionsRequest.page:type_name -> zerx.v1.PageRequest
+	17, // 1: zerx.v1.ListTransactionsRequest.page:type_name -> zerx.v1.PageRequest
 	2,  // 2: zerx.v1.ListTransactionsResponse.transactions:type_name -> zerx.v1.BalanceTransaction
 	2,  // 3: zerx.v1.AdjustBalanceResponse.transaction:type_name -> zerx.v1.BalanceTransaction
-	10, // 4: zerx.v1.CreateRedeemCodesResponse.codes:type_name -> zerx.v1.RedeemCode
-	15, // 5: zerx.v1.ListRedeemCodesRequest.page:type_name -> zerx.v1.PageRequest
-	10, // 6: zerx.v1.ListRedeemCodesResponse.codes:type_name -> zerx.v1.RedeemCode
+	12, // 4: zerx.v1.CreateRedeemCodesResponse.codes:type_name -> zerx.v1.RedeemCode
+	17, // 5: zerx.v1.ListRedeemCodesRequest.page:type_name -> zerx.v1.PageRequest
+	12, // 6: zerx.v1.ListRedeemCodesResponse.codes:type_name -> zerx.v1.RedeemCode
 	0,  // 7: zerx.v1.BillingService.GetMyWallet:input_type -> zerx.v1.GetMyWalletRequest
 	3,  // 8: zerx.v1.BillingService.ListMyTransactions:input_type -> zerx.v1.ListMyTransactionsRequest
-	6,  // 9: zerx.v1.BillingService.RedeemCode:input_type -> zerx.v1.RedeemCodeRequest
-	8,  // 10: zerx.v1.BillingService.AdjustBalance:input_type -> zerx.v1.AdjustBalanceRequest
+	8,  // 9: zerx.v1.BillingService.RedeemCode:input_type -> zerx.v1.RedeemCodeRequest
+	10, // 10: zerx.v1.BillingService.AdjustBalance:input_type -> zerx.v1.AdjustBalanceRequest
 	4,  // 11: zerx.v1.BillingService.ListTransactions:input_type -> zerx.v1.ListTransactionsRequest
-	11, // 12: zerx.v1.BillingService.CreateRedeemCodes:input_type -> zerx.v1.CreateRedeemCodesRequest
-	13, // 13: zerx.v1.BillingService.ListRedeemCodes:input_type -> zerx.v1.ListRedeemCodesRequest
-	1,  // 14: zerx.v1.BillingService.GetMyWallet:output_type -> zerx.v1.GetMyWalletResponse
-	5,  // 15: zerx.v1.BillingService.ListMyTransactions:output_type -> zerx.v1.ListTransactionsResponse
-	7,  // 16: zerx.v1.BillingService.RedeemCode:output_type -> zerx.v1.RedeemCodeResponse
-	9,  // 17: zerx.v1.BillingService.AdjustBalance:output_type -> zerx.v1.AdjustBalanceResponse
-	5,  // 18: zerx.v1.BillingService.ListTransactions:output_type -> zerx.v1.ListTransactionsResponse
-	12, // 19: zerx.v1.BillingService.CreateRedeemCodes:output_type -> zerx.v1.CreateRedeemCodesResponse
-	14, // 20: zerx.v1.BillingService.ListRedeemCodes:output_type -> zerx.v1.ListRedeemCodesResponse
-	14, // [14:21] is the sub-list for method output_type
-	7,  // [7:14] is the sub-list for method input_type
+	6,  // 12: zerx.v1.BillingService.GetBillingOverview:input_type -> zerx.v1.GetBillingOverviewRequest
+	13, // 13: zerx.v1.BillingService.CreateRedeemCodes:input_type -> zerx.v1.CreateRedeemCodesRequest
+	15, // 14: zerx.v1.BillingService.ListRedeemCodes:input_type -> zerx.v1.ListRedeemCodesRequest
+	1,  // 15: zerx.v1.BillingService.GetMyWallet:output_type -> zerx.v1.GetMyWalletResponse
+	5,  // 16: zerx.v1.BillingService.ListMyTransactions:output_type -> zerx.v1.ListTransactionsResponse
+	9,  // 17: zerx.v1.BillingService.RedeemCode:output_type -> zerx.v1.RedeemCodeResponse
+	11, // 18: zerx.v1.BillingService.AdjustBalance:output_type -> zerx.v1.AdjustBalanceResponse
+	5,  // 19: zerx.v1.BillingService.ListTransactions:output_type -> zerx.v1.ListTransactionsResponse
+	7,  // 20: zerx.v1.BillingService.GetBillingOverview:output_type -> zerx.v1.GetBillingOverviewResponse
+	14, // 21: zerx.v1.BillingService.CreateRedeemCodes:output_type -> zerx.v1.CreateRedeemCodesResponse
+	16, // 22: zerx.v1.BillingService.ListRedeemCodes:output_type -> zerx.v1.ListRedeemCodesResponse
+	15, // [15:23] is the sub-list for method output_type
+	7,  // [7:15] is the sub-list for method input_type
 	7,  // [7:7] is the sub-list for extension type_name
 	7,  // [7:7] is the sub-list for extension extendee
 	0,  // [0:7] is the sub-list for field type_name
@@ -1069,7 +1286,7 @@ func file_zerx_v1_billing_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_zerx_v1_billing_proto_rawDesc), len(file_zerx_v1_billing_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   15,
+			NumMessages:   17,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

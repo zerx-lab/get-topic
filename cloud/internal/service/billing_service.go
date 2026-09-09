@@ -116,39 +116,167 @@ func (s *BillingService) ListMyTransactions(ctx context.Context, req *connect.Re
 		return nil, err
 	}
 
-	return s.listTransactions(ctx, req.Msg.GetPage(), userID, "")
+	return s.listTransactions(ctx, req.Msg.GetPage(), txFilter{userID: userID}, false)
 }
 
 func (s *BillingService) ListTransactions(ctx context.Context, req *connect.Request[zerxv1.ListTransactionsRequest]) (*connect.Response[zerxv1.ListTransactionsResponse], error) {
-	return s.listTransactions(ctx, req.Msg.GetPage(), req.Msg.GetUserId(), req.Msg.GetKind())
+	f := txFilter{userID: req.Msg.GetUserId(), kind: req.Msg.GetKind(), keyword: req.Msg.GetKeyword()}
+	if t, err := time.Parse(time.RFC3339, req.Msg.GetStartAt()); err == nil {
+		f.start = &t
+	}
+	if t, err := time.Parse(time.RFC3339, req.Msg.GetEndAt()); err == nil {
+		f.end = &t
+	}
+
+	return s.listTransactions(ctx, req.Msg.GetPage(), f, true)
 }
 
-func (s *BillingService) listTransactions(ctx context.Context, page *zerxv1.PageRequest, userID uint64, kind string) (*connect.Response[zerxv1.ListTransactionsResponse], error) {
+// txFilter narrows the ledger; zero values mean "no constraint".
+type txFilter struct {
+	userID  uint64
+	kind    string
+	keyword string
+	start   *time.Time
+	end     *time.Time
+}
+
+// scope applies f to a fresh ledger query.
+func (f txFilter) scope(db *gorm.DB) *gorm.DB {
+	q := db.Model(&model.BalanceTransaction{})
+	if f.userID > 0 {
+		q = q.Where("user_id = ?", f.userID)
+	}
+	if f.kind != "" {
+		q = q.Where("kind = ?", f.kind)
+	}
+	if f.keyword != "" {
+		like := "%" + f.keyword + "%"
+		q = q.Where("user_id IN (?)", db.Unscoped().Model(&model.User{}).Select("id").Where("email LIKE ? OR name LIKE ?", like, like))
+	}
+	if f.start != nil {
+		q = q.Where("created_at >= ?", *f.start)
+	}
+	if f.end != nil {
+		q = q.Where("created_at <= ?", *f.end)
+	}
+	return q
+}
+
+// listTransactions pages the ledger under f and sums income / expense over
+// the whole filtered range. withUsers resolves user and operator identities
+// (admin listing only; the self-serve list already knows who it is).
+func (s *BillingService) listTransactions(ctx context.Context, page *zerxv1.PageRequest, f txFilter, withUsers bool) (*connect.Response[zerxv1.ListTransactionsResponse], error) {
 	_, ps, offset := normalizePage(page.GetPage(), page.GetPageSize())
-	apply := func() gorm.ChainInterface[model.BalanceTransaction] {
-		q := gorm.G[model.BalanceTransaction](s.db).Where("1 = 1")
-		if userID > 0 {
-			q = q.Where("user_id = ?", userID)
-		}
-		if kind != "" {
-			q = q.Where("kind = ?", kind)
-		}
-		return q
-	}
-	total, err := apply().Count(ctx, "id")
-	if err != nil {
+	db := s.db.WithContext(ctx)
+
+	var total int64
+	if err := f.scope(db).Count(&total).Error; err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
-	rows, err := apply().Order("id DESC").Limit(ps).Offset(offset).Find(ctx)
-	if err != nil {
+	var sums struct {
+		Income  int64
+		Expense int64
+	}
+	if err := f.scope(db).Select(
+		"COALESCE(SUM(CASE WHEN amount_cents > 0 THEN amount_cents ELSE 0 END), 0) AS income, " +
+			"COALESCE(SUM(CASE WHEN amount_cents < 0 THEN -amount_cents ELSE 0 END), 0) AS expense",
+	).Scan(&sums).Error; err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
-	out := make([]*zerxv1.BalanceTransaction, 0, len(rows))
-	for _, t := range rows {
-		out = append(out, toProtoTransaction(t))
+	var rows []model.BalanceTransaction
+	if err := f.scope(db).Order("id DESC").Limit(ps).Offset(offset).Find(&rows).Error; err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
 	}
 
-	return connect.NewResponse(&zerxv1.ListTransactionsResponse{Transactions: out, Total: total}), nil
+	var users map[uint64]model.User
+	if withUsers {
+		ids := make([]uint64, 0, len(rows)*2)
+		for i := range rows {
+			ids = append(ids, rows[i].UserID)
+			if rows[i].OperatorID > 0 {
+				ids = append(ids, rows[i].OperatorID)
+			}
+		}
+		var err error
+		if users, err = usersByID(ctx, s.db, ids); err != nil {
+			return nil, connect.NewError(connect.CodeInternal, err)
+		}
+	}
+
+	out := make([]*zerxv1.BalanceTransaction, 0, len(rows))
+	for i := range rows {
+		pt := toProtoTransaction(rows[i])
+		if withUsers {
+			u := users[rows[i].UserID]
+			pt.UserName, pt.UserEmail = u.Name, u.Email
+			pt.OperatorEmail = users[rows[i].OperatorID].Email
+		}
+		out = append(out, pt)
+	}
+
+	return connect.NewResponse(&zerxv1.ListTransactionsResponse{
+		Transactions: out,
+		Total:        total,
+		IncomeCents:  sums.Income,
+		ExpenseCents: sums.Expense,
+	}), nil
+}
+
+// usersByID loads id / name / email for ids in one query, including
+// soft-deleted accounts so historical ledger rows keep a readable owner.
+func usersByID(ctx context.Context, db *gorm.DB, ids []uint64) (map[uint64]model.User, error) {
+	out := make(map[uint64]model.User, len(ids))
+	if len(ids) == 0 {
+		return out, nil
+	}
+	var users []model.User
+	if err := db.WithContext(ctx).Unscoped().Select("id", "name", "email").Where("id IN ?", ids).Find(&users).Error; err != nil {
+		return nil, err
+	}
+	for i := range users {
+		out[users[i].ID] = users[i]
+	}
+	return out, nil
+}
+
+// GetBillingOverview aggregates the platform ledger: lifetime totals per
+// kind, today's analysis spend and the sum of every live user's balance.
+func (s *BillingService) GetBillingOverview(ctx context.Context, _ *connect.Request[zerxv1.GetBillingOverviewRequest]) (*connect.Response[zerxv1.GetBillingOverviewResponse], error) {
+	db := s.db.WithContext(ctx)
+	var byKind []struct {
+		Kind  string
+		Total int64
+	}
+	if err := db.Model(&model.BalanceTransaction{}).Select("kind, COALESCE(SUM(amount_cents), 0) AS total").Group("kind").Scan(&byKind).Error; err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	resp := &zerxv1.GetBillingOverviewResponse{QuestionPriceCents: questionPriceCents(s.param)}
+	for _, r := range byKind {
+		switch r.Kind {
+		case model.TxKindAnalysis:
+			resp.AnalysisCents = -r.Total
+		case model.TxKindRedeem:
+			resp.RedeemCents = r.Total
+		case model.TxKindAdjust:
+			resp.AdjustCents = r.Total
+		}
+	}
+
+	now := time.Now()
+	dayStart := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+	var today int64
+	if err := db.Model(&model.BalanceTransaction{}).
+		Where("kind = ? AND created_at >= ?", model.TxKindAnalysis, dayStart).
+		Select("COALESCE(SUM(amount_cents), 0)").Scan(&today).Error; err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	resp.TodayAnalysisCents = -today
+
+	if err := db.Model(&model.User{}).Select("COALESCE(SUM(balance_cents), 0)").Scan(&resp.TotalBalanceCents).Error; err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+
+	return connect.NewResponse(resp), nil
 }
 
 func (s *BillingService) AdjustBalance(ctx context.Context, req *connect.Request[zerxv1.AdjustBalanceRequest]) (*connect.Response[zerxv1.AdjustBalanceResponse], error) {

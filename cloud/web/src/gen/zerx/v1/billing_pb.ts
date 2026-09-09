@@ -13,7 +13,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file zerx/v1/billing.proto.
  */
 export const file_zerx_v1_billing: GenFile = /*@__PURE__*/
-  fileDesc("ChV6ZXJ4L3YxL2JpbGxpbmcucHJvdG8SB3plcngudjEiFAoSR2V0TXlXYWxsZXRSZXF1ZXN0IkoKE0dldE15V2FsbGV0UmVzcG9uc2USFQoNYmFsYW5jZV9jZW50cxgBIAEoAxIcChRxdWVzdGlvbl9wcmljZV9jZW50cxgCIAEoAyK5AQoSQmFsYW5jZVRyYW5zYWN0aW9uEgoKAmlkGAEgASgEEg8KB3VzZXJfaWQYAiABKAQSFAoMYW1vdW50X2NlbnRzGAMgASgDEhsKE2JhbGFuY2VfYWZ0ZXJfY2VudHMYBCABKAMSDAoEa2luZBgFIAEoCRIOCgZyZWZfaWQYBiABKAQSDAoEbm90ZRgHIAEoCRITCgtvcGVyYXRvcl9pZBgIIAEoBBISCgpjcmVhdGVkX2F0GAkgASgJIj8KGUxpc3RNeVRyYW5zYWN0aW9uc1JlcXVlc3QSIgoEcGFnZRgBIAEoCzIULnplcngudjEuUGFnZVJlcXVlc3QifwoXTGlzdFRyYW5zYWN0aW9uc1JlcXVlc3QSIgoEcGFnZRgBIAEoCzIULnplcngudjEuUGFnZVJlcXVlc3QSDwoHdXNlcl9pZBgCIAEoBBIvCgRraW5kGAMgASgJQiG6SB5yHFIAUghhbmFseXNpc1IGcmVkZWVtUgZhZGp1c3QiXAoYTGlzdFRyYW5zYWN0aW9uc1Jlc3BvbnNlEjEKDHRyYW5zYWN0aW9ucxgBIAMoCzIbLnplcngudjEuQmFsYW5jZVRyYW5zYWN0aW9uEg0KBXRvdGFsGAIgASgDIiwKEVJlZGVlbUNvZGVSZXF1ZXN0EhcKBGNvZGUYASABKAlCCbpIBnIEEAEYQCJBChJSZWRlZW1Db2RlUmVzcG9uc2USFAoMYW1vdW50X2NlbnRzGAEgASgDEhUKDWJhbGFuY2VfY2VudHMYAiABKAMiXgoUQWRqdXN0QmFsYW5jZVJlcXVlc3QSGAoHdXNlcl9pZBgBIAEoBEIHukgEMgIgABIUCgxhbW91bnRfY2VudHMYAiABKAMSFgoEbm90ZRgDIAEoCUIIukgFcgMYyAEiYAoVQWRqdXN0QmFsYW5jZVJlc3BvbnNlEhUKDWJhbGFuY2VfY2VudHMYASABKAMSMAoLdHJhbnNhY3Rpb24YAiABKAsyGy56ZXJ4LnYxLkJhbGFuY2VUcmFuc2FjdGlvbiKdAQoKUmVkZWVtQ29kZRIKCgJpZBgBIAEoBBIMCgRjb2RlGAIgASgJEhQKDGFtb3VudF9jZW50cxgDIAEoAxINCgViYXRjaBgEIAEoCRITCgtyZWRlZW1lZF9ieRgFIAEoBBITCgtyZWRlZW1lZF9hdBgGIAEoCRISCgpleHBpcmVzX2F0GAcgASgJEhIKCmNyZWF0ZWRfYXQYCCABKAkigAEKGENyZWF0ZVJlZGVlbUNvZGVzUmVxdWVzdBIZCgVjb3VudBgBIAEoBUIKukgHGgUY9AMoARIdCgxhbW91bnRfY2VudHMYAiABKANCB7pIBCICIAASFgoFYmF0Y2gYAyABKAlCB7pIBHICGGQSEgoKZXhwaXJlc19hdBgEIAEoCSI/ChlDcmVhdGVSZWRlZW1Db2Rlc1Jlc3BvbnNlEiIKBWNvZGVzGAEgAygLMhMuemVyeC52MS5SZWRlZW1Db2RlIn8KFkxpc3RSZWRlZW1Db2Rlc1JlcXVlc3QSIgoEcGFnZRgBIAEoCzIULnplcngudjEuUGFnZVJlcXVlc3QSDQoFYmF0Y2gYAiABKAkSMgoGc3RhdHVzGAMgASgJQiK6SB9yHVIAUgZ1bnVzZWRSCHJlZGVlbWVkUgdleHBpcmVkIkwKF0xpc3RSZWRlZW1Db2Rlc1Jlc3BvbnNlEiIKBWNvZGVzGAEgAygLMhMuemVyeC52MS5SZWRlZW1Db2RlEg0KBXRvdGFsGAIgASgDMtkECg5CaWxsaW5nU2VydmljZRJICgtHZXRNeVdhbGxldBIbLnplcngudjEuR2V0TXlXYWxsZXRSZXF1ZXN0GhwuemVyeC52MS5HZXRNeVdhbGxldFJlc3BvbnNlElsKEkxpc3RNeVRyYW5zYWN0aW9ucxIiLnplcngudjEuTGlzdE15VHJhbnNhY3Rpb25zUmVxdWVzdBohLnplcngudjEuTGlzdFRyYW5zYWN0aW9uc1Jlc3BvbnNlEkUKClJlZGVlbUNvZGUSGi56ZXJ4LnYxLlJlZGVlbUNvZGVSZXF1ZXN0GhsuemVyeC52MS5SZWRlZW1Db2RlUmVzcG9uc2USTgoNQWRqdXN0QmFsYW5jZRIdLnplcngudjEuQWRqdXN0QmFsYW5jZVJlcXVlc3QaHi56ZXJ4LnYxLkFkanVzdEJhbGFuY2VSZXNwb25zZRJXChBMaXN0VHJhbnNhY3Rpb25zEiAuemVyeC52MS5MaXN0VHJhbnNhY3Rpb25zUmVxdWVzdBohLnplcngudjEuTGlzdFRyYW5zYWN0aW9uc1Jlc3BvbnNlEloKEUNyZWF0ZVJlZGVlbUNvZGVzEiEuemVyeC52MS5DcmVhdGVSZWRlZW1Db2Rlc1JlcXVlc3QaIi56ZXJ4LnYxLkNyZWF0ZVJlZGVlbUNvZGVzUmVzcG9uc2USVAoPTGlzdFJlZGVlbUNvZGVzEh8uemVyeC52MS5MaXN0UmVkZWVtQ29kZXNSZXF1ZXN0GiAuemVyeC52MS5MaXN0UmVkZWVtQ29kZXNSZXNwb25zZUI1WjNnaXRodWIuY29tL3plcngtbGFiL2dldC10b3BpYy9nZW4vZ28vemVyeC92MTt6ZXJ4djFiBnByb3RvMw", [file_buf_validate_validate, file_zerx_v1_common]);
+  fileDesc("ChV6ZXJ4L3YxL2JpbGxpbmcucHJvdG8SB3plcngudjEiFAoSR2V0TXlXYWxsZXRSZXF1ZXN0IkoKE0dldE15V2FsbGV0UmVzcG9uc2USFQoNYmFsYW5jZV9jZW50cxgBIAEoAxIcChRxdWVzdGlvbl9wcmljZV9jZW50cxgCIAEoAyL4AQoSQmFsYW5jZVRyYW5zYWN0aW9uEgoKAmlkGAEgASgEEg8KB3VzZXJfaWQYAiABKAQSFAoMYW1vdW50X2NlbnRzGAMgASgDEhsKE2JhbGFuY2VfYWZ0ZXJfY2VudHMYBCABKAMSDAoEa2luZBgFIAEoCRIOCgZyZWZfaWQYBiABKAQSDAoEbm90ZRgHIAEoCRITCgtvcGVyYXRvcl9pZBgIIAEoBBISCgpjcmVhdGVkX2F0GAkgASgJEhEKCXVzZXJfbmFtZRgKIAEoCRISCgp1c2VyX2VtYWlsGAsgASgJEhYKDm9wZXJhdG9yX2VtYWlsGAwgASgJIj8KGUxpc3RNeVRyYW5zYWN0aW9uc1JlcXVlc3QSIgoEcGFnZRgBIAEoCzIULnplcngudjEuUGFnZVJlcXVlc3QisgEKF0xpc3RUcmFuc2FjdGlvbnNSZXF1ZXN0EiIKBHBhZ2UYASABKAsyFC56ZXJ4LnYxLlBhZ2VSZXF1ZXN0Eg8KB3VzZXJfaWQYAiABKAQSLwoEa2luZBgDIAEoCUIhukgechxSAFIIYW5hbHlzaXNSBnJlZGVlbVIGYWRqdXN0Eg8KB2tleXdvcmQYBCABKAkSEAoIc3RhcnRfYXQYBSABKAkSDgoGZW5kX2F0GAYgASgJIokBChhMaXN0VHJhbnNhY3Rpb25zUmVzcG9uc2USMQoMdHJhbnNhY3Rpb25zGAEgAygLMhsuemVyeC52MS5CYWxhbmNlVHJhbnNhY3Rpb24SDQoFdG90YWwYAiABKAMSFAoMaW5jb21lX2NlbnRzGAMgASgDEhUKDWV4cGVuc2VfY2VudHMYBCABKAMiGwoZR2V0QmlsbGluZ092ZXJ2aWV3UmVxdWVzdCK5AQoaR2V0QmlsbGluZ092ZXJ2aWV3UmVzcG9uc2USGwoTdG90YWxfYmFsYW5jZV9jZW50cxgBIAEoAxIWCg5hbmFseXNpc19jZW50cxgCIAEoAxIUCgxyZWRlZW1fY2VudHMYAyABKAMSFAoMYWRqdXN0X2NlbnRzGAQgASgDEhwKFHRvZGF5X2FuYWx5c2lzX2NlbnRzGAUgASgDEhwKFHF1ZXN0aW9uX3ByaWNlX2NlbnRzGAYgASgDIiwKEVJlZGVlbUNvZGVSZXF1ZXN0EhcKBGNvZGUYASABKAlCCbpIBnIEEAEYQCJBChJSZWRlZW1Db2RlUmVzcG9uc2USFAoMYW1vdW50X2NlbnRzGAEgASgDEhUKDWJhbGFuY2VfY2VudHMYAiABKAMiXgoUQWRqdXN0QmFsYW5jZVJlcXVlc3QSGAoHdXNlcl9pZBgBIAEoBEIHukgEMgIgABIUCgxhbW91bnRfY2VudHMYAiABKAMSFgoEbm90ZRgDIAEoCUIIukgFcgMYyAEiYAoVQWRqdXN0QmFsYW5jZVJlc3BvbnNlEhUKDWJhbGFuY2VfY2VudHMYASABKAMSMAoLdHJhbnNhY3Rpb24YAiABKAsyGy56ZXJ4LnYxLkJhbGFuY2VUcmFuc2FjdGlvbiKdAQoKUmVkZWVtQ29kZRIKCgJpZBgBIAEoBBIMCgRjb2RlGAIgASgJEhQKDGFtb3VudF9jZW50cxgDIAEoAxINCgViYXRjaBgEIAEoCRITCgtyZWRlZW1lZF9ieRgFIAEoBBITCgtyZWRlZW1lZF9hdBgGIAEoCRISCgpleHBpcmVzX2F0GAcgASgJEhIKCmNyZWF0ZWRfYXQYCCABKAkigAEKGENyZWF0ZVJlZGVlbUNvZGVzUmVxdWVzdBIZCgVjb3VudBgBIAEoBUIKukgHGgUY9AMoARIdCgxhbW91bnRfY2VudHMYAiABKANCB7pIBCICIAASFgoFYmF0Y2gYAyABKAlCB7pIBHICGGQSEgoKZXhwaXJlc19hdBgEIAEoCSI/ChlDcmVhdGVSZWRlZW1Db2Rlc1Jlc3BvbnNlEiIKBWNvZGVzGAEgAygLMhMuemVyeC52MS5SZWRlZW1Db2RlIn8KFkxpc3RSZWRlZW1Db2Rlc1JlcXVlc3QSIgoEcGFnZRgBIAEoCzIULnplcngudjEuUGFnZVJlcXVlc3QSDQoFYmF0Y2gYAiABKAkSMgoGc3RhdHVzGAMgASgJQiK6SB9yHVIAUgZ1bnVzZWRSCHJlZGVlbWVkUgdleHBpcmVkIkwKF0xpc3RSZWRlZW1Db2Rlc1Jlc3BvbnNlEiIKBWNvZGVzGAEgAygLMhMuemVyeC52MS5SZWRlZW1Db2RlEg0KBXRvdGFsGAIgASgDMrgFCg5CaWxsaW5nU2VydmljZRJICgtHZXRNeVdhbGxldBIbLnplcngudjEuR2V0TXlXYWxsZXRSZXF1ZXN0GhwuemVyeC52MS5HZXRNeVdhbGxldFJlc3BvbnNlElsKEkxpc3RNeVRyYW5zYWN0aW9ucxIiLnplcngudjEuTGlzdE15VHJhbnNhY3Rpb25zUmVxdWVzdBohLnplcngudjEuTGlzdFRyYW5zYWN0aW9uc1Jlc3BvbnNlEkUKClJlZGVlbUNvZGUSGi56ZXJ4LnYxLlJlZGVlbUNvZGVSZXF1ZXN0GhsuemVyeC52MS5SZWRlZW1Db2RlUmVzcG9uc2USTgoNQWRqdXN0QmFsYW5jZRIdLnplcngudjEuQWRqdXN0QmFsYW5jZVJlcXVlc3QaHi56ZXJ4LnYxLkFkanVzdEJhbGFuY2VSZXNwb25zZRJXChBMaXN0VHJhbnNhY3Rpb25zEiAuemVyeC52MS5MaXN0VHJhbnNhY3Rpb25zUmVxdWVzdBohLnplcngudjEuTGlzdFRyYW5zYWN0aW9uc1Jlc3BvbnNlEl0KEkdldEJpbGxpbmdPdmVydmlldxIiLnplcngudjEuR2V0QmlsbGluZ092ZXJ2aWV3UmVxdWVzdBojLnplcngudjEuR2V0QmlsbGluZ092ZXJ2aWV3UmVzcG9uc2USWgoRQ3JlYXRlUmVkZWVtQ29kZXMSIS56ZXJ4LnYxLkNyZWF0ZVJlZGVlbUNvZGVzUmVxdWVzdBoiLnplcngudjEuQ3JlYXRlUmVkZWVtQ29kZXNSZXNwb25zZRJUCg9MaXN0UmVkZWVtQ29kZXMSHy56ZXJ4LnYxLkxpc3RSZWRlZW1Db2Rlc1JlcXVlc3QaIC56ZXJ4LnYxLkxpc3RSZWRlZW1Db2Rlc1Jlc3BvbnNlQjVaM2dpdGh1Yi5jb20vemVyeC1sYWIvZ2V0LXRvcGljL2dlbi9nby96ZXJ4L3YxO3plcnh2MWIGcHJvdG8z", [file_buf_validate_validate, file_zerx_v1_common]);
 
 /**
  * @generated from message zerx.v1.GetMyWalletRequest
@@ -106,6 +106,23 @@ export type BalanceTransaction = Message<"zerx.v1.BalanceTransaction"> & {
    * @generated from field: string created_at = 9;
    */
   createdAt: string;
+
+  /**
+   * 以下仅管理端 ListTransactions 填充(ListMyTransactions 留空)
+   *
+   * @generated from field: string user_name = 10;
+   */
+  userName: string;
+
+  /**
+   * @generated from field: string user_email = 11;
+   */
+  userEmail: string;
+
+  /**
+   * @generated from field: string operator_email = 12;
+   */
+  operatorEmail: string;
 };
 
 /**
@@ -152,6 +169,25 @@ export type ListTransactionsRequest = Message<"zerx.v1.ListTransactionsRequest">
    * @generated from field: string kind = 3;
    */
   kind: string;
+
+  /**
+   * 用户邮箱 / 姓名模糊匹配
+   *
+   * @generated from field: string keyword = 4;
+   */
+  keyword: string;
+
+  /**
+   * RFC3339;空 = 不限
+   *
+   * @generated from field: string start_at = 5;
+   */
+  startAt: string;
+
+  /**
+   * @generated from field: string end_at = 6;
+   */
+  endAt: string;
 };
 
 /**
@@ -174,6 +210,18 @@ export type ListTransactionsResponse = Message<"zerx.v1.ListTransactionsResponse
    * @generated from field: int64 total = 2;
    */
   total: bigint;
+
+  /**
+   * 当前筛选范围内的入账 / 扣费合计(均为正数);ListMyTransactions 同样填充
+   *
+   * @generated from field: int64 income_cents = 3;
+   */
+  incomeCents: bigint;
+
+  /**
+   * @generated from field: int64 expense_cents = 4;
+   */
+  expenseCents: bigint;
 };
 
 /**
@@ -182,6 +230,73 @@ export type ListTransactionsResponse = Message<"zerx.v1.ListTransactionsResponse
  */
 export const ListTransactionsResponseSchema: GenMessage<ListTransactionsResponse> = /*@__PURE__*/
   messageDesc(file_zerx_v1_billing, 5);
+
+/**
+ * @generated from message zerx.v1.GetBillingOverviewRequest
+ */
+export type GetBillingOverviewRequest = Message<"zerx.v1.GetBillingOverviewRequest"> & {
+};
+
+/**
+ * Describes the message zerx.v1.GetBillingOverviewRequest.
+ * Use `create(GetBillingOverviewRequestSchema)` to create a new message.
+ */
+export const GetBillingOverviewRequestSchema: GenMessage<GetBillingOverviewRequest> = /*@__PURE__*/
+  messageDesc(file_zerx_v1_billing, 6);
+
+/**
+ * GetBillingOverviewResponse:全平台费用概览。累计值取自账单流水,余额取自用户表。
+ *
+ * @generated from message zerx.v1.GetBillingOverviewResponse
+ */
+export type GetBillingOverviewResponse = Message<"zerx.v1.GetBillingOverviewResponse"> & {
+  /**
+   * 全部用户当前余额之和(可为负)
+   *
+   * @generated from field: int64 total_balance_cents = 1;
+   */
+  totalBalanceCents: bigint;
+
+  /**
+   * 累计解析扣费(正数)
+   *
+   * @generated from field: int64 analysis_cents = 2;
+   */
+  analysisCents: bigint;
+
+  /**
+   * 累计兑换充值
+   *
+   * @generated from field: int64 redeem_cents = 3;
+   */
+  redeemCents: bigint;
+
+  /**
+   * 累计管理员调整净额(正=充值,负=扣减)
+   *
+   * @generated from field: int64 adjust_cents = 4;
+   */
+  adjustCents: bigint;
+
+  /**
+   * 今日(服务器时区)解析扣费(正数)
+   *
+   * @generated from field: int64 today_analysis_cents = 5;
+   */
+  todayAnalysisCents: bigint;
+
+  /**
+   * @generated from field: int64 question_price_cents = 6;
+   */
+  questionPriceCents: bigint;
+};
+
+/**
+ * Describes the message zerx.v1.GetBillingOverviewResponse.
+ * Use `create(GetBillingOverviewResponseSchema)` to create a new message.
+ */
+export const GetBillingOverviewResponseSchema: GenMessage<GetBillingOverviewResponse> = /*@__PURE__*/
+  messageDesc(file_zerx_v1_billing, 7);
 
 /**
  * @generated from message zerx.v1.RedeemCodeRequest
@@ -198,7 +313,7 @@ export type RedeemCodeRequest = Message<"zerx.v1.RedeemCodeRequest"> & {
  * Use `create(RedeemCodeRequestSchema)` to create a new message.
  */
 export const RedeemCodeRequestSchema: GenMessage<RedeemCodeRequest> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_billing, 6);
+  messageDesc(file_zerx_v1_billing, 8);
 
 /**
  * @generated from message zerx.v1.RedeemCodeResponse
@@ -220,7 +335,7 @@ export type RedeemCodeResponse = Message<"zerx.v1.RedeemCodeResponse"> & {
  * Use `create(RedeemCodeResponseSchema)` to create a new message.
  */
 export const RedeemCodeResponseSchema: GenMessage<RedeemCodeResponse> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_billing, 7);
+  messageDesc(file_zerx_v1_billing, 9);
 
 /**
  * @generated from message zerx.v1.AdjustBalanceRequest
@@ -249,7 +364,7 @@ export type AdjustBalanceRequest = Message<"zerx.v1.AdjustBalanceRequest"> & {
  * Use `create(AdjustBalanceRequestSchema)` to create a new message.
  */
 export const AdjustBalanceRequestSchema: GenMessage<AdjustBalanceRequest> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_billing, 8);
+  messageDesc(file_zerx_v1_billing, 10);
 
 /**
  * @generated from message zerx.v1.AdjustBalanceResponse
@@ -271,7 +386,7 @@ export type AdjustBalanceResponse = Message<"zerx.v1.AdjustBalanceResponse"> & {
  * Use `create(AdjustBalanceResponseSchema)` to create a new message.
  */
 export const AdjustBalanceResponseSchema: GenMessage<AdjustBalanceResponse> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_billing, 9);
+  messageDesc(file_zerx_v1_billing, 11);
 
 /**
  * @generated from message zerx.v1.RedeemCode
@@ -327,7 +442,7 @@ export type RedeemCode = Message<"zerx.v1.RedeemCode"> & {
  * Use `create(RedeemCodeSchema)` to create a new message.
  */
 export const RedeemCodeSchema: GenMessage<RedeemCode> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_billing, 10);
+  messageDesc(file_zerx_v1_billing, 12);
 
 /**
  * @generated from message zerx.v1.CreateRedeemCodesRequest
@@ -361,7 +476,7 @@ export type CreateRedeemCodesRequest = Message<"zerx.v1.CreateRedeemCodesRequest
  * Use `create(CreateRedeemCodesRequestSchema)` to create a new message.
  */
 export const CreateRedeemCodesRequestSchema: GenMessage<CreateRedeemCodesRequest> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_billing, 11);
+  messageDesc(file_zerx_v1_billing, 13);
 
 /**
  * @generated from message zerx.v1.CreateRedeemCodesResponse
@@ -378,7 +493,7 @@ export type CreateRedeemCodesResponse = Message<"zerx.v1.CreateRedeemCodesRespon
  * Use `create(CreateRedeemCodesResponseSchema)` to create a new message.
  */
 export const CreateRedeemCodesResponseSchema: GenMessage<CreateRedeemCodesResponse> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_billing, 12);
+  messageDesc(file_zerx_v1_billing, 14);
 
 /**
  * @generated from message zerx.v1.ListRedeemCodesRequest
@@ -405,7 +520,7 @@ export type ListRedeemCodesRequest = Message<"zerx.v1.ListRedeemCodesRequest"> &
  * Use `create(ListRedeemCodesRequestSchema)` to create a new message.
  */
 export const ListRedeemCodesRequestSchema: GenMessage<ListRedeemCodesRequest> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_billing, 13);
+  messageDesc(file_zerx_v1_billing, 15);
 
 /**
  * @generated from message zerx.v1.ListRedeemCodesResponse
@@ -427,7 +542,7 @@ export type ListRedeemCodesResponse = Message<"zerx.v1.ListRedeemCodesResponse">
  * Use `create(ListRedeemCodesResponseSchema)` to create a new message.
  */
 export const ListRedeemCodesResponseSchema: GenMessage<ListRedeemCodesResponse> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_billing, 14);
+  messageDesc(file_zerx_v1_billing, 16);
 
 /**
  * BillingService:余额、账单与兑换码。GetMyWallet / ListMyTransactions / RedeemCode
@@ -475,6 +590,14 @@ export const BillingService: GenService<{
     methodKind: "unary";
     input: typeof ListTransactionsRequestSchema;
     output: typeof ListTransactionsResponseSchema;
+  },
+  /**
+   * @generated from rpc zerx.v1.BillingService.GetBillingOverview
+   */
+  getBillingOverview: {
+    methodKind: "unary";
+    input: typeof GetBillingOverviewRequestSchema;
+    output: typeof GetBillingOverviewResponseSchema;
   },
   /**
    * @generated from rpc zerx.v1.BillingService.CreateRedeemCodes

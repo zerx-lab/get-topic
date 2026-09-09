@@ -10,13 +10,14 @@ const (
 	TxKindAnalysis = "analysis"
 	TxKindRedeem   = "redeem"
 	TxKindAdjust   = "adjust"
+	TxKindPayment  = "payment"
 )
 
 // BalanceTransaction is one ledger entry against a user's wallet. AmountCents
-// is positive for credits (redeem / adjust) and negative for debits
+// is positive for credits (redeem / adjust / payment) and negative for debits
 // (analysis); BalanceAfter is the wallet balance right after the entry.
-// RefID points at the report (analysis) or redeem code (redeem); OperatorID is
-// the admin who made an adjustment.
+// RefID points at the report (analysis), redeem code (redeem) or payment
+// order (payment); OperatorID is the admin who made an adjustment.
 type BalanceTransaction struct {
 	ID           uint64 `gorm:"primaryKey"`
 	UserID       uint64 `gorm:"index;not null"`

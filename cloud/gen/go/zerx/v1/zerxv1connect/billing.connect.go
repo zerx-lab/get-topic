@@ -48,6 +48,9 @@ const (
 	// BillingServiceListTransactionsProcedure is the fully-qualified name of the BillingService's
 	// ListTransactions RPC.
 	BillingServiceListTransactionsProcedure = "/zerx.v1.BillingService/ListTransactions"
+	// BillingServiceGetBillingOverviewProcedure is the fully-qualified name of the BillingService's
+	// GetBillingOverview RPC.
+	BillingServiceGetBillingOverviewProcedure = "/zerx.v1.BillingService/GetBillingOverview"
 	// BillingServiceCreateRedeemCodesProcedure is the fully-qualified name of the BillingService's
 	// CreateRedeemCodes RPC.
 	BillingServiceCreateRedeemCodesProcedure = "/zerx.v1.BillingService/CreateRedeemCodes"
@@ -63,6 +66,7 @@ type BillingServiceClient interface {
 	RedeemCode(context.Context, *connect.Request[v1.RedeemCodeRequest]) (*connect.Response[v1.RedeemCodeResponse], error)
 	AdjustBalance(context.Context, *connect.Request[v1.AdjustBalanceRequest]) (*connect.Response[v1.AdjustBalanceResponse], error)
 	ListTransactions(context.Context, *connect.Request[v1.ListTransactionsRequest]) (*connect.Response[v1.ListTransactionsResponse], error)
+	GetBillingOverview(context.Context, *connect.Request[v1.GetBillingOverviewRequest]) (*connect.Response[v1.GetBillingOverviewResponse], error)
 	CreateRedeemCodes(context.Context, *connect.Request[v1.CreateRedeemCodesRequest]) (*connect.Response[v1.CreateRedeemCodesResponse], error)
 	ListRedeemCodes(context.Context, *connect.Request[v1.ListRedeemCodesRequest]) (*connect.Response[v1.ListRedeemCodesResponse], error)
 }
@@ -108,6 +112,12 @@ func NewBillingServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(billingServiceMethods.ByName("ListTransactions")),
 			connect.WithClientOptions(opts...),
 		),
+		getBillingOverview: connect.NewClient[v1.GetBillingOverviewRequest, v1.GetBillingOverviewResponse](
+			httpClient,
+			baseURL+BillingServiceGetBillingOverviewProcedure,
+			connect.WithSchema(billingServiceMethods.ByName("GetBillingOverview")),
+			connect.WithClientOptions(opts...),
+		),
 		createRedeemCodes: connect.NewClient[v1.CreateRedeemCodesRequest, v1.CreateRedeemCodesResponse](
 			httpClient,
 			baseURL+BillingServiceCreateRedeemCodesProcedure,
@@ -130,6 +140,7 @@ type billingServiceClient struct {
 	redeemCode         *connect.Client[v1.RedeemCodeRequest, v1.RedeemCodeResponse]
 	adjustBalance      *connect.Client[v1.AdjustBalanceRequest, v1.AdjustBalanceResponse]
 	listTransactions   *connect.Client[v1.ListTransactionsRequest, v1.ListTransactionsResponse]
+	getBillingOverview *connect.Client[v1.GetBillingOverviewRequest, v1.GetBillingOverviewResponse]
 	createRedeemCodes  *connect.Client[v1.CreateRedeemCodesRequest, v1.CreateRedeemCodesResponse]
 	listRedeemCodes    *connect.Client[v1.ListRedeemCodesRequest, v1.ListRedeemCodesResponse]
 }
@@ -159,6 +170,11 @@ func (c *billingServiceClient) ListTransactions(ctx context.Context, req *connec
 	return c.listTransactions.CallUnary(ctx, req)
 }
 
+// GetBillingOverview calls zerx.v1.BillingService.GetBillingOverview.
+func (c *billingServiceClient) GetBillingOverview(ctx context.Context, req *connect.Request[v1.GetBillingOverviewRequest]) (*connect.Response[v1.GetBillingOverviewResponse], error) {
+	return c.getBillingOverview.CallUnary(ctx, req)
+}
+
 // CreateRedeemCodes calls zerx.v1.BillingService.CreateRedeemCodes.
 func (c *billingServiceClient) CreateRedeemCodes(ctx context.Context, req *connect.Request[v1.CreateRedeemCodesRequest]) (*connect.Response[v1.CreateRedeemCodesResponse], error) {
 	return c.createRedeemCodes.CallUnary(ctx, req)
@@ -176,6 +192,7 @@ type BillingServiceHandler interface {
 	RedeemCode(context.Context, *connect.Request[v1.RedeemCodeRequest]) (*connect.Response[v1.RedeemCodeResponse], error)
 	AdjustBalance(context.Context, *connect.Request[v1.AdjustBalanceRequest]) (*connect.Response[v1.AdjustBalanceResponse], error)
 	ListTransactions(context.Context, *connect.Request[v1.ListTransactionsRequest]) (*connect.Response[v1.ListTransactionsResponse], error)
+	GetBillingOverview(context.Context, *connect.Request[v1.GetBillingOverviewRequest]) (*connect.Response[v1.GetBillingOverviewResponse], error)
 	CreateRedeemCodes(context.Context, *connect.Request[v1.CreateRedeemCodesRequest]) (*connect.Response[v1.CreateRedeemCodesResponse], error)
 	ListRedeemCodes(context.Context, *connect.Request[v1.ListRedeemCodesRequest]) (*connect.Response[v1.ListRedeemCodesResponse], error)
 }
@@ -217,6 +234,12 @@ func NewBillingServiceHandler(svc BillingServiceHandler, opts ...connect.Handler
 		connect.WithSchema(billingServiceMethods.ByName("ListTransactions")),
 		connect.WithHandlerOptions(opts...),
 	)
+	billingServiceGetBillingOverviewHandler := connect.NewUnaryHandler(
+		BillingServiceGetBillingOverviewProcedure,
+		svc.GetBillingOverview,
+		connect.WithSchema(billingServiceMethods.ByName("GetBillingOverview")),
+		connect.WithHandlerOptions(opts...),
+	)
 	billingServiceCreateRedeemCodesHandler := connect.NewUnaryHandler(
 		BillingServiceCreateRedeemCodesProcedure,
 		svc.CreateRedeemCodes,
@@ -241,6 +264,8 @@ func NewBillingServiceHandler(svc BillingServiceHandler, opts ...connect.Handler
 			billingServiceAdjustBalanceHandler.ServeHTTP(w, r)
 		case BillingServiceListTransactionsProcedure:
 			billingServiceListTransactionsHandler.ServeHTTP(w, r)
+		case BillingServiceGetBillingOverviewProcedure:
+			billingServiceGetBillingOverviewHandler.ServeHTTP(w, r)
 		case BillingServiceCreateRedeemCodesProcedure:
 			billingServiceCreateRedeemCodesHandler.ServeHTTP(w, r)
 		case BillingServiceListRedeemCodesProcedure:
@@ -272,6 +297,10 @@ func (UnimplementedBillingServiceHandler) AdjustBalance(context.Context, *connec
 
 func (UnimplementedBillingServiceHandler) ListTransactions(context.Context, *connect.Request[v1.ListTransactionsRequest]) (*connect.Response[v1.ListTransactionsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zerx.v1.BillingService.ListTransactions is not implemented"))
+}
+
+func (UnimplementedBillingServiceHandler) GetBillingOverview(context.Context, *connect.Request[v1.GetBillingOverviewRequest]) (*connect.Response[v1.GetBillingOverviewResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zerx.v1.BillingService.GetBillingOverview is not implemented"))
 }
 
 func (UnimplementedBillingServiceHandler) CreateRedeemCodes(context.Context, *connect.Request[v1.CreateRedeemCodesRequest]) (*connect.Response[v1.CreateRedeemCodesResponse], error) {

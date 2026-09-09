@@ -30,6 +30,11 @@ export const adjustBalance = BillingService.method.adjustBalance;
 export const listTransactions = BillingService.method.listTransactions;
 
 /**
+ * @generated from rpc zerx.v1.BillingService.GetBillingOverview
+ */
+export const getBillingOverview = BillingService.method.getBillingOverview;
+
+/**
  * @generated from rpc zerx.v1.BillingService.CreateRedeemCodes
  */
 export const createRedeemCodes = BillingService.method.createRedeemCodes;

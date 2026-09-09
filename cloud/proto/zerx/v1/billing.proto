@@ -15,6 +15,7 @@ service BillingService {
   rpc RedeemCode(RedeemCodeRequest) returns (RedeemCodeResponse);
   rpc AdjustBalance(AdjustBalanceRequest) returns (AdjustBalanceResponse);
   rpc ListTransactions(ListTransactionsRequest) returns (ListTransactionsResponse);
+  rpc GetBillingOverview(GetBillingOverviewRequest) returns (GetBillingOverviewResponse);
   rpc CreateRedeemCodes(CreateRedeemCodesRequest) returns (CreateRedeemCodesResponse);
   rpc ListRedeemCodes(ListRedeemCodesRequest) returns (ListRedeemCodesResponse);
 }
@@ -40,6 +41,10 @@ message BalanceTransaction {
   // adjust 时的管理员 id,否则 0
   uint64 operator_id = 8;
   string created_at = 9;
+  // 以下仅管理端 ListTransactions 填充(ListMyTransactions 留空)
+  string user_name = 10;
+  string user_email = 11;
+  string operator_email = 12;
 }
 
 message ListMyTransactionsRequest {
@@ -58,11 +63,36 @@ message ListTransactionsRequest {
       "adjust"
     ]
   }];
+  // 用户邮箱 / 姓名模糊匹配
+  string keyword = 4;
+  // RFC3339;空 = 不限
+  string start_at = 5;
+  string end_at = 6;
 }
 
 message ListTransactionsResponse {
   repeated BalanceTransaction transactions = 1;
   int64 total = 2;
+  // 当前筛选范围内的入账 / 扣费合计(均为正数);ListMyTransactions 同样填充
+  int64 income_cents = 3;
+  int64 expense_cents = 4;
+}
+
+message GetBillingOverviewRequest {}
+
+// GetBillingOverviewResponse:全平台费用概览。累计值取自账单流水,余额取自用户表。
+message GetBillingOverviewResponse {
+  // 全部用户当前余额之和(可为负)
+  int64 total_balance_cents = 1;
+  // 累计解析扣费(正数)
+  int64 analysis_cents = 2;
+  // 累计兑换充值
+  int64 redeem_cents = 3;
+  // 累计管理员调整净额(正=充值,负=扣减)
+  int64 adjust_cents = 4;
+  // 今日(服务器时区)解析扣费(正数)
+  int64 today_analysis_cents = 5;
+  int64 question_price_cents = 6;
 }
 
 message RedeemCodeRequest {

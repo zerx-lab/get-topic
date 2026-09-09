@@ -324,8 +324,8 @@ func TestAnalyzePageRejectsUnknownOrDisabledRoom(t *testing.T) {
 
 func TestExamRoomsScopedToOwner(t *testing.T) {
 	env := newExamTestEnv(t)
-	ctxA, _ := userCtx(t, env.db, "a@b.com", model.RoleUser)
-	ctxB, _ := userCtx(t, env.db, "b@b.com", model.RoleUser)
+	ctxA, idA := userCtx(t, env.db, "a@b.com", model.RoleUser)
+	ctxB, idB := userCtx(t, env.db, "b@b.com", model.RoleUser)
 	ctxAdmin, _ := userCtx(t, env.db, "admin@b.com", model.RoleAdmin)
 
 	roomA, err := env.rooms.CreateExamRoom(ctxA, connect.NewRequest(&zerxv1.CreateExamRoomRequest{Name: "A's", Status: true}))
@@ -353,6 +353,26 @@ func TestExamRoomsScopedToOwner(t *testing.T) {
 	}
 	if listAdmin.Msg.GetTotal() != 2 {
 		t.Fatalf("admin sees %d rooms, want 2", listAdmin.Msg.GetTotal())
+	}
+	for _, r := range listAdmin.Msg.GetExamRooms() {
+		if r.GetOwnerName() == "" {
+			t.Fatalf("admin list room %d has empty owner_name", r.GetId())
+		}
+	}
+	// Admin can narrow to one owner; the filter is ignored for non-admins.
+	filtered, err := env.rooms.ListExamRooms(ctxAdmin, connect.NewRequest(&zerxv1.ListExamRoomsRequest{OwnerId: idB}))
+	if err != nil {
+		t.Fatalf("ListExamRooms(admin, owner B): %v", err)
+	}
+	if got := filtered.Msg.GetExamRooms(); len(got) != 1 || got[0].GetId() != roomB.Msg.GetId() {
+		t.Fatalf("admin owner filter got %+v, want only B's room", got)
+	}
+	ignored, err := env.rooms.ListExamRooms(ctxB, connect.NewRequest(&zerxv1.ListExamRoomsRequest{OwnerId: idA}))
+	if err != nil {
+		t.Fatalf("ListExamRooms(B, owner A): %v", err)
+	}
+	if got := ignored.Msg.GetExamRooms(); len(got) != 1 || got[0].GetId() != roomB.Msg.GetId() {
+		t.Fatalf("B with owner filter got %+v, want only its own room", got)
 	}
 
 	// Row-level operations on A's room from B fail as NotFound.

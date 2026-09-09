@@ -4,6 +4,7 @@ import (
 	"log/slog"
 	"strings"
 	"testing"
+	"time"
 )
 
 func validProd() *Config {
@@ -13,6 +14,7 @@ func validProd() *Config {
 	c.DB.MaxOpenConns = 10
 	c.DB.MaxIdleConns = 2
 	c.AI = AIConfig{Format: AIFormatOpenAIChat, BaseURL: "https://api.example.com/v1", APIKey: "k", Model: "m", MaxTokens: 1}
+	c.Pay = PayConfig{GatewayURL: "https://ops.zerx.dev", Timeout: 15 * time.Second}
 	return c
 }
 

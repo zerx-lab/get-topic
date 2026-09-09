@@ -58,6 +58,9 @@ func Migrate(db *gorm.DB, extra []*gormigrate.Migration) error {
 					&model.BalanceTransaction{},
 					&model.RedeemCode{},
 					&model.PageTemplate{},
+					&model.Plan{},
+					&model.PaymentOrder{},
+					&model.PendingRegistration{},
 				)
 			},
 			Rollback: func(*gorm.DB) error { return nil },
@@ -237,6 +240,20 @@ func Migrate(db *gorm.DB, extra []*gormigrate.Migration) error {
 			ID: "0014_page_templates",
 			Migrate: func(tx *gorm.DB) error {
 				return tx.AutoMigrate(&model.PageTemplate{}, &model.Report{})
+			},
+			Rollback: func(*gorm.DB) error { return nil },
+		},
+		{
+			ID: "0015_payment",
+			Migrate: func(tx *gorm.DB) error {
+				return tx.AutoMigrate(&model.Plan{}, &model.PaymentOrder{})
+			},
+			Rollback: func(*gorm.DB) error { return nil },
+		},
+		{
+			ID: "0016_pending_registrations",
+			Migrate: func(tx *gorm.DB) error {
+				return tx.AutoMigrate(&model.PendingRegistration{})
 			},
 			Rollback: func(*gorm.DB) error { return nil },
 		},

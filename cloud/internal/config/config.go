@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/caarlos0/env/v11"
@@ -25,6 +26,7 @@ type Config struct {
 	RateLimit RateLimitConfig
 	Plugin    PluginConfig
 	AI        AIConfig
+	Pay       PayConfig
 	Log       LogConfig
 	Env       string `env:"APP_ENV" envDefault:"dev"`
 }
@@ -105,6 +107,12 @@ func (c *Config) Validate() error {
 	if c.Env == "prod" && (c.AI.BaseURL == "" || c.AI.APIKey == "" || c.AI.Model == "") {
 		return errors.New("AI_BASE_URL, AI_API_KEY, AI_MODEL are required in prod")
 	}
+	if c.Pay.Timeout <= 0 {
+		return errors.New("PAY_TIMEOUT must be > 0")
+	}
+	if !strings.HasPrefix(c.Pay.GatewayURL, "http://") && !strings.HasPrefix(c.Pay.GatewayURL, "https://") {
+		return fmt.Errorf("PAY_GATEWAY_URL %q must start with http:// or https://", c.Pay.GatewayURL)
+	}
 
 	return nil
 }
@@ -124,6 +132,22 @@ type AIConfig struct {
 	Model     string        `env:"AI_MODEL"`
 	MaxTokens int           `env:"AI_MAX_TOKENS" envDefault:"8192"`
 	Timeout   time.Duration `env:"AI_TIMEOUT" envDefault:"90s"`
+}
+
+// PayConfig configures the outbound client to the ops payment gateway
+// (https://ops.zerx.dev by default). AppID/AppSecret empty means payments are
+// disabled entirely: GetPricing reports payment_enabled=false and
+// CreatePaymentOrder refuses with FailedPrecondition.
+type PayConfig struct {
+	GatewayURL string        `env:"PAY_GATEWAY_URL" envDefault:"https://ops.zerx.dev"`
+	AppID      string        `env:"PAY_APP_ID"`
+	AppSecret  string        `env:"PAY_APP_SECRET"`
+	Timeout    time.Duration `env:"PAY_TIMEOUT" envDefault:"15s"`
+}
+
+// Enabled reports whether the gateway credentials are configured.
+func (c PayConfig) Enabled() bool {
+	return c.AppID != "" && c.AppSecret != ""
 }
 
 // PluginConfig governs runtime plugin install/uninstall via uploaded source
@@ -162,7 +186,7 @@ type SMTPConfig struct {
 	Username string `env:"SMTP_USERNAME"`
 	Password string `env:"SMTP_PASSWORD"`
 	FromAddr string `env:"SMTP_FROM_ADDR"`
-	FromName string `env:"SMTP_FROM_NAME" envDefault:"gettopic"`
+	FromName string `env:"SMTP_FROM_NAME" envDefault:"GetTopic"`
 }
 
 // RateLimitConfig configures the global per-IP rate limiter.

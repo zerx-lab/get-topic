@@ -51,7 +51,7 @@ var seedMenuTree = []seedMenuNode{
 			{node: seedMenu{menu: model.Menu{Path: "/live", Name: "live", Title: "nav.live", Icon: "RadioIcon", Sort: 3}, buttons: []model.MenuButton{{Code: "live:answer", Name: "远程作答"}}, userVisible: true, userButtons: true}},
 		},
 	},
-	{node: seedMenu{menu: model.Menu{Path: "/wallet", Name: "wallet", Title: "nav.wallet", Icon: "WalletIcon", Sort: 6}, userVisible: true}},
+	{node: seedMenu{menu: model.Menu{Path: "/wallet", Name: "wallet", Title: "nav.wallet", Icon: "WalletIcon", Sort: 6}}},
 	{
 		node: seedMenu{menu: model.Menu{Path: "", Name: "system", Title: "nav.system", Icon: "SettingsIcon", Sort: 10}},
 		children: []seedMenuNode{
@@ -68,6 +68,8 @@ var seedMenuTree = []seedMenuNode{
 			{node: seedMenu{menu: model.Menu{Path: "/plugins", Name: "plugins", Title: "nav.plugins", Icon: "PuzzleIcon", Sort: 11, Component: "plugins"}, buttons: []model.MenuButton{{Code: "plugin:manage", Name: "插件启停"}}}},
 			{node: seedMenu{menu: model.Menu{Path: "/redeem-codes", Name: "redeem-codes", Title: "nav.redeemCodes", Icon: "TicketIcon", Sort: 12}, buttons: []model.MenuButton{{Code: "redeemCode:create", Name: "兑换码生成"}}}},
 			{node: seedMenu{menu: model.Menu{Path: "/page-templates", Name: "page-templates", Title: "nav.pageTemplates", Icon: "LayoutTemplateIcon", Sort: 13}, buttons: []model.MenuButton{{Code: "pageTemplate:delete", Name: "页面模板删除"}}}},
+			{node: seedMenu{menu: model.Menu{Path: "/pricing", Name: "pricing", Title: "nav.pricing", Icon: "TagsIcon", Sort: 14}, buttons: []model.MenuButton{{Code: "pricing:update", Name: "定价设置保存"}, {Code: "plan:create", Name: "套餐新增"}, {Code: "plan:update", Name: "套餐编辑"}, {Code: "plan:delete", Name: "套餐删除"}}}},
+			{node: seedMenu{menu: model.Menu{Path: "/payment-orders", Name: "payment-orders", Title: "nav.paymentOrders", Icon: "ReceiptIcon", Sort: 15}}},
 		},
 	},
 	{
@@ -551,6 +553,7 @@ func syncJobs(db *gorm.DB) error {
 		{Name: "每日日志清理", Handler: "log_cleanup", CronExpr: "0 3 * * *", Enabled: true, Description: "清理 30 天前的操作日志与登录日志"},
 		{Name: "每日会话清理", Handler: "session_cleanup", CronExpr: "30 3 * * *", Enabled: true, Description: "清理已过期的用户会话"},
 		{Name: "认证状态清理", Handler: "auth_state_cleanup", CronExpr: "15 3 * * *", Enabled: true, Description: "清理过期的验证码与登录失败记录"},
+		{Name: "未验证注册清理", Handler: "registration_cleanup", CronExpr: "*/30 * * * *", Enabled: true, Description: "删除验证码已失效、始终未完成邮箱验证的注册申请"},
 	}
 	for i := range defaults {
 		n, err := gorm.G[model.ScheduledJob](db).Where("name = ?", defaults[i].Name).Count(ctx, "id")

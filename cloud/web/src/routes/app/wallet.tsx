@@ -2,9 +2,10 @@ import { useQuery } from "@connectrpc/connect-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { WalletIcon } from "lucide-react";
 
+import { Card } from "@/components/ui/card";
+import { PurchasePanel } from "@/components/wallet/purchase-panel";
 import { RedeemForm } from "@/components/wallet/redeem-form";
 import { TransactionHistory } from "@/components/wallet/transaction-history";
-import { Card } from "@/components/ui/card";
 import { getMyWallet } from "@/gen/zerx/v1/billing-BillingService_connectquery";
 import { useI18n } from "@/lib/i18n";
 import { formatCents } from "@/lib/money";
@@ -59,6 +60,8 @@ function AppWalletPage() {
       </div>
 
       <BalanceBanner />
+
+      <PurchasePanel />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <RedeemForm />

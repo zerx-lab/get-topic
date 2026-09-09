@@ -137,9 +137,9 @@ function ExamRoomsPage() {
       columnHelper.accessor("name", { header: t("common.name") }),
       ...(isAdmin
         ? [
-            columnHelper.accessor("ownerId", {
+            columnHelper.accessor("ownerName", {
               header: t("examRooms.owner"),
-              cell: (info) => (info.getValue() === 0n ? "—" : String(info.getValue())),
+              cell: (info) => info.getValue() || (info.row.original.ownerId === 0n ? "—" : String(info.row.original.ownerId)),
             }),
           ]
         : []),

@@ -250,13 +250,13 @@ func userHasButton(t *testing.T, db *gorm.DB, code string) bool {
 	return n > 0
 }
 
-// TestSeedGrantsExamModuleToUsers: the exam module and wallet are self-serve,
-// so a fresh seed grants their menus and buttons to the user role while the
-// system module stays admin-only.
+// TestSeedGrantsExamModuleToUsers: the exam module is self-serve, so a fresh
+// seed grants its menus and buttons to the user role while the billing
+// center and system module stay admin-only.
 func TestSeedGrantsExamModuleToUsers(t *testing.T) {
 	db := newSeededDB(t)
 
-	for _, name := range []string{"exam", "exam_rooms", "questions", "live", "wallet"} {
+	for _, name := range []string{"exam", "exam_rooms", "questions", "live"} {
 		if !userHasMenu(t, db, name) {
 			t.Fatalf("user role lacks menu %q", name)
 		}
@@ -266,7 +266,7 @@ func TestSeedGrantsExamModuleToUsers(t *testing.T) {
 			t.Fatalf("user role lacks button %q", code)
 		}
 	}
-	if userHasMenu(t, db, "users") || userHasMenu(t, db, "redeem-codes") || userHasButton(t, db, "user:recharge") || userHasButton(t, db, "redeemCode:create") {
+	if userHasMenu(t, db, "wallet") || userHasMenu(t, db, "users") || userHasMenu(t, db, "redeem-codes") || userHasButton(t, db, "user:recharge") || userHasButton(t, db, "redeemCode:create") {
 		t.Fatal("user role must not receive system menus / buttons")
 	}
 }
@@ -292,7 +292,7 @@ func TestSyncMenusBackfillsUserGrants(t *testing.T) {
 			t.Fatalf("re-seed: %v", err)
 		}
 	}
-	if !userHasMenu(t, db, "exam_rooms") || !userHasButton(t, db, "examRoom:create") || !userHasMenu(t, db, "wallet") {
+	if !userHasMenu(t, db, "exam_rooms") || !userHasButton(t, db, "examRoom:create") || !userHasMenu(t, db, "live") {
 		t.Fatal("re-seed did not back-fill user grants")
 	}
 	var n int64

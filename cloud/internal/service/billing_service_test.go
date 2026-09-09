@@ -147,3 +147,52 @@ func TestAdjustBalanceNegative(t *testing.T) {
 		t.Fatalf("ListTransactions = %v / %d, want 1", err, all.Msg.GetTotal())
 	}
 }
+
+func TestListTransactionsFiltersAndOverview(t *testing.T) {
+	env := newExamTestEnv(t)
+	ctxAdmin, adminID := userCtx(t, env.db, "admin@b.com", model.RoleAdmin)
+	setBalance(t, env.db, adminID, 0)
+	_, alice := userCtx(t, env.db, "alice@b.com", model.RoleUser)
+	_, bob := userCtx(t, env.db, "bob@b.com", model.RoleUser)
+	setBalance(t, env.db, alice, 0)
+	setBalance(t, env.db, bob, 0)
+
+	for _, a := range []struct {
+		uid uint64
+		amt int64
+	}{{alice, 100}, {alice, -30}, {bob, 50}} {
+		if _, err := env.billing.AdjustBalance(ctxAdmin, connect.NewRequest(&zerxv1.AdjustBalanceRequest{UserId: a.uid, AmountCents: a.amt, Note: "seed"})); err != nil {
+			t.Fatalf("AdjustBalance(%d, %d): %v", a.uid, a.amt, err)
+		}
+	}
+
+	byKeyword, err := env.billing.ListTransactions(ctxAdmin, connect.NewRequest(&zerxv1.ListTransactionsRequest{Keyword: "ALICE"}))
+	if err != nil {
+		t.Fatalf("ListTransactions keyword: %v", err)
+	}
+	if byKeyword.Msg.GetTotal() != 2 || byKeyword.Msg.GetIncomeCents() != 100 || byKeyword.Msg.GetExpenseCents() != 30 {
+		t.Fatalf("keyword list = total %d income %d expense %d, want 2/100/30", byKeyword.Msg.GetTotal(), byKeyword.Msg.GetIncomeCents(), byKeyword.Msg.GetExpenseCents())
+	}
+	first := byKeyword.Msg.GetTransactions()[0]
+	if first.GetUserEmail() != "alice@b.com" || first.GetOperatorEmail() != "admin@b.com" {
+		t.Fatalf("identities = %q / %q, want alice@b.com / admin@b.com", first.GetUserEmail(), first.GetOperatorEmail())
+	}
+
+	future := time.Now().Add(time.Hour).Format(time.RFC3339)
+	none, err := env.billing.ListTransactions(ctxAdmin, connect.NewRequest(&zerxv1.ListTransactionsRequest{StartAt: future}))
+	if err != nil || none.Msg.GetTotal() != 0 || none.Msg.GetIncomeCents() != 0 {
+		t.Fatalf("future-only list = %v / %+v, want empty", err, none.Msg)
+	}
+	all, err := env.billing.ListTransactions(ctxAdmin, connect.NewRequest(&zerxv1.ListTransactionsRequest{EndAt: future}))
+	if err != nil || all.Msg.GetTotal() != 3 || all.Msg.GetIncomeCents() != 150 || all.Msg.GetExpenseCents() != 30 {
+		t.Fatalf("all list = %v / total %d income %d expense %d, want 3/150/30", err, all.Msg.GetTotal(), all.Msg.GetIncomeCents(), all.Msg.GetExpenseCents())
+	}
+
+	ov, err := env.billing.GetBillingOverview(ctxAdmin, connect.NewRequest(&zerxv1.GetBillingOverviewRequest{}))
+	if err != nil {
+		t.Fatalf("GetBillingOverview: %v", err)
+	}
+	if ov.Msg.GetAdjustCents() != 120 || ov.Msg.GetTotalBalanceCents() != 120 || ov.Msg.GetAnalysisCents() != 0 || ov.Msg.GetRedeemCents() != 0 {
+		t.Fatalf("overview = %+v, want adjust 120 balance 120", ov.Msg)
+	}
+}

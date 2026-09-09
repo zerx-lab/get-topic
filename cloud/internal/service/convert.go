@@ -296,6 +296,42 @@ func toProtoPageTemplate(t model.PageTemplate) *zerxv1.PageTemplate {
 	}
 }
 
+func toProtoPlan(p model.Plan) *zerxv1.Plan {
+	return &zerxv1.Plan{
+		Id:          p.ID,
+		Name:        p.Name,
+		Description: p.Description,
+		PriceCents:  p.PriceCents,
+		CreditCents: p.CreditCents,
+		Sort:        p.Sort,
+		Enabled:     p.Enabled,
+		CreatedAt:   p.CreatedAt.Format(time.RFC3339),
+		UpdatedAt:   p.UpdatedAt.Format(time.RFC3339),
+	}
+}
+
+// toProtoPaymentOrder maps a payment order row to its proto representation.
+// UserName/UserEmail are left empty; the admin-only ListPaymentOrders caller
+// fills them in from a batched user lookup.
+func toProtoPaymentOrder(o model.PaymentOrder) *zerxv1.PaymentOrder {
+	return &zerxv1.PaymentOrder{
+		Id:              o.ID,
+		UserId:          o.UserID,
+		BizOrderNo:      o.BizOrderNo,
+		OutTradeNo:      o.OutTradeNo,
+		PlanId:          o.PlanID,
+		PlanName:        o.PlanName,
+		Subject:         o.Subject,
+		AmountCents:     o.AmountCents,
+		CreditCents:     o.CreditCents,
+		Status:          o.Status,
+		CodeUrl:         o.CodeURL,
+		ProviderTradeNo: o.ProviderTradeNo,
+		PaidAt:          optionalTime(o.PaidAt),
+		CreatedAt:       o.CreatedAt.Format(time.RFC3339),
+	}
+}
+
 // toProtoReport maps a report row to its proto representation. f is the
 // screenshot's file row (nil when the report has no screenshot); count is the
 // report's question count, batched by the caller.

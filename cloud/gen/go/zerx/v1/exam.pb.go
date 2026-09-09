@@ -34,6 +34,8 @@ type ExamRoom struct {
 	CreatedAt     string `protobuf:"bytes,7,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	UpdatedAt     string `protobuf:"bytes,8,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
 	OwnerId       uint64 `protobuf:"varint,9,opt,name=owner_id,json=ownerId,proto3" json:"owner_id,omitempty"`
+	// Owner's display name; empty when the owner no longer exists.
+	OwnerName     string `protobuf:"bytes,10,opt,name=owner_name,json=ownerName,proto3" json:"owner_name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -124,11 +126,21 @@ func (x *ExamRoom) GetOwnerId() uint64 {
 	return 0
 }
 
+func (x *ExamRoom) GetOwnerName() string {
+	if x != nil {
+		return x.OwnerName
+	}
+	return ""
+}
+
 type ListExamRoomsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Page  *PageRequest           `protobuf:"bytes,1,opt,name=page,proto3" json:"page,omitempty"`
 	// Matches name.
-	Keyword       string `protobuf:"bytes,2,opt,name=keyword,proto3" json:"keyword,omitempty"`
+	Keyword string `protobuf:"bytes,2,opt,name=keyword,proto3" json:"keyword,omitempty"`
+	// Restrict to rooms owned by this user (0 = all). Admin only; ignored
+	// for other callers, who always see just their own rooms.
+	OwnerId       uint64 `protobuf:"varint,3,opt,name=owner_id,json=ownerId,proto3" json:"owner_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -175,6 +187,13 @@ func (x *ListExamRoomsRequest) GetKeyword() string {
 		return x.Keyword
 	}
 	return ""
+}
+
+func (x *ListExamRoomsRequest) GetOwnerId() uint64 {
+	if x != nil {
+		return x.OwnerId
+	}
+	return 0
 }
 
 type ListExamRoomsResponse struct {
@@ -2075,7 +2094,7 @@ var File_zerx_v1_exam_proto protoreflect.FileDescriptor
 
 const file_zerx_v1_exam_proto_rawDesc = "" +
 	"\n" +
-	"\x12zerx/v1/exam.proto\x12\azerx.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\x14zerx/v1/common.proto\"\xee\x01\n" +
+	"\x12zerx/v1/exam.proto\x12\azerx.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\x14zerx/v1/common.proto\"\x8d\x02\n" +
 	"\bExamRoom\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x04R\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
@@ -2086,10 +2105,14 @@ const file_zerx_v1_exam_proto_rawDesc = "" +
 	"created_at\x18\a \x01(\tR\tcreatedAt\x12\x1d\n" +
 	"\n" +
 	"updated_at\x18\b \x01(\tR\tupdatedAt\x12\x19\n" +
-	"\bowner_id\x18\t \x01(\x04R\aownerIdJ\x04\b\x03\x10\x04\"Z\n" +
+	"\bowner_id\x18\t \x01(\x04R\aownerId\x12\x1d\n" +
+	"\n" +
+	"owner_name\x18\n" +
+	" \x01(\tR\townerNameJ\x04\b\x03\x10\x04\"u\n" +
 	"\x14ListExamRoomsRequest\x12(\n" +
 	"\x04page\x18\x01 \x01(\v2\x14.zerx.v1.PageRequestR\x04page\x12\x18\n" +
-	"\akeyword\x18\x02 \x01(\tR\akeyword\"_\n" +
+	"\akeyword\x18\x02 \x01(\tR\akeyword\x12\x19\n" +
+	"\bowner_id\x18\x03 \x01(\x04R\aownerId\"_\n" +
 	"\x15ListExamRoomsResponse\x120\n" +
 	"\n" +
 	"exam_rooms\x18\x01 \x03(\v2\x11.zerx.v1.ExamRoomR\texamRooms\x12\x14\n" +

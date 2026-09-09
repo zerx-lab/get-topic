@@ -43,12 +43,17 @@ message ExamRoom {
   string created_at = 7;
   string updated_at = 8;
   uint64 owner_id = 9;
+  // Owner's display name; empty when the owner no longer exists.
+  string owner_name = 10;
 }
 
 message ListExamRoomsRequest {
   zerx.v1.PageRequest page = 1;
   // Matches name.
   string keyword = 2;
+  // Restrict to rooms owned by this user (0 = all). Admin only; ignored
+  // for other callers, who always see just their own rooms.
+  uint64 owner_id = 3;
 }
 
 message ListExamRoomsResponse {

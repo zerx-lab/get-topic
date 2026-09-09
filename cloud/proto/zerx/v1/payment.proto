@@ -1,0 +1,181 @@
+syntax = "proto3";
+
+package zerx.v1;
+
+import "buf/validate/validate.proto";
+import "zerx/v1/common.proto";
+
+option go_package = "github.com/zerx-lab/get-topic/gen/go/zerx/v1;zerxv1";
+
+// PaymentService:在线充值(对接 ops 支付网关)与套餐 / 定价。
+//
+// - GetPricing 公开(官网定价 / 未登录可读);
+// - CreatePaymentOrder / GetPaymentOrder 登录即用(selfServe,订单归属在 handler 校验);
+// - 其余为管理端(Casbin,admin 绕过)。
+//
+// 计费模型:余额一律「分」。按量付费 = 任意金额充值 1:1 到账;套餐 = 付 price_cents
+// 到账 credit_cents,服务端强制 credit_cents > price_cents,保证套餐永远比按量划算。
+service PaymentService {
+  rpc GetPricing(GetPricingRequest) returns (GetPricingResponse);
+  rpc CreatePaymentOrder(CreatePaymentOrderRequest) returns (PaymentOrder);
+  rpc GetPaymentOrder(GetPaymentOrderRequest) returns (PaymentOrder);
+  rpc UpdatePricing(UpdatePricingRequest) returns (GetPricingResponse);
+  rpc ListPlans(ListPlansRequest) returns (ListPlansResponse);
+  rpc CreatePlan(CreatePlanRequest) returns (Plan);
+  rpc UpdatePlan(UpdatePlanRequest) returns (Plan);
+  rpc DeletePlan(DeletePlanRequest) returns (DeletePlanResponse);
+  rpc ListPaymentOrders(ListPaymentOrdersRequest) returns (ListPaymentOrdersResponse);
+}
+
+message Plan {
+  uint64 id = 1;
+  string name = 2;
+  string description = 3;
+  // 用户实付(分)
+  int64 price_cents = 4;
+  // 到账余额(分),恒 > price_cents
+  int64 credit_cents = 5;
+  int32 sort = 6;
+  bool enabled = 7;
+  string created_at = 8;
+  string updated_at = 9;
+}
+
+message GetPricingRequest {}
+
+// GetPricingResponse:公开定价。plans 仅含已启用套餐(按 sort, id 升序)。
+message GetPricingResponse {
+  // 每题单价(分),系统参数 billing.question_price_cents
+  int64 question_price_cents = 1;
+  // 按量充值是否开放(系统参数 billing.topup_enabled,缺省 true)
+  bool topup_enabled = 2;
+  // 按量充值单笔下限 / 上限(分),系统参数 billing.topup_min_cents / billing.topup_max_cents
+  int64 topup_min_cents = 3;
+  int64 topup_max_cents = 4;
+  // 云端是否已配置支付网关(PAY_APP_ID / PAY_APP_SECRET);false 时前端隐藏支付入口
+  bool payment_enabled = 5;
+  repeated Plan plans = 6;
+}
+
+message UpdatePricingRequest {
+  int64 question_price_cents = 1 [(buf.validate.field).int64.gte = 0];
+  bool topup_enabled = 2;
+  int64 topup_min_cents = 3 [(buf.validate.field).int64.gte = 1];
+  int64 topup_max_cents = 4 [(buf.validate.field).int64.gte = 1];
+
+  option (buf.validate.message).cel = {
+    id: "pricing.topup_range"
+    message: "topup_max_cents must be >= topup_min_cents"
+    expression: "this.topup_max_cents >= this.topup_min_cents"
+  };
+}
+
+message ListPlansRequest {}
+
+// ListPlansResponse:管理端全量(含已禁用),按 sort, id 升序。
+message ListPlansResponse {
+  repeated Plan plans = 1;
+}
+
+message CreatePlanRequest {
+  string name = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 64
+  }];
+  string description = 2 [(buf.validate.field).string.max_len = 200];
+  int64 price_cents = 3 [(buf.validate.field).int64.gte = 1];
+  int64 credit_cents = 4 [(buf.validate.field).int64.gte = 1];
+  int32 sort = 5;
+  bool enabled = 6;
+
+  option (buf.validate.message).cel = {
+    id: "plan.credit_gt_price"
+    message: "credit_cents must be greater than price_cents"
+    expression: "this.credit_cents > this.price_cents"
+  };
+}
+
+message UpdatePlanRequest {
+  uint64 id = 1 [(buf.validate.field).uint64.gt = 0];
+  string name = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 64
+  }];
+  string description = 3 [(buf.validate.field).string.max_len = 200];
+  int64 price_cents = 4 [(buf.validate.field).int64.gte = 1];
+  int64 credit_cents = 5 [(buf.validate.field).int64.gte = 1];
+  int32 sort = 6;
+  bool enabled = 7;
+
+  option (buf.validate.message).cel = {
+    id: "plan.credit_gt_price"
+    message: "credit_cents must be greater than price_cents"
+    expression: "this.credit_cents > this.price_cents"
+  };
+}
+
+message DeletePlanRequest {
+  uint64 id = 1 [(buf.validate.field).uint64.gt = 0];
+}
+
+message DeletePlanResponse {}
+
+// CreatePaymentOrderRequest:二选一。plan_id > 0 购买套餐(amount_cents 忽略);
+// 否则 amount_cents 为按量充值金额(须在 topup_min/max 之间且 topup_enabled)。
+message CreatePaymentOrderRequest {
+  uint64 plan_id = 1;
+  int64 amount_cents = 2 [(buf.validate.field).int64.gte = 0];
+
+  option (buf.validate.message).cel = {
+    id: "payment_order.target"
+    message: "plan_id or amount_cents is required"
+    expression: "this.plan_id > 0u || this.amount_cents > 0"
+  };
+}
+
+message GetPaymentOrderRequest {
+  uint64 id = 1 [(buf.validate.field).uint64.gt = 0];
+}
+
+// PaymentOrder:支付订单。status: pending | paid。
+message PaymentOrder {
+  uint64 id = 1;
+  uint64 user_id = 2;
+  // 本系统订单号(网关 biz_order_no)
+  string biz_order_no = 3;
+  // 网关订单号
+  string out_trade_no = 4;
+  // 0 = 按量充值
+  uint64 plan_id = 5;
+  string plan_name = 6;
+  string subject = 7;
+  int64 amount_cents = 8;
+  int64 credit_cents = 9;
+  string status = 10;
+  // weixin:// 链接,前端渲染二维码
+  string code_url = 11;
+  string provider_trade_no = 12;
+  string paid_at = 13;
+  string created_at = 14;
+  // 以下仅管理端 ListPaymentOrders 填充
+  string user_name = 15;
+  string user_email = 16;
+}
+
+message ListPaymentOrdersRequest {
+  zerx.v1.PageRequest page = 1;
+  // 用户名 / 邮箱 / 订单号模糊
+  string keyword = 2;
+  string status = 3 [(buf.validate.field).string = {
+    in: [
+      "",
+      "pending",
+      "paid"
+    ]
+  }];
+}
+
+message ListPaymentOrdersResponse {
+  repeated PaymentOrder orders = 1;
+  int64 total = 2;
+}
