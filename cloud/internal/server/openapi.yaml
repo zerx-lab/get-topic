@@ -1484,6 +1484,41 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/zerx.v1.ListExamRoomsResponse'
+  /zerx.v1.ExamRoomService/PurgeExamRoom:
+    post:
+      tags:
+        - zerx.v1.ExamRoomService
+      summary: PurgeExamRoom
+      operationId: zerx.v1.ExamRoomService.PurgeExamRoom
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+        - name: Connect-Timeout-Ms
+          in: header
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/zerx.v1.PurgeExamRoomRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/zerx.v1.PurgeExamRoomResponse'
   /zerx.v1.ExamRoomService/UpdateExamRoom:
     post:
       tags:
@@ -2750,6 +2785,41 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/zerx.v1.SavePageTemplateResponse'
+  /zerx.v1.PaymentService/CleanupPaymentOrders:
+    post:
+      tags:
+        - zerx.v1.PaymentService
+      summary: CleanupPaymentOrders
+      operationId: zerx.v1.PaymentService.CleanupPaymentOrders
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+        - name: Connect-Timeout-Ms
+          in: header
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/zerx.v1.CleanupPaymentOrdersRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/zerx.v1.CleanupPaymentOrdersResponse'
   /zerx.v1.PaymentService/CreatePaymentOrder:
     post:
       tags:
@@ -3418,6 +3488,41 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/zerx.v1.ListQuestionsResponse'
+  /zerx.v1.QuestionService/PurgeQuestions:
+    post:
+      tags:
+        - zerx.v1.QuestionService
+      summary: PurgeQuestions
+      operationId: zerx.v1.QuestionService.PurgeQuestions
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+        - name: Connect-Timeout-Ms
+          in: header
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/zerx.v1.PurgeQuestionsRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/zerx.v1.PurgeQuestionsResponse'
   /zerx.v1.QuestionService/SubmitPage:
     post:
       tags:
@@ -4554,6 +4659,24 @@ components:
           format: int64
       title: CleanLogsResponse
       additionalProperties: false
+    zerx.v1.CleanupPaymentOrdersRequest:
+      type: object
+      title: CleanupPaymentOrdersRequest
+      additionalProperties: false
+    zerx.v1.CleanupPaymentOrdersResponse:
+      type: object
+      properties:
+        deletedCount:
+          type:
+            - integer
+            - string
+          title: deleted_count
+          format: int64
+      title: CleanupPaymentOrdersResponse
+      additionalProperties: false
+      description: |-
+        CleanupPaymentOrdersResponse:deleted_count 为本次清理删除的订单数(即所有
+         status != paid 的订单,含 pending 与历史遗留的非终态数据)。
     zerx.v1.ConfirmPasswordResetRequest:
       type: object
       properties:
@@ -5272,6 +5395,12 @@ components:
           type: string
           title: owner_name
           description: Owner's display name; empty when the owner no longer exists.
+        deletedAt:
+          type: string
+          title: deleted_at
+          description: |-
+            Soft-delete time (RFC 3339); empty for live rooms. Only populated when
+             listing the trash (ListExamRoomsRequest.deleted).
       title: ExamRoom
       additionalProperties: false
     zerx.v1.File:
@@ -5930,6 +6059,12 @@ components:
           description: |-
             Restrict to rooms owned by this user (0 = all). Admin only; ignored
              for other callers, who always see just their own rooms.
+        deleted:
+          type: boolean
+          title: deleted
+          description: |-
+            Admin only: list soft-deleted rooms (the trash) instead of live ones.
+             Ignored for other callers.
       title: ListExamRoomsRequest
       additionalProperties: false
     zerx.v1.ListExamRoomsResponse:
@@ -6333,6 +6468,12 @@ components:
           description: |-
             Row order: "" / "latest" = newest first (id DESC); "index" = by question
              number ascending (unset numbers last), then id ASC.
+        deleted:
+          type: boolean
+          title: deleted
+          description: |-
+            Admin only: list soft-deleted questions (the trash) instead of live
+             ones. Ignored for other callers.
       title: ListQuestionsRequest
       additionalProperties: false
     zerx.v1.ListQuestionsResponse:
@@ -7272,6 +7413,86 @@ components:
       title: PluginPublicPage
       additionalProperties: false
       description: "PluginPublicPage is an anonymous-accessible front-end page a plugin serves at\r\n /pub/<path>, rendered by the component glob id."
+    zerx.v1.PluginRelease:
+      type: object
+      properties:
+        key:
+          type: string
+          title: key
+          description: Storage key of the uploaded zip; echoed back in UpdateSiteSettings.plugin_key.
+        version:
+          type: string
+          title: version
+        fileName:
+          type: string
+          title: file_name
+        size:
+          type:
+            - integer
+            - string
+          title: size
+          format: int64
+        downloadUrl:
+          type: string
+          title: download_url
+        uploadedAt:
+          type: string
+          title: uploaded_at
+          description: uploaded_at is RFC3339 formatted.
+      title: PluginRelease
+      additionalProperties: false
+      description: "PluginRelease describes the downloadable browser plugin package. The blob\r\n is an uploaded zip (File record); download_url is the stable public\r\n endpoint that streams it with the original file name."
+    zerx.v1.PurgeExamRoomRequest:
+      type: object
+      properties:
+        id:
+          exclusiveMinimum: 0
+          type:
+            - integer
+            - string
+          title: id
+          format: int64
+      title: PurgeExamRoomRequest
+      additionalProperties: false
+      description: |-
+        PurgeExamRoom hard-deletes a room (live or soft-deleted) together with its
+         reports, questions, live sessions and screenshot files/blobs. Admin only.
+    zerx.v1.PurgeExamRoomResponse:
+      type: object
+      title: PurgeExamRoomResponse
+      additionalProperties: false
+    zerx.v1.PurgeQuestionsRequest:
+      type: object
+      properties:
+        ids:
+          type: array
+          items:
+            exclusiveMinimum: 0
+            type:
+              - integer
+              - string
+            format: int64
+          title: ids
+          maxItems: 500
+          minItems: 1
+          uniqueItems: true
+      title: PurgeQuestionsRequest
+      additionalProperties: false
+      description: |-
+        PurgeQuestions hard-deletes questions by id, whether live or already
+         soft-deleted. Admin only.
+    zerx.v1.PurgeQuestionsResponse:
+      type: object
+      properties:
+        purged:
+          type:
+            - integer
+            - string
+          title: purged
+          format: int64
+          description: Number of rows actually removed (unknown ids are skipped).
+      title: PurgeQuestionsResponse
+      additionalProperties: false
     zerx.v1.Question:
       type: object
       properties:
@@ -7356,6 +7577,12 @@ components:
         remoteAnsweredAt:
           type: string
           title: remote_answered_at
+        deletedAt:
+          type: string
+          title: deleted_at
+          description: |-
+            Soft-delete time (RFC 3339); empty for live questions. Only populated
+             when listing the trash (ListQuestionsRequest.deleted).
       title: Question
       additionalProperties: false
     zerx.v1.QuestionInput:
@@ -8044,6 +8271,10 @@ components:
           title: question_price_cents
           format: int64
           description: 'Computed, public: per-question analysis price in cents (billing.question_price_cents, default 10).'
+        plugin:
+          title: plugin
+          description: "Computed, public: the latest uploaded browser plugin package. Unset\r\n (no package uploaded) when absent."
+          $ref: '#/components/schemas/zerx.v1.PluginRelease'
       title: SiteSettings
       additionalProperties: false
     zerx.v1.SubmitPageRequest:
@@ -8587,6 +8818,15 @@ components:
           type: string
           title: register_default_role
           maxLength: 64
+        pluginKey:
+          type: string
+          title: plugin_key
+          maxLength: 512
+          description: Storage key of an uploaded zip (from /api/upload). Empty clears the package.
+        pluginVersion:
+          type: string
+          title: plugin_version
+          maxLength: 64
       title: UpdateSiteSettingsRequest
       additionalProperties: false
     zerx.v1.UpdateUserRequest:
@@ -8719,14 +8959,18 @@ tags:
     description: |-
       ExamRoomService manages exam rooms. Every stored question belongs to
        exactly one room; rooms are owned by the user who created them (owner_id)
-       and the plugin selects a room by its numeric id. All RPCs require login
-       (selfServe); non-admin callers only see / touch their own rooms.
+       and the plugin selects a room by its numeric id. List/Create/Update/Delete
+       require login (selfServe); non-admin callers only see / touch their own
+       rooms. DeleteExamRoom is always a soft delete (the room and everything in
+       it stay recoverable); PurgeExamRoom permanently removes a room — live or
+       already soft-deleted — and is admin-only (Casbin).
   - name: zerx.v1.QuestionService
     description: |-
       QuestionService analyses pages sent by the browser plugin (the cloud calls
        the AI, stores the result and bills the caller per question) and exposes
        the stored questions to the admin UI. AnalyzePage requires login
-       (selfServe) and is authorised by exam room ownership.
+       (selfServe) and is authorised by exam room ownership. DeleteQuestion(s)
+       soft-delete; PurgeQuestions permanently removes rows and is admin-only.
   - name: zerx.v1.FileService
     description: "FileService lists and deletes uploaded files. Uploading itself is a plain\r\n multipart HTTP endpoint at /api/upload (not a connectRPC method)."
   - name: zerx.v1.JobService
@@ -8766,7 +9010,7 @@ tags:
   - name: zerx.v1.RoleService
     description: "RoleService manages RBAC roles and their permission assignments. Authorization\r\n is enforced by the Casbin interceptor (admin bypasses)."
   - name: zerx.v1.SiteSettingsService
-    description: "SiteSettingsService manages site-wide presentation settings (name, logo,\r\n access domain), stored as fixed-key system parameters."
+    description: "SiteSettingsService manages site-wide presentation settings (name, logo,\r\n access domain, downloadable plugin package), stored as fixed-key system\r\n parameters."
   - name: zerx.v1.PageTemplateService
     description: |-
       PageTemplateService:插件学习到的页面抽取模板,按站点 host 共享。
