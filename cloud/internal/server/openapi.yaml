@@ -1519,6 +1519,41 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/zerx.v1.PurgeExamRoomResponse'
+  /zerx.v1.ExamRoomService/RestoreExamRoom:
+    post:
+      tags:
+        - zerx.v1.ExamRoomService
+      summary: RestoreExamRoom
+      operationId: zerx.v1.ExamRoomService.RestoreExamRoom
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+        - name: Connect-Timeout-Ms
+          in: header
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/zerx.v1.RestoreExamRoomRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/zerx.v1.RestoreExamRoomResponse'
   /zerx.v1.ExamRoomService/UpdateExamRoom:
     post:
       tags:
@@ -7944,6 +7979,26 @@ components:
       type: object
       title: ResetPasswordResponse
       additionalProperties: false
+    zerx.v1.RestoreExamRoomRequest:
+      type: object
+      properties:
+        id:
+          exclusiveMinimum: 0
+          type:
+            - integer
+            - string
+          title: id
+          format: int64
+      title: RestoreExamRoomRequest
+      additionalProperties: false
+      description: |-
+        RestoreExamRoom un-deletes a soft-deleted room together with the reports,
+         questions and screenshot files that were removed with it. Rows deleted
+         individually before the room was are left in the trash. Admin only.
+    zerx.v1.RestoreExamRoomResponse:
+      type: object
+      title: RestoreExamRoomResponse
+      additionalProperties: false
     zerx.v1.RevokeSessionRequest:
       type: object
       properties:
@@ -8962,8 +9017,9 @@ tags:
        and the plugin selects a room by its numeric id. List/Create/Update/Delete
        require login (selfServe); non-admin callers only see / touch their own
        rooms. DeleteExamRoom is always a soft delete (the room and everything in
-       it stay recoverable); PurgeExamRoom permanently removes a room — live or
-       already soft-deleted — and is admin-only (Casbin).
+       it stay recoverable); RestoreExamRoom brings a soft-deleted room back and
+       PurgeExamRoom permanently removes a room — live or already soft-deleted.
+       Both trash operations are admin-only (Casbin).
   - name: zerx.v1.QuestionService
     description: |-
       QuestionService analyses pages sent by the browser plugin (the cloud calls

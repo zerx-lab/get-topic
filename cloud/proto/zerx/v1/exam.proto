@@ -13,13 +13,15 @@ option go_package = "github.com/zerx-lab/get-topic/gen/go/zerx/v1;zerxv1";
 // and the plugin selects a room by its numeric id. List/Create/Update/Delete
 // require login (selfServe); non-admin callers only see / touch their own
 // rooms. DeleteExamRoom is always a soft delete (the room and everything in
-// it stay recoverable); PurgeExamRoom permanently removes a room — live or
-// already soft-deleted — and is admin-only (Casbin).
+// it stay recoverable); RestoreExamRoom brings a soft-deleted room back and
+// PurgeExamRoom permanently removes a room — live or already soft-deleted.
+// Both trash operations are admin-only (Casbin).
 service ExamRoomService {
   rpc ListExamRooms(ListExamRoomsRequest) returns (ListExamRoomsResponse);
   rpc CreateExamRoom(CreateExamRoomRequest) returns (ExamRoom);
   rpc UpdateExamRoom(UpdateExamRoomRequest) returns (ExamRoom);
   rpc DeleteExamRoom(DeleteExamRoomRequest) returns (DeleteExamRoomResponse);
+  rpc RestoreExamRoom(RestoreExamRoomRequest) returns (RestoreExamRoomResponse);
   rpc PurgeExamRoom(PurgeExamRoomRequest) returns (PurgeExamRoomResponse);
 }
 
@@ -97,6 +99,15 @@ message DeleteExamRoomRequest {
 }
 
 message DeleteExamRoomResponse {}
+
+// RestoreExamRoom un-deletes a soft-deleted room together with the reports,
+// questions and screenshot files that were removed with it. Rows deleted
+// individually before the room was are left in the trash. Admin only.
+message RestoreExamRoomRequest {
+  uint64 id = 1 [(buf.validate.field).uint64.gt = 0];
+}
+
+message RestoreExamRoomResponse {}
 
 // PurgeExamRoom hard-deletes a room (live or soft-deleted) together with its
 // reports, questions, live sessions and screenshot files/blobs. Admin only.

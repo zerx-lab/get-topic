@@ -309,6 +309,8 @@ export const en = {
     viewLive: "All",
     viewTrash: "Trash",
     deletedAt: "Deleted",
+    restore: "Restore",
+    restoredToast: "Exam room restored",
     purge: "Purge",
     purgeTitle: "Purge exam room",
     purgeDesc: "\"{name}\" with its {count} question(s), every report and screenshot will be permanently deleted. This cannot be undone.",

@@ -14,7 +14,7 @@ import type { JsonObject, Message } from "@bufbuild/protobuf";
  * Describes the file zerx/v1/exam.proto.
  */
 export const file_zerx_v1_exam: GenFile = /*@__PURE__*/
-  fileDesc("ChJ6ZXJ4L3YxL2V4YW0ucHJvdG8SB3plcngudjEiyQEKCEV4YW1Sb29tEgoKAmlkGAEgASgEEgwKBG5hbWUYAiABKAkSEwoLZGVzY3JpcHRpb24YBCABKAkSDgoGc3RhdHVzGAUgASgIEhYKDnF1ZXN0aW9uX2NvdW50GAYgASgDEhIKCmNyZWF0ZWRfYXQYByABKAkSEgoKdXBkYXRlZF9hdBgIIAEoCRIQCghvd25lcl9pZBgJIAEoBBISCgpvd25lcl9uYW1lGAogASgJEhIKCmRlbGV0ZWRfYXQYCyABKAlKBAgDEAQibgoUTGlzdEV4YW1Sb29tc1JlcXVlc3QSIgoEcGFnZRgBIAEoCzIULnplcngudjEuUGFnZVJlcXVlc3QSDwoHa2V5d29yZBgCIAEoCRIQCghvd25lcl9pZBgDIAEoBBIPCgdkZWxldGVkGAQgASgIIk0KFUxpc3RFeGFtUm9vbXNSZXNwb25zZRIlCgpleGFtX3Jvb21zGAEgAygLMhEuemVyeC52MS5FeGFtUm9vbRINCgV0b3RhbBgCIAEoAyJfChVDcmVhdGVFeGFtUm9vbVJlcXVlc3QSFwoEbmFtZRgBIAEoCUIJukgGcgQQARhkEh0KC2Rlc2NyaXB0aW9uGAIgASgJQgi6SAVyAxj0AxIOCgZzdGF0dXMYAyABKAgidAoVVXBkYXRlRXhhbVJvb21SZXF1ZXN0EhMKAmlkGAEgASgEQge6SAQyAiAAEhcKBG5hbWUYAiABKAlCCbpIBnIEEAEYZBIdCgtkZXNjcmlwdGlvbhgDIAEoCUIIukgFcgMY9AMSDgoGc3RhdHVzGAQgASgIIiwKFURlbGV0ZUV4YW1Sb29tUmVxdWVzdBITCgJpZBgBIAEoBEIHukgEMgIgACIYChZEZWxldGVFeGFtUm9vbVJlc3BvbnNlIisKFFB1cmdlRXhhbVJvb21SZXF1ZXN0EhMKAmlkGAEgASgEQge6SAQyAiAAIhcKFVB1cmdlRXhhbVJvb21SZXNwb25zZSJHCg5RdWVzdGlvbk9wdGlvbhINCgVsYWJlbBgBIAEoCRIMCgR0ZXh0GAIgASgJEhAKA3JlZhgDIAEoCUgAiAEBQgYKBF9yZWYisgIKDVF1ZXN0aW9uSW5wdXQSEgoFaW5kZXgYASABKAVIAIgBARJCCgR0eXBlGAIgASgJQjS6SDFyL1IGc2luZ2xlUghtdWx0aXBsZVIFanVkZ2VSBGZpbGxSBXNob3J0Ugd1bmtub3duEhUKBHN0ZW0YAyABKAlCB7pIBHICEAESKAoHb3B0aW9ucxgEIAMoCzIXLnplcngudjEuUXVlc3Rpb25PcHRpb24SEgoFc2NvcmUYBSABKAFIAYgBARITCgZhbnN3ZXIYBiABKAlIAogBARImCgVleHRyYRgHIAEoCzIXLmdvb2dsZS5wcm90b2J1Zi5TdHJ1Y3QSEAoDcmVmGAggASgJSAOIAQFCCAoGX2luZGV4QggKBl9zY29yZUIJCgdfYW5zd2VyQgYKBF9yZWYiSwoPTmF2aWdhdGlvbklucHV0EhAKCGhhc19uZXh0GAEgASgIEhAKCGhhc19wcmV2GAIgASgIEhQKDGp1bXBfaW5kZXhlcxgDIAMoBSKUAQoPU2NyZWVuc2hvdElucHV0EhUKBGRhdGEYASABKAxCB7pIBHoCEAESJAoJbWltZV90eXBlGAIgASgJQhG6SA5yDFIKaW1hZ2UvanBlZxIWCgV3aWR0aBgDIAEoBUIHukgEGgIgABIXCgZoZWlnaHQYBCABKAVCB7pIBBoCIAASEwoLY2FwdHVyZWRfYXQYBSABKAkiLAoOTmF2aWdhdGlvbkp1bXASDQoFaW5kZXgYASABKAUSCwoDcmVmGAIgASgJInAKDlBhZ2VOYXZpZ2F0aW9uEhEKBG5leHQYASABKAlIAIgBARIRCgRwcmV2GAIgASgJSAGIAQESJgoFanVtcHMYAyADKAsyFy56ZXJ4LnYxLk5hdmlnYXRpb25KdW1wQgcKBV9uZXh0QgcKBV9wcmV2IrUBCgxQYWdlQW5hbHlzaXMSFAoMaXNfcXVpel9wYWdlGAEgASgIEg4KBnJlYXNvbhgCIAEoCRISCgV0aXRsZRgDIAEoCUgAiAEBEjQKCXF1ZXN0aW9ucxgEIAMoCzIWLnplcngudjEuUXVlc3Rpb25JbnB1dEIJukgGkgEDEMgBEisKCm5hdmlnYXRpb24YBSABKAsyFy56ZXJ4LnYxLlBhZ2VOYXZpZ2F0aW9uQggKBl90aXRsZSLsAQoSQW5hbHl6ZVBhZ2VSZXF1ZXN0Eh0KDGV4YW1fcm9vbV9pZBgBIAEoBEIHukgEMgIgABIXCgN1cmwYAiABKAlCCrpIB3IFEAEYgBASFwoFdGl0bGUYAyABKAlCCLpIBXIDGIAEEhkKBGh0bWwYBCABKAlCC7pICHIGEAEYwKkHEhEKCXRydW5jYXRlZBgFIAEoCBIxCgpzY3JlZW5zaG90GAYgASgLMhguemVyeC52MS5TY3JlZW5zaG90SW5wdXRIAIgBARIVCg1zZXNzaW9uX3Rva2VuGAcgASgJQg0KC19zY3JlZW5zaG90IpUBChNBbmFseXplUGFnZVJlc3BvbnNlEicKCGFuYWx5c2lzGAEgASgLMhUuemVyeC52MS5QYWdlQW5hbHlzaXMSEQoJcmVwb3J0X2lkGAIgASgEEhQKDHF1ZXN0aW9uX2lkcxgDIAMoBBIVCg1jaGFyZ2VkX2NlbnRzGAQgASgDEhUKDWJhbGFuY2VfY2VudHMYBSABKAMijAIKEVN1Ym1pdFBhZ2VSZXF1ZXN0Eh0KDGV4YW1fcm9vbV9pZBgBIAEoBEIHukgEMgIgABIXCgN1cmwYAiABKAlCCrpIB3IFEAEYgBASFwoFdGl0bGUYAyABKAlCCLpIBXIDGIAEEi8KCGFuYWx5c2lzGAQgASgLMhUuemVyeC52MS5QYWdlQW5hbHlzaXNCBrpIA8gBARIxCgpzY3JlZW5zaG90GAUgASgLMhguemVyeC52MS5TY3JlZW5zaG90SW5wdXRIAIgBARIVCg1zZXNzaW9uX3Rva2VuGAYgASgJEhwKC3RlbXBsYXRlX2lkGAcgASgEQge6SAQyAiAAQg0KC19zY3JlZW5zaG90ImsKElN1Ym1pdFBhZ2VSZXNwb25zZRIRCglyZXBvcnRfaWQYASABKAQSFAoMcXVlc3Rpb25faWRzGAIgAygEEhUKDWNoYXJnZWRfY2VudHMYAyABKAMSFQoNYmFsYW5jZV9jZW50cxgEIAEoAyJgCgpTY3JlZW5zaG90EgsKA3VybBgBIAEoCRIRCgltaW1lX3R5cGUYAiABKAkSDQoFd2lkdGgYAyABKAUSDgoGaGVpZ2h0GAQgASgFEhMKC2NhcHR1cmVkX2F0GAUgASgJIsgCCgZSZXBvcnQSCgoCaWQYASABKAQSFAoMZXhhbV9yb29tX2lkGAIgASgEEgsKA3VybBgDIAEoCRINCgV0aXRsZRgEIAEoCRIUCgxpc19xdWl6X3BhZ2UYBSABKAgSDgoGcmVhc29uGAYgASgJEhsKDmFuYWx5c2lzX3RpdGxlGAcgASgJSACIAQESLAoKc2NyZWVuc2hvdBgIIAEoCzITLnplcngudjEuU2NyZWVuc2hvdEgBiAEBEhYKDnF1ZXN0aW9uX2NvdW50GAkgASgDEhIKCmNyZWF0ZWRfYXQYCiABKAkSLAoKbmF2aWdhdGlvbhgLIAEoCzIYLnplcngudjEuTmF2aWdhdGlvbklucHV0EhMKC3RlbXBsYXRlX2lkGAwgASgEQhEKD19hbmFseXNpc190aXRsZUINCgtfc2NyZWVuc2hvdCL4AwoIUXVlc3Rpb24SCgoCaWQYASABKAQSFAoMZXhhbV9yb29tX2lkGAIgASgEEhEKCXJlcG9ydF9pZBgDIAEoBBISCgVpbmRleBgEIAEoBUgAiAEBEgwKBHR5cGUYBSABKAkSDAoEc3RlbRgGIAEoCRIoCgdvcHRpb25zGAcgAygLMhcuemVyeC52MS5RdWVzdGlvbk9wdGlvbhISCgVzY29yZRgIIAEoAUgBiAEBEhMKBmFuc3dlchgJIAEoCUgCiAEBEiYKBWV4dHJhGAogASgLMhcuZ29vZ2xlLnByb3RvYnVmLlN0cnVjdBIWCg5leGFtX3Jvb21fbmFtZRgLIAEoCRIQCghwYWdlX3VybBgMIAEoCRISCgpwYWdlX3RpdGxlGA0gASgJEhIKCmNyZWF0ZWRfYXQYDiABKAkSGAoLdXNlcl9hbnN3ZXIYDyABKAlIA4gBARIaCg1yZW1vdGVfYW5zd2VyGBAgASgJSASIAQESEwoLcmVtb3RlX25vdGUYESABKAkSGgoScmVtb3RlX2Fuc3dlcmVkX2F0GBIgASgJEhIKCmRlbGV0ZWRfYXQYEyABKAlCCAoGX2luZGV4QggKBl9zY29yZUIJCgdfYW5zd2VyQg4KDF91c2VyX2Fuc3dlckIQCg5fcmVtb3RlX2Fuc3dlciLeAQoUTGlzdFF1ZXN0aW9uc1JlcXVlc3QSIgoEcGFnZRgBIAEoCzIULnplcngudjEuUGFnZVJlcXVlc3QSFAoMZXhhbV9yb29tX2lkGAIgASgEEg8KB2tleXdvcmQYAyABKAkSRAoEdHlwZRgEIAEoCUI2ukgzcjFSAFIGc2luZ2xlUghtdWx0aXBsZVIFanVkZ2VSBGZpbGxSBXNob3J0Ugd1bmtub3duEiQKBHNvcnQYBSABKAlCFrpIE3IRUgBSBmxhdGVzdFIFaW5kZXgSDwoHZGVsZXRlZBgGIAEoCCJMChVMaXN0UXVlc3Rpb25zUmVzcG9uc2USJAoJcXVlc3Rpb25zGAEgAygLMhEuemVyeC52MS5RdWVzdGlvbhINCgV0b3RhbBgCIAEoAyIpChJHZXRRdWVzdGlvblJlcXVlc3QSEwoCaWQYASABKARCB7pIBDICIAAigQEKE0dldFF1ZXN0aW9uUmVzcG9uc2USIwoIcXVlc3Rpb24YASABKAsyES56ZXJ4LnYxLlF1ZXN0aW9uEh8KBnJlcG9ydBgCIAEoCzIPLnplcngudjEuUmVwb3J0EiQKCWV4YW1fcm9vbRgDIAEoCzIRLnplcngudjEuRXhhbVJvb20iLAoVRGVsZXRlUXVlc3Rpb25SZXF1ZXN0EhMKAmlkGAEgASgEQge6SAQyAiAAIhgKFkRlbGV0ZVF1ZXN0aW9uUmVzcG9uc2UiOgoWRGVsZXRlUXVlc3Rpb25zUmVxdWVzdBIgCgNpZHMYASADKARCE7pIEJIBDQgBEPQDGAEiBDICIAAiKgoXRGVsZXRlUXVlc3Rpb25zUmVzcG9uc2USDwoHZGVsZXRlZBgBIAEoAyI5ChVQdXJnZVF1ZXN0aW9uc1JlcXVlc3QSIAoDaWRzGAEgAygEQhO6SBCSAQ0IARD0AxgBIgQyAiAAIigKFlB1cmdlUXVlc3Rpb25zUmVzcG9uc2USDgoGcHVyZ2VkGAEgASgDMo4DCg9FeGFtUm9vbVNlcnZpY2USTgoNTGlzdEV4YW1Sb29tcxIdLnplcngudjEuTGlzdEV4YW1Sb29tc1JlcXVlc3QaHi56ZXJ4LnYxLkxpc3RFeGFtUm9vbXNSZXNwb25zZRJDCg5DcmVhdGVFeGFtUm9vbRIeLnplcngudjEuQ3JlYXRlRXhhbVJvb21SZXF1ZXN0GhEuemVyeC52MS5FeGFtUm9vbRJDCg5VcGRhdGVFeGFtUm9vbRIeLnplcngudjEuVXBkYXRlRXhhbVJvb21SZXF1ZXN0GhEuemVyeC52MS5FeGFtUm9vbRJRCg5EZWxldGVFeGFtUm9vbRIeLnplcngudjEuRGVsZXRlRXhhbVJvb21SZXF1ZXN0Gh8uemVyeC52MS5EZWxldGVFeGFtUm9vbVJlc3BvbnNlEk4KDVB1cmdlRXhhbVJvb20SHS56ZXJ4LnYxLlB1cmdlRXhhbVJvb21SZXF1ZXN0Gh4uemVyeC52MS5QdXJnZUV4YW1Sb29tUmVzcG9uc2UyuAQKD1F1ZXN0aW9uU2VydmljZRJICgtBbmFseXplUGFnZRIbLnplcngudjEuQW5hbHl6ZVBhZ2VSZXF1ZXN0GhwuemVyeC52MS5BbmFseXplUGFnZVJlc3BvbnNlEkUKClN1Ym1pdFBhZ2USGi56ZXJ4LnYxLlN1Ym1pdFBhZ2VSZXF1ZXN0GhsuemVyeC52MS5TdWJtaXRQYWdlUmVzcG9uc2USTgoNTGlzdFF1ZXN0aW9ucxIdLnplcngudjEuTGlzdFF1ZXN0aW9uc1JlcXVlc3QaHi56ZXJ4LnYxLkxpc3RRdWVzdGlvbnNSZXNwb25zZRJICgtHZXRRdWVzdGlvbhIbLnplcngudjEuR2V0UXVlc3Rpb25SZXF1ZXN0GhwuemVyeC52MS5HZXRRdWVzdGlvblJlc3BvbnNlElEKDkRlbGV0ZVF1ZXN0aW9uEh4uemVyeC52MS5EZWxldGVRdWVzdGlvblJlcXVlc3QaHy56ZXJ4LnYxLkRlbGV0ZVF1ZXN0aW9uUmVzcG9uc2USVAoPRGVsZXRlUXVlc3Rpb25zEh8uemVyeC52MS5EZWxldGVRdWVzdGlvbnNSZXF1ZXN0GiAuemVyeC52MS5EZWxldGVRdWVzdGlvbnNSZXNwb25zZRJRCg5QdXJnZVF1ZXN0aW9ucxIeLnplcngudjEuUHVyZ2VRdWVzdGlvbnNSZXF1ZXN0Gh8uemVyeC52MS5QdXJnZVF1ZXN0aW9uc1Jlc3BvbnNlQjVaM2dpdGh1Yi5jb20vemVyeC1sYWIvZ2V0LXRvcGljL2dlbi9nby96ZXJ4L3YxO3plcnh2MWIGcHJvdG8z", [file_buf_validate_validate, file_google_protobuf_struct, file_zerx_v1_common]);
+  fileDesc("ChJ6ZXJ4L3YxL2V4YW0ucHJvdG8SB3plcngudjEiyQEKCEV4YW1Sb29tEgoKAmlkGAEgASgEEgwKBG5hbWUYAiABKAkSEwoLZGVzY3JpcHRpb24YBCABKAkSDgoGc3RhdHVzGAUgASgIEhYKDnF1ZXN0aW9uX2NvdW50GAYgASgDEhIKCmNyZWF0ZWRfYXQYByABKAkSEgoKdXBkYXRlZF9hdBgIIAEoCRIQCghvd25lcl9pZBgJIAEoBBISCgpvd25lcl9uYW1lGAogASgJEhIKCmRlbGV0ZWRfYXQYCyABKAlKBAgDEAQibgoUTGlzdEV4YW1Sb29tc1JlcXVlc3QSIgoEcGFnZRgBIAEoCzIULnplcngudjEuUGFnZVJlcXVlc3QSDwoHa2V5d29yZBgCIAEoCRIQCghvd25lcl9pZBgDIAEoBBIPCgdkZWxldGVkGAQgASgIIk0KFUxpc3RFeGFtUm9vbXNSZXNwb25zZRIlCgpleGFtX3Jvb21zGAEgAygLMhEuemVyeC52MS5FeGFtUm9vbRINCgV0b3RhbBgCIAEoAyJfChVDcmVhdGVFeGFtUm9vbVJlcXVlc3QSFwoEbmFtZRgBIAEoCUIJukgGcgQQARhkEh0KC2Rlc2NyaXB0aW9uGAIgASgJQgi6SAVyAxj0AxIOCgZzdGF0dXMYAyABKAgidAoVVXBkYXRlRXhhbVJvb21SZXF1ZXN0EhMKAmlkGAEgASgEQge6SAQyAiAAEhcKBG5hbWUYAiABKAlCCbpIBnIEEAEYZBIdCgtkZXNjcmlwdGlvbhgDIAEoCUIIukgFcgMY9AMSDgoGc3RhdHVzGAQgASgIIiwKFURlbGV0ZUV4YW1Sb29tUmVxdWVzdBITCgJpZBgBIAEoBEIHukgEMgIgACIYChZEZWxldGVFeGFtUm9vbVJlc3BvbnNlIi0KFlJlc3RvcmVFeGFtUm9vbVJlcXVlc3QSEwoCaWQYASABKARCB7pIBDICIAAiGQoXUmVzdG9yZUV4YW1Sb29tUmVzcG9uc2UiKwoUUHVyZ2VFeGFtUm9vbVJlcXVlc3QSEwoCaWQYASABKARCB7pIBDICIAAiFwoVUHVyZ2VFeGFtUm9vbVJlc3BvbnNlIkcKDlF1ZXN0aW9uT3B0aW9uEg0KBWxhYmVsGAEgASgJEgwKBHRleHQYAiAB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BBIUCgxleGFtX3Jvb21faWQYAiABKAQSCwoDdXJsGAMgASgJEg0KBXRpdGxlGAQgASgJEhQKDGlzX3F1aXpfcGFnZRgFIAEoCBIOCgZyZWFzb24YBiABKAkSGwoOYW5hbHlzaXNfdGl0bGUYByABKAlIAIgBARIsCgpzY3JlZW5zaG90GAggASgLMhMuemVyeC52MS5TY3JlZW5zaG90SAGIAQESFgoOcXVlc3Rpb25fY291bnQYCSABKAMSEgoKY3JlYXRlZF9hdBgKIAEoCRIsCgpuYXZpZ2F0aW9uGAsgASgLMhguemVyeC52MS5OYXZpZ2F0aW9uSW5wdXQSEwoLdGVtcGxhdGVfaWQYDCABKARCEQoPX2FuYWx5c2lzX3RpdGxlQg0KC19zY3JlZW5zaG90IvgDCghRdWVzdGlvbhIKCgJpZBgBIAEoBBIUCgxleGFtX3Jvb21faWQYAiABKAQSEQoJcmVwb3J0X2lkGAMgASgEEhIKBWluZGV4GAQgASgFSACIAQESDAoEdHlwZRgFIAEoCRIMCgRzdGVtGAYgASgJEigKB29wdGlvbnMYByADKAsyFy56ZXJ4LnYxLlF1ZXN0aW9uT3B0aW9uEhIKBXNjb3JlGAggASgBSAGIAQESEwoGYW5zd2VyGAkgASgJSAKIAQESJgoFZXh0cmEYCiABKAsyFy5nb29nbGUucHJvdG9idWYuU3RydWN0EhYKDmV4YW1fcm9vbV9uYW1lGAsgASgJEhAKCHBhZ2VfdXJsGAwgASgJEhIKCnBhZ2VfdGl0bGUYDSABKAkSEgoKY3JlYXRlZF9hdBgOIAEoCRIYCgt1c2VyX2Fuc3dlchgPIAEoCUgDiAEBEhoKDXJlbW90ZV9hbnN3ZXIYECABKAlIBIgBARITCgtyZW1vdGVfbm90ZRgRIAEoCRIaChJyZW1vdGVfYW5zd2VyZWRfYXQYEiABKAkSEgoKZGVsZXRlZF9hdBgTIAEoCUIICgZfaW5kZXhCCAoGX3Njb3JlQgkKB19hbnN3ZXJCDgoMX3VzZXJfYW5zd2VyQhAKDl9yZW1vdGVfYW5zd2VyIt4BChRMaXN0UXVlc3Rpb25zUmVxdWVzdBIiCgRwYWdlGAEgASgLMhQuemVyeC52MS5QYWdlUmVxdWVzdBIUCgxleGFtX3Jvb21faWQYAiABKAQSDwoHa2V5d29yZBgDIAEoCRJECgR0eXBlGAQgASgJQja6SDNyMVIAUgZzaW5nbGVSCG11bHRpcGxlUgVqdWRnZVIEZmlsbFIFc2hvcnRSB3Vua25vd24SJAoEc29ydBgFIAEoCUIWukgTchFSAFIGbGF0ZXN0UgVpbmRleBIPCgdkZWxldGVkGAYgASgIIkwKFUxpc3RRdWVzdGlvbnNSZXNwb25zZRIkCglxdWVzdGlvbnMYASADKAsyES56ZXJ4LnYxLlF1ZXN0aW9uEg0KBXRvdGFsGAIgASgDIikKEkdldFF1ZXN0aW9uUmVxdWVzdBITCgJpZBgBIAEoBEIHukgEMgIgACKBAQoTR2V0UXVlc3Rpb25SZXNwb25zZRIjCghxdWVzdGlvbhgBIAEoCzIRLnplcngudjEuUXVlc3Rpb24SHwoGcmVwb3J0GAIgASgLMg8uemVyeC52MS5SZXBvcnQSJAoJZXhhbV9yb29tGAMgASgLMhEuemVyeC52MS5FeGFtUm9vbSIsChVEZWxldGVRdWVzdGlvblJlcXVlc3QSEwoCaWQYASABKARCB7pIBDICIAAiGAoWRGVsZXRlUXVlc3Rpb25SZXNwb25zZSI6ChZEZWxldGVRdWVzdGlvbnNSZXF1ZXN0EiAKA2lkcxgBIAMoBEITukgQkgENCAEQ9AMYASIEMgIgACIqChdEZWxldGVRdWVzdGlvbnNSZXNwb25zZRIPCgdkZWxldGVkGAEgASgDIjkKFVB1cmdlUXVlc3Rpb25zUmVxdWVzdBIgCgNpZHMYASADKARCE7pIEJIBDQgBEPQDGAEiBDICIAAiKAoWUHVyZ2VRdWVzdGlvbnNSZXNwb25zZRIOCgZwdXJnZWQYASABKAMy5AMKD0V4YW1Sb29tU2VydmljZRJOCg1MaXN0RXhhbVJvb21zEh0uemVyeC52MS5MaXN0RXhhbVJvb21zUmVxdWVzdBoeLnplcngudjEuTGlzdEV4YW1Sb29tc1Jlc3BvbnNlEkMKDkNyZWF0ZUV4YW1Sb29tEh4uemVyeC52MS5DcmVhdGVFeGFtUm9vbVJlcXVlc3QaES56ZXJ4LnYxLkV4YW1Sb29tEkMKDlVwZGF0ZUV4YW1Sb29tEh4uemVyeC52MS5VcGRhdGVFeGFtUm9vbVJlcXVlc3QaES56ZXJ4LnYxLkV4YW1Sb29tElEKDkRlbGV0ZUV4YW1Sb29tEh4uemVyeC52MS5EZWxldGVFeGFtUm9vbVJlcXVlc3QaHy56ZXJ4LnYxLkRlbGV0ZUV4YW1Sb29tUmVzcG9uc2USVAoPUmVzdG9yZUV4YW1Sb29tEh8uemVyeC52MS5SZXN0b3JlRXhhbVJvb21SZXF1ZXN0GiAuemVyeC52MS5SZXN0b3JlRXhhbVJvb21SZXNwb25zZRJOCg1QdXJnZUV4YW1Sb29tEh0uemVyeC52MS5QdXJnZUV4YW1Sb29tUmVxdWVzdBoeLnplcngudjEuUHVyZ2VFeGFtUm9vbVJlc3BvbnNlMrgECg9RdWVzdGlvblNlcnZpY2USSAoLQW5hbHl6ZVBhZ2USGy56ZXJ4LnYxLkFuYWx5emVQYWdlUmVxdWVzdBocLnplcngudjEuQW5hbHl6ZVBhZ2VSZXNwb25zZRJFCgpTdWJtaXRQYWdlEhouemVyeC52MS5TdWJtaXRQYWdlUmVxdWVzdBobLnplcngudjEuU3VibWl0UGFnZVJlc3BvbnNlEk4KDUxpc3RRdWVzdGlvbnMSHS56ZXJ4LnYxLkxpc3RRdWVzdGlvbnNSZXF1ZXN0Gh4uemVyeC52MS5MaXN0UXVlc3Rpb25zUmVzcG9uc2USSAoLR2V0UXVlc3Rpb24SGy56ZXJ4LnYxLkdldFF1ZXN0aW9uUmVxdWVzdBocLnplcngudjEuR2V0UXVlc3Rpb25SZXNwb25zZRJRCg5EZWxldGVRdWVzdGlvbhIeLnplcngudjEuRGVsZXRlUXVlc3Rpb25SZXF1ZXN0Gh8uemVyeC52MS5EZWxldGVRdWVzdGlvblJlc3BvbnNlElQKD0RlbGV0ZVF1ZXN0aW9ucxIfLnplcngudjEuRGVsZXRlUXVlc3Rpb25zUmVxdWVzdBogLnplcngudjEuRGVsZXRlUXVlc3Rpb25zUmVzcG9uc2USUQoOUHVyZ2VRdWVzdGlvbnMSHi56ZXJ4LnYxLlB1cmdlUXVlc3Rpb25zUmVxdWVzdBofLnplcngudjEuUHVyZ2VRdWVzdGlvbnNSZXNwb25zZUI1WjNnaXRodWIuY29tL3plcngtbGFiL2dldC10b3BpYy9nZW4vZ28vemVyeC92MTt6ZXJ4djFiBnByb3RvMw", [file_buf_validate_validate, file_google_protobuf_struct, file_zerx_v1_common]);
 
 /**
  * @generated from message zerx.v1.ExamRoom
@@ -237,6 +237,40 @@ export const DeleteExamRoomResponseSchema: GenMessage<DeleteExamRoomResponse> = 
   messageDesc(file_zerx_v1_exam, 6);
 
 /**
+ * RestoreExamRoom un-deletes a soft-deleted room together with the reports,
+ * questions and screenshot files that were removed with it. Rows deleted
+ * individually before the room was are left in the trash. Admin only.
+ *
+ * @generated from message zerx.v1.RestoreExamRoomRequest
+ */
+export type RestoreExamRoomRequest = Message<"zerx.v1.RestoreExamRoomRequest"> & {
+  /**
+   * @generated from field: uint64 id = 1;
+   */
+  id: bigint;
+};
+
+/**
+ * Describes the message zerx.v1.RestoreExamRoomRequest.
+ * Use `create(RestoreExamRoomRequestSchema)` to create a new message.
+ */
+export const RestoreExamRoomRequestSchema: GenMessage<RestoreExamRoomRequest> = /*@__PURE__*/
+  messageDesc(file_zerx_v1_exam, 7);
+
+/**
+ * @generated from message zerx.v1.RestoreExamRoomResponse
+ */
+export type RestoreExamRoomResponse = Message<"zerx.v1.RestoreExamRoomResponse"> & {
+};
+
+/**
+ * Describes the message zerx.v1.RestoreExamRoomResponse.
+ * Use `create(RestoreExamRoomResponseSchema)` to create a new message.
+ */
+export const RestoreExamRoomResponseSchema: GenMessage<RestoreExamRoomResponse> = /*@__PURE__*/
+  messageDesc(file_zerx_v1_exam, 8);
+
+/**
  * PurgeExamRoom hard-deletes a room (live or soft-deleted) together with its
  * reports, questions, live sessions and screenshot files/blobs. Admin only.
  *
@@ -254,7 +288,7 @@ export type PurgeExamRoomRequest = Message<"zerx.v1.PurgeExamRoomRequest"> & {
  * Use `create(PurgeExamRoomRequestSchema)` to create a new message.
  */
 export const PurgeExamRoomRequestSchema: GenMessage<PurgeExamRoomRequest> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_exam, 7);
+  messageDesc(file_zerx_v1_exam, 9);
 
 /**
  * @generated from message zerx.v1.PurgeExamRoomResponse
@@ -267,7 +301,7 @@ export type PurgeExamRoomResponse = Message<"zerx.v1.PurgeExamRoomResponse"> & {
  * Use `create(PurgeExamRoomResponseSchema)` to create a new message.
  */
 export const PurgeExamRoomResponseSchema: GenMessage<PurgeExamRoomResponse> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_exam, 8);
+  messageDesc(file_zerx_v1_exam, 10);
 
 /**
  * @generated from message zerx.v1.QuestionOption
@@ -297,7 +331,7 @@ export type QuestionOption = Message<"zerx.v1.QuestionOption"> & {
  * Use `create(QuestionOptionSchema)` to create a new message.
  */
 export const QuestionOptionSchema: GenMessage<QuestionOption> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_exam, 9);
+  messageDesc(file_zerx_v1_exam, 11);
 
 /**
  * @generated from message zerx.v1.QuestionInput
@@ -359,7 +393,7 @@ export type QuestionInput = Message<"zerx.v1.QuestionInput"> & {
  * Use `create(QuestionInputSchema)` to create a new message.
  */
 export const QuestionInputSchema: GenMessage<QuestionInput> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_exam, 10);
+  messageDesc(file_zerx_v1_exam, 12);
 
 /**
  * Which navigation controls the page exposes (the plugin keeps the DOM refs
@@ -391,7 +425,7 @@ export type NavigationInput = Message<"zerx.v1.NavigationInput"> & {
  * Use `create(NavigationInputSchema)` to create a new message.
  */
 export const NavigationInputSchema: GenMessage<NavigationInput> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_exam, 11);
+  messageDesc(file_zerx_v1_exam, 13);
 
 /**
  * @generated from message zerx.v1.ScreenshotInput
@@ -432,7 +466,7 @@ export type ScreenshotInput = Message<"zerx.v1.ScreenshotInput"> & {
  * Use `create(ScreenshotInputSchema)` to create a new message.
  */
 export const ScreenshotInputSchema: GenMessage<ScreenshotInput> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_exam, 12);
+  messageDesc(file_zerx_v1_exam, 14);
 
 /**
  * 插件本地 DOM 定位用的导航锚点(data-gt);云端只存派生的 NavigationInput。
@@ -456,7 +490,7 @@ export type NavigationJump = Message<"zerx.v1.NavigationJump"> & {
  * Use `create(NavigationJumpSchema)` to create a new message.
  */
 export const NavigationJumpSchema: GenMessage<NavigationJump> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_exam, 13);
+  messageDesc(file_zerx_v1_exam, 15);
 
 /**
  * @generated from message zerx.v1.PageNavigation
@@ -483,7 +517,7 @@ export type PageNavigation = Message<"zerx.v1.PageNavigation"> & {
  * Use `create(PageNavigationSchema)` to create a new message.
  */
 export const PageNavigationSchema: GenMessage<PageNavigation> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_exam, 14);
+  messageDesc(file_zerx_v1_exam, 16);
 
 /**
  * AnalyzePage 的解析结果;questions[].ref / options[].ref / navigation 的 ref
@@ -523,7 +557,7 @@ export type PageAnalysis = Message<"zerx.v1.PageAnalysis"> & {
  * Use `create(PageAnalysisSchema)` to create a new message.
  */
 export const PageAnalysisSchema: GenMessage<PageAnalysis> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_exam, 15);
+  messageDesc(file_zerx_v1_exam, 17);
 
 /**
  * @generated from message zerx.v1.AnalyzePageRequest
@@ -574,7 +608,7 @@ export type AnalyzePageRequest = Message<"zerx.v1.AnalyzePageRequest"> & {
  * Use `create(AnalyzePageRequestSchema)` to create a new message.
  */
 export const AnalyzePageRequestSchema: GenMessage<AnalyzePageRequest> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_exam, 16);
+  messageDesc(file_zerx_v1_exam, 18);
 
 /**
  * @generated from message zerx.v1.AnalyzePageResponse
@@ -613,7 +647,7 @@ export type AnalyzePageResponse = Message<"zerx.v1.AnalyzePageResponse"> & {
  * Use `create(AnalyzePageResponseSchema)` to create a new message.
  */
 export const AnalyzePageResponseSchema: GenMessage<AnalyzePageResponse> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_exam, 17);
+  messageDesc(file_zerx_v1_exam, 19);
 
 /**
  * SubmitPage:插件用已学习模板在本地抽取后直接提交结构化结果,不经 AI;
@@ -665,7 +699,7 @@ export type SubmitPageRequest = Message<"zerx.v1.SubmitPageRequest"> & {
  * Use `create(SubmitPageRequestSchema)` to create a new message.
  */
 export const SubmitPageRequestSchema: GenMessage<SubmitPageRequest> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_exam, 18);
+  messageDesc(file_zerx_v1_exam, 20);
 
 /**
  * @generated from message zerx.v1.SubmitPageResponse
@@ -697,7 +731,7 @@ export type SubmitPageResponse = Message<"zerx.v1.SubmitPageResponse"> & {
  * Use `create(SubmitPageResponseSchema)` to create a new message.
  */
 export const SubmitPageResponseSchema: GenMessage<SubmitPageResponse> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_exam, 19);
+  messageDesc(file_zerx_v1_exam, 21);
 
 /**
  * @generated from message zerx.v1.Screenshot
@@ -736,7 +770,7 @@ export type Screenshot = Message<"zerx.v1.Screenshot"> & {
  * Use `create(ScreenshotSchema)` to create a new message.
  */
 export const ScreenshotSchema: GenMessage<Screenshot> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_exam, 20);
+  messageDesc(file_zerx_v1_exam, 22);
 
 /**
  * Report is one submitted page (PageReport minus the questions).
@@ -812,7 +846,7 @@ export type Report = Message<"zerx.v1.Report"> & {
  * Use `create(ReportSchema)` to create a new message.
  */
 export const ReportSchema: GenMessage<Report> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_exam, 21);
+  messageDesc(file_zerx_v1_exam, 23);
 
 /**
  * @generated from message zerx.v1.Question
@@ -927,7 +961,7 @@ export type Question = Message<"zerx.v1.Question"> & {
  * Use `create(QuestionSchema)` to create a new message.
  */
 export const QuestionSchema: GenMessage<Question> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_exam, 22);
+  messageDesc(file_zerx_v1_exam, 24);
 
 /**
  * @generated from message zerx.v1.ListQuestionsRequest
@@ -981,7 +1015,7 @@ export type ListQuestionsRequest = Message<"zerx.v1.ListQuestionsRequest"> & {
  * Use `create(ListQuestionsRequestSchema)` to create a new message.
  */
 export const ListQuestionsRequestSchema: GenMessage<ListQuestionsRequest> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_exam, 23);
+  messageDesc(file_zerx_v1_exam, 25);
 
 /**
  * @generated from message zerx.v1.ListQuestionsResponse
@@ -1003,7 +1037,7 @@ export type ListQuestionsResponse = Message<"zerx.v1.ListQuestionsResponse"> & {
  * Use `create(ListQuestionsResponseSchema)` to create a new message.
  */
 export const ListQuestionsResponseSchema: GenMessage<ListQuestionsResponse> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_exam, 24);
+  messageDesc(file_zerx_v1_exam, 26);
 
 /**
  * @generated from message zerx.v1.GetQuestionRequest
@@ -1020,7 +1054,7 @@ export type GetQuestionRequest = Message<"zerx.v1.GetQuestionRequest"> & {
  * Use `create(GetQuestionRequestSchema)` to create a new message.
  */
 export const GetQuestionRequestSchema: GenMessage<GetQuestionRequest> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_exam, 25);
+  messageDesc(file_zerx_v1_exam, 27);
 
 /**
  * @generated from message zerx.v1.GetQuestionResponse
@@ -1047,7 +1081,7 @@ export type GetQuestionResponse = Message<"zerx.v1.GetQuestionResponse"> & {
  * Use `create(GetQuestionResponseSchema)` to create a new message.
  */
 export const GetQuestionResponseSchema: GenMessage<GetQuestionResponse> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_exam, 26);
+  messageDesc(file_zerx_v1_exam, 28);
 
 /**
  * @generated from message zerx.v1.DeleteQuestionRequest
@@ -1064,7 +1098,7 @@ export type DeleteQuestionRequest = Message<"zerx.v1.DeleteQuestionRequest"> & {
  * Use `create(DeleteQuestionRequestSchema)` to create a new message.
  */
 export const DeleteQuestionRequestSchema: GenMessage<DeleteQuestionRequest> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_exam, 27);
+  messageDesc(file_zerx_v1_exam, 29);
 
 /**
  * @generated from message zerx.v1.DeleteQuestionResponse
@@ -1077,7 +1111,7 @@ export type DeleteQuestionResponse = Message<"zerx.v1.DeleteQuestionResponse"> &
  * Use `create(DeleteQuestionResponseSchema)` to create a new message.
  */
 export const DeleteQuestionResponseSchema: GenMessage<DeleteQuestionResponse> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_exam, 28);
+  messageDesc(file_zerx_v1_exam, 30);
 
 /**
  * @generated from message zerx.v1.DeleteQuestionsRequest
@@ -1094,7 +1128,7 @@ export type DeleteQuestionsRequest = Message<"zerx.v1.DeleteQuestionsRequest"> &
  * Use `create(DeleteQuestionsRequestSchema)` to create a new message.
  */
 export const DeleteQuestionsRequestSchema: GenMessage<DeleteQuestionsRequest> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_exam, 29);
+  messageDesc(file_zerx_v1_exam, 31);
 
 /**
  * @generated from message zerx.v1.DeleteQuestionsResponse
@@ -1113,7 +1147,7 @@ export type DeleteQuestionsResponse = Message<"zerx.v1.DeleteQuestionsResponse">
  * Use `create(DeleteQuestionsResponseSchema)` to create a new message.
  */
 export const DeleteQuestionsResponseSchema: GenMessage<DeleteQuestionsResponse> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_exam, 30);
+  messageDesc(file_zerx_v1_exam, 32);
 
 /**
  * PurgeQuestions hard-deletes questions by id, whether live or already
@@ -1133,7 +1167,7 @@ export type PurgeQuestionsRequest = Message<"zerx.v1.PurgeQuestionsRequest"> & {
  * Use `create(PurgeQuestionsRequestSchema)` to create a new message.
  */
 export const PurgeQuestionsRequestSchema: GenMessage<PurgeQuestionsRequest> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_exam, 31);
+  messageDesc(file_zerx_v1_exam, 33);
 
 /**
  * @generated from message zerx.v1.PurgeQuestionsResponse
@@ -1152,7 +1186,7 @@ export type PurgeQuestionsResponse = Message<"zerx.v1.PurgeQuestionsResponse"> &
  * Use `create(PurgeQuestionsResponseSchema)` to create a new message.
  */
 export const PurgeQuestionsResponseSchema: GenMessage<PurgeQuestionsResponse> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_exam, 32);
+  messageDesc(file_zerx_v1_exam, 34);
 
 /**
  * ExamRoomService manages exam rooms. Every stored question belongs to
@@ -1160,8 +1194,9 @@ export const PurgeQuestionsResponseSchema: GenMessage<PurgeQuestionsResponse> = 
  * and the plugin selects a room by its numeric id. List/Create/Update/Delete
  * require login (selfServe); non-admin callers only see / touch their own
  * rooms. DeleteExamRoom is always a soft delete (the room and everything in
- * it stay recoverable); PurgeExamRoom permanently removes a room — live or
- * already soft-deleted — and is admin-only (Casbin).
+ * it stay recoverable); RestoreExamRoom brings a soft-deleted room back and
+ * PurgeExamRoom permanently removes a room — live or already soft-deleted.
+ * Both trash operations are admin-only (Casbin).
  *
  * @generated from service zerx.v1.ExamRoomService
  */
@@ -1197,6 +1232,14 @@ export const ExamRoomService: GenService<{
     methodKind: "unary";
     input: typeof DeleteExamRoomRequestSchema;
     output: typeof DeleteExamRoomResponseSchema;
+  },
+  /**
+   * @generated from rpc zerx.v1.ExamRoomService.RestoreExamRoom
+   */
+  restoreExamRoom: {
+    methodKind: "unary";
+    input: typeof RestoreExamRoomRequestSchema;
+    output: typeof RestoreExamRoomResponseSchema;
   },
   /**
    * @generated from rpc zerx.v1.ExamRoomService.PurgeExamRoom

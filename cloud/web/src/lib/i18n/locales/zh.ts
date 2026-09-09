@@ -310,6 +310,8 @@ export const zh: typeof en = {
     viewLive: "全部",
     viewTrash: "回收站",
     deletedAt: "删除时间",
+    restore: "恢复",
+    restoredToast: "考场已恢复",
     purge: "彻底删除",
     purgeTitle: "彻底删除考场",
     purgeDesc: "「{name}」及其下的 {count} 道题目、全部报告与截图将被永久删除，无法恢复。",

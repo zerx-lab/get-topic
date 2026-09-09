@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"testing"
+	"time"
 
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/types/known/structpb"
@@ -568,6 +569,69 @@ func TestPurgeQuestionsRemovesLiveAndSoftDeletedRows(t *testing.T) {
 	}
 	if n := countUnscoped(t, env.db, &model.Question{}, "id IN ?", ids); n != 0 {
 		t.Fatalf("question rows after purge = %d, want 0", n)
+	}
+}
+
+// TestRestoreExamRoomRevivesCascadeOnly: restoring a trashed room brings back
+// the room, the report, its screenshot file row and the questions deleted with
+// it, but leaves a question the owner had trashed earlier in the trash.
+// Restoring a live room is NotFound; users can see the room again afterwards.
+func TestRestoreExamRoomRevivesCascadeOnly(t *testing.T) {
+	env := newExamTestEnv(t)
+	ctx, _ := userCtx(t, env.db, "a@b.com", model.RoleUser)
+	adminCtx, _ := userCtx(t, env.db, "root@b.com", model.RoleAdmin)
+
+	room, err := env.rooms.CreateExamRoom(ctx, connect.NewRequest(&zerxv1.CreateExamRoomRequest{Name: "Restore Room", Status: true}))
+	if err != nil {
+		t.Fatalf("CreateExamRoom: %v", err)
+	}
+	roomID := room.Msg.GetId()
+	env.ai.text = `{"isQuizPage": true, "questions": [{"type": "short", "stem": "a"}, {"type": "short", "stem": "b"}]}`
+	req := analyzeReq(roomID, "")
+	req.Screenshot = &zerxv1.ScreenshotInput{Data: []byte("fake-jpeg-bytes"), MimeType: "image/jpeg", Width: 8, Height: 6}
+	resp, err := env.question.AnalyzePage(ctx, connect.NewRequest(req))
+	if err != nil {
+		t.Fatalf("AnalyzePage: %v", err)
+	}
+	ids := resp.Msg.GetQuestionIds()
+	key := fmt.Sprintf("exam/%d/%d.jpg", roomID, resp.Msg.GetReportId())
+
+	if _, err := env.rooms.RestoreExamRoom(adminCtx, connect.NewRequest(&zerxv1.RestoreExamRoomRequest{Id: roomID})); connect.CodeOf(err) != connect.CodeNotFound {
+		t.Fatalf("RestoreExamRoom(live) error = %v, want CodeNotFound", err)
+	}
+
+	// ids[0] was trashed well before the room (backdate to escape the cascade window).
+	if _, err := env.question.DeleteQuestion(ctx, connect.NewRequest(&zerxv1.DeleteQuestionRequest{Id: ids[0]})); err != nil {
+		t.Fatalf("DeleteQuestion: %v", err)
+	}
+	if err := env.db.Unscoped().Model(&model.Question{}).Where("id = ?", ids[0]).Update("deleted_at", time.Now().Add(-2*time.Minute)).Error; err != nil {
+		t.Fatalf("backdate: %v", err)
+	}
+	if _, err := env.rooms.DeleteExamRoom(ctx, connect.NewRequest(&zerxv1.DeleteExamRoomRequest{Id: roomID})); err != nil {
+		t.Fatalf("DeleteExamRoom: %v", err)
+	}
+
+	if _, err := env.rooms.RestoreExamRoom(adminCtx, connect.NewRequest(&zerxv1.RestoreExamRoomRequest{Id: roomID})); err != nil {
+		t.Fatalf("RestoreExamRoom: %v", err)
+	}
+	live, err := env.rooms.ListExamRooms(ctx, connect.NewRequest(&zerxv1.ListExamRoomsRequest{}))
+	if err != nil {
+		t.Fatalf("ListExamRooms(user): %v", err)
+	}
+	if live.Msg.GetTotal() != 1 || live.Msg.GetExamRooms()[0].GetQuestionCount() != 1 {
+		t.Fatalf("user rooms after restore = %v, want room with 1 live question", live.Msg.GetExamRooms())
+	}
+	if n := countUnscoped(t, env.db, &model.Question{}, "id = ? AND deleted_at IS NULL", ids[1]); n != 1 {
+		t.Fatalf("cascade question live rows = %d, want 1", n)
+	}
+	if n := countUnscoped(t, env.db, &model.Question{}, "id = ? AND deleted_at IS NOT NULL", ids[0]); n != 1 {
+		t.Fatalf("individually trashed question still trashed rows = %d, want 1", n)
+	}
+	if n := countUnscoped(t, env.db, &model.Report{}, "exam_room_id = ? AND deleted_at IS NULL", roomID); n != 1 {
+		t.Fatalf("live report rows = %d, want 1", n)
+	}
+	if n := countUnscoped(t, env.db, &model.File{}, "key = ? AND deleted_at IS NULL", key); n != 1 {
+		t.Fatalf("live file rows = %d, want 1", n)
 	}
 }
 

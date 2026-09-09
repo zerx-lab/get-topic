@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"time"
 
 	"connectrpc.com/connect"
 	"gorm.io/gorm"
@@ -236,6 +237,47 @@ func (s *ExamRoomService) DeleteExamRoom(ctx context.Context, req *connect.Reque
 // to include soft-deleted reports).
 func roomScreenshotFileIDs(db *gorm.DB, roomID uint64) *gorm.DB {
 	return db.Model(&model.Report{}).Select("screenshot_file_id").Where("exam_room_id = ? AND screenshot_file_id IS NOT NULL", roomID)
+}
+
+// RestoreExamRoom un-deletes a soft-deleted room and the reports / questions /
+// screenshot file rows that DeleteExamRoom removed alongside it. Those rows
+// were stamped inside the room's delete transaction, so they are identified by
+// a deleted_at within one second before the room's own: rows the owner had
+// trashed individually earlier stay in the trash. Live sessions were
+// hard-deleted and are not recreated. Authorization is Casbin (admin only).
+func (s *ExamRoomService) RestoreExamRoom(ctx context.Context, req *connect.Request[zerxv1.RestoreExamRoomRequest]) (*connect.Response[zerxv1.RestoreExamRoomResponse], error) {
+	id := req.Msg.GetId()
+	old, err := gorm.G[model.ExamRoom](s.db).Scopes(unscoped).Where("id = ? AND deleted_at IS NOT NULL", id).First(ctx)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, roomNotFound()
+		}
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	hi := old.DeletedAt.Time
+	lo := hi.Add(-time.Second)
+
+	txErr := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		cascade := func(m any, where string, args ...any) error {
+			return tx.Unscoped().Model(m).Where(where, args...).Where("deleted_at BETWEEN ? AND ?", lo, hi).Update("deleted_at", nil).Error
+		}
+		if err := cascade(&model.File{}, "id IN (?)", roomScreenshotFileIDs(tx.Unscoped(), id)); err != nil {
+			return err
+		}
+		if err := cascade(&model.Question{}, "exam_room_id = ?", id); err != nil {
+			return err
+		}
+		if err := cascade(&model.Report{}, "exam_room_id = ?", id); err != nil {
+			return err
+		}
+		return tx.Unscoped().Model(&model.ExamRoom{}).Where("id = ?", id).Update("deleted_at", nil).Error
+	})
+	if txErr != nil {
+		return nil, connect.NewError(connect.CodeInternal, txErr)
+	}
+
+	audit.Record(ctx, auditJSON(map[string]any{"after": map[string]any{"id": old.ID, "name": old.Name, "owner_id": old.OwnerID, "deleted_at": hi}}))
+	return connect.NewResponse(&zerxv1.RestoreExamRoomResponse{}), nil
 }
 
 // PurgeExamRoom hard-deletes a room — live or already soft-deleted — with its

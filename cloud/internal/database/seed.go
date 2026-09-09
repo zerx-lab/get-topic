@@ -59,7 +59,7 @@ var seedMenuTree = []seedMenuNode{
 	{
 		node: seedMenu{menu: model.Menu{Path: "", Name: "exam", Title: "nav.exam", Icon: "GraduationCapIcon", Sort: 5}, userVisible: true, userButtons: true},
 		children: []seedMenuNode{
-			{node: seedMenu{menu: model.Menu{Path: "/exam-rooms", Name: "exam_rooms", Title: "nav.examRooms", Icon: "DoorOpenIcon", Sort: 1}, buttons: append(crudButtons("examRoom", "考场"), model.MenuButton{Code: "examRoom:export", Name: "考场题目导出"}), adminButtons: []model.MenuButton{{Code: "examRoom:purge", Name: "考场彻底删除"}}, userVisible: true, userButtons: true}},
+			{node: seedMenu{menu: model.Menu{Path: "/exam-rooms", Name: "exam_rooms", Title: "nav.examRooms", Icon: "DoorOpenIcon", Sort: 1}, buttons: append(crudButtons("examRoom", "考场"), model.MenuButton{Code: "examRoom:export", Name: "考场题目导出"}), adminButtons: []model.MenuButton{{Code: "examRoom:restore", Name: "考场恢复"}, {Code: "examRoom:purge", Name: "考场彻底删除"}}, userVisible: true, userButtons: true}},
 			{node: seedMenu{menu: model.Menu{Path: "/questions", Name: "questions", Title: "nav.questions", Icon: "ListChecksIcon", Sort: 2}, buttons: []model.MenuButton{{Code: "question:delete", Name: "题目删除"}}, adminButtons: []model.MenuButton{{Code: "question:purge", Name: "题目彻底删除"}}, userVisible: true, userButtons: true}},
 			{node: seedMenu{menu: model.Menu{Path: "/live", Name: "live", Title: "nav.live", Icon: "RadioIcon", Sort: 3}, buttons: []model.MenuButton{{Code: "live:answer", Name: "远程作答"}}, userVisible: true, userButtons: true}},
 		},

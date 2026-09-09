@@ -46,6 +46,7 @@ import {
   deleteExamRoom,
   listExamRooms,
   purgeExamRoom,
+  restoreExamRoom,
   updateExamRoom,
 } from "@/gen/zerx/v1/exam-ExamRoomService_connectquery";
 import { downloadBlob } from "@/lib/download";
@@ -379,6 +380,11 @@ function ExamRoomRowActions({ room, trash }: { room: ExamRoom; trash: boolean })
           </Can>
         </>
       )}
+      {trash && (
+        <Can code="examRoom:restore">
+          <RestoreExamRoomButton room={room} />
+        </Can>
+      )}
       <Can code="examRoom:purge">
         <PurgeExamRoomDialog room={room} />
       </Can>
@@ -512,6 +518,30 @@ function DeleteExamRoomDialog({ room }: { room: ExamRoom }) {
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+// RestoreExamRoomButton brings a trashed room (with the reports, questions and
+// screenshots deleted alongside it) back to the live list. Admin only.
+function RestoreExamRoomButton({ room }: { room: ExamRoom }) {
+  const { t } = useI18n();
+  const invalidate = useInvalidateExamRooms();
+  const mutation = useMutation(restoreExamRoom);
+
+  const handleRestore = async () => {
+    try {
+      await mutation.mutateAsync({ id: room.id });
+      toast.success(t("examRooms.restoredToast"));
+      await invalidate();
+    } catch (err) {
+      toast.error(errMsg(err, t("register.failed")));
+    }
+  };
+
+  return (
+    <Button variant="ghost" size="sm" disabled={mutation.isPending} onClick={() => void handleRestore()}>
+      {t("examRooms.restore")}
+    </Button>
   );
 }
 

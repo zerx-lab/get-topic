@@ -47,6 +47,9 @@ const (
 	// ExamRoomServiceDeleteExamRoomProcedure is the fully-qualified name of the ExamRoomService's
 	// DeleteExamRoom RPC.
 	ExamRoomServiceDeleteExamRoomProcedure = "/zerx.v1.ExamRoomService/DeleteExamRoom"
+	// ExamRoomServiceRestoreExamRoomProcedure is the fully-qualified name of the ExamRoomService's
+	// RestoreExamRoom RPC.
+	ExamRoomServiceRestoreExamRoomProcedure = "/zerx.v1.ExamRoomService/RestoreExamRoom"
 	// ExamRoomServicePurgeExamRoomProcedure is the fully-qualified name of the ExamRoomService's
 	// PurgeExamRoom RPC.
 	ExamRoomServicePurgeExamRoomProcedure = "/zerx.v1.ExamRoomService/PurgeExamRoom"
@@ -79,6 +82,7 @@ type ExamRoomServiceClient interface {
 	CreateExamRoom(context.Context, *connect.Request[v1.CreateExamRoomRequest]) (*connect.Response[v1.ExamRoom], error)
 	UpdateExamRoom(context.Context, *connect.Request[v1.UpdateExamRoomRequest]) (*connect.Response[v1.ExamRoom], error)
 	DeleteExamRoom(context.Context, *connect.Request[v1.DeleteExamRoomRequest]) (*connect.Response[v1.DeleteExamRoomResponse], error)
+	RestoreExamRoom(context.Context, *connect.Request[v1.RestoreExamRoomRequest]) (*connect.Response[v1.RestoreExamRoomResponse], error)
 	PurgeExamRoom(context.Context, *connect.Request[v1.PurgeExamRoomRequest]) (*connect.Response[v1.PurgeExamRoomResponse], error)
 }
 
@@ -117,6 +121,12 @@ func NewExamRoomServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithSchema(examRoomServiceMethods.ByName("DeleteExamRoom")),
 			connect.WithClientOptions(opts...),
 		),
+		restoreExamRoom: connect.NewClient[v1.RestoreExamRoomRequest, v1.RestoreExamRoomResponse](
+			httpClient,
+			baseURL+ExamRoomServiceRestoreExamRoomProcedure,
+			connect.WithSchema(examRoomServiceMethods.ByName("RestoreExamRoom")),
+			connect.WithClientOptions(opts...),
+		),
 		purgeExamRoom: connect.NewClient[v1.PurgeExamRoomRequest, v1.PurgeExamRoomResponse](
 			httpClient,
 			baseURL+ExamRoomServicePurgeExamRoomProcedure,
@@ -128,11 +138,12 @@ func NewExamRoomServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 
 // examRoomServiceClient implements ExamRoomServiceClient.
 type examRoomServiceClient struct {
-	listExamRooms  *connect.Client[v1.ListExamRoomsRequest, v1.ListExamRoomsResponse]
-	createExamRoom *connect.Client[v1.CreateExamRoomRequest, v1.ExamRoom]
-	updateExamRoom *connect.Client[v1.UpdateExamRoomRequest, v1.ExamRoom]
-	deleteExamRoom *connect.Client[v1.DeleteExamRoomRequest, v1.DeleteExamRoomResponse]
-	purgeExamRoom  *connect.Client[v1.PurgeExamRoomRequest, v1.PurgeExamRoomResponse]
+	listExamRooms   *connect.Client[v1.ListExamRoomsRequest, v1.ListExamRoomsResponse]
+	createExamRoom  *connect.Client[v1.CreateExamRoomRequest, v1.ExamRoom]
+	updateExamRoom  *connect.Client[v1.UpdateExamRoomRequest, v1.ExamRoom]
+	deleteExamRoom  *connect.Client[v1.DeleteExamRoomRequest, v1.DeleteExamRoomResponse]
+	restoreExamRoom *connect.Client[v1.RestoreExamRoomRequest, v1.RestoreExamRoomResponse]
+	purgeExamRoom   *connect.Client[v1.PurgeExamRoomRequest, v1.PurgeExamRoomResponse]
 }
 
 // ListExamRooms calls zerx.v1.ExamRoomService.ListExamRooms.
@@ -155,6 +166,11 @@ func (c *examRoomServiceClient) DeleteExamRoom(ctx context.Context, req *connect
 	return c.deleteExamRoom.CallUnary(ctx, req)
 }
 
+// RestoreExamRoom calls zerx.v1.ExamRoomService.RestoreExamRoom.
+func (c *examRoomServiceClient) RestoreExamRoom(ctx context.Context, req *connect.Request[v1.RestoreExamRoomRequest]) (*connect.Response[v1.RestoreExamRoomResponse], error) {
+	return c.restoreExamRoom.CallUnary(ctx, req)
+}
+
 // PurgeExamRoom calls zerx.v1.ExamRoomService.PurgeExamRoom.
 func (c *examRoomServiceClient) PurgeExamRoom(ctx context.Context, req *connect.Request[v1.PurgeExamRoomRequest]) (*connect.Response[v1.PurgeExamRoomResponse], error) {
 	return c.purgeExamRoom.CallUnary(ctx, req)
@@ -166,6 +182,7 @@ type ExamRoomServiceHandler interface {
 	CreateExamRoom(context.Context, *connect.Request[v1.CreateExamRoomRequest]) (*connect.Response[v1.ExamRoom], error)
 	UpdateExamRoom(context.Context, *connect.Request[v1.UpdateExamRoomRequest]) (*connect.Response[v1.ExamRoom], error)
 	DeleteExamRoom(context.Context, *connect.Request[v1.DeleteExamRoomRequest]) (*connect.Response[v1.DeleteExamRoomResponse], error)
+	RestoreExamRoom(context.Context, *connect.Request[v1.RestoreExamRoomRequest]) (*connect.Response[v1.RestoreExamRoomResponse], error)
 	PurgeExamRoom(context.Context, *connect.Request[v1.PurgeExamRoomRequest]) (*connect.Response[v1.PurgeExamRoomResponse], error)
 }
 
@@ -200,6 +217,12 @@ func NewExamRoomServiceHandler(svc ExamRoomServiceHandler, opts ...connect.Handl
 		connect.WithSchema(examRoomServiceMethods.ByName("DeleteExamRoom")),
 		connect.WithHandlerOptions(opts...),
 	)
+	examRoomServiceRestoreExamRoomHandler := connect.NewUnaryHandler(
+		ExamRoomServiceRestoreExamRoomProcedure,
+		svc.RestoreExamRoom,
+		connect.WithSchema(examRoomServiceMethods.ByName("RestoreExamRoom")),
+		connect.WithHandlerOptions(opts...),
+	)
 	examRoomServicePurgeExamRoomHandler := connect.NewUnaryHandler(
 		ExamRoomServicePurgeExamRoomProcedure,
 		svc.PurgeExamRoom,
@@ -216,6 +239,8 @@ func NewExamRoomServiceHandler(svc ExamRoomServiceHandler, opts ...connect.Handl
 			examRoomServiceUpdateExamRoomHandler.ServeHTTP(w, r)
 		case ExamRoomServiceDeleteExamRoomProcedure:
 			examRoomServiceDeleteExamRoomHandler.ServeHTTP(w, r)
+		case ExamRoomServiceRestoreExamRoomProcedure:
+			examRoomServiceRestoreExamRoomHandler.ServeHTTP(w, r)
 		case ExamRoomServicePurgeExamRoomProcedure:
 			examRoomServicePurgeExamRoomHandler.ServeHTTP(w, r)
 		default:
@@ -241,6 +266,10 @@ func (UnimplementedExamRoomServiceHandler) UpdateExamRoom(context.Context, *conn
 
 func (UnimplementedExamRoomServiceHandler) DeleteExamRoom(context.Context, *connect.Request[v1.DeleteExamRoomRequest]) (*connect.Response[v1.DeleteExamRoomResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zerx.v1.ExamRoomService.DeleteExamRoom is not implemented"))
+}
+
+func (UnimplementedExamRoomServiceHandler) RestoreExamRoom(context.Context, *connect.Request[v1.RestoreExamRoomRequest]) (*connect.Response[v1.RestoreExamRoomResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zerx.v1.ExamRoomService.RestoreExamRoom is not implemented"))
 }
 
 func (UnimplementedExamRoomServiceHandler) PurgeExamRoom(context.Context, *connect.Request[v1.PurgeExamRoomRequest]) (*connect.Response[v1.PurgeExamRoomResponse], error) {
