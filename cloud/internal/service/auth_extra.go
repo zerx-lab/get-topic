@@ -161,7 +161,7 @@ func (s *AuthService) SetupTotp(ctx context.Context, _ *connect.Request[zerxv1.S
 	}
 	issuer, _ := s.param.Get(siteNameKey)
 	if issuer == "" {
-		issuer = "gettopic"
+		issuer = "GetTopic"
 	}
 	key, err := totp.Generate(totp.GenerateOpts{Issuer: issuer, AccountName: u.Email})
 	if err != nil {

@@ -94,6 +94,8 @@ export type Message =
       totpCode?: string;
     }
   | { type: 'auth:register'; baseUrl: string; email: string; name: string; password: string }
+  | { type: 'auth:verify-email'; baseUrl: string; email: string; code: string }
+  | { type: 'auth:resend-verification'; baseUrl: string; email: string }
   | { type: 'auth:captcha'; baseUrl: string }
   | { type: 'auth:logout' }
   | { type: 'rooms:list' }
@@ -103,6 +105,12 @@ export type Message =
   | { type: 'templates:list'; host: string }
   | { type: 'templates:save'; host: string; signature: string; body: string }
   | { type: 'templates:report-failure'; templateId: string };
+
+/** 邮箱验证码时效（秒）与重新发送冷却（秒）。 */
+export interface VerificationTicket {
+  expiresIn: number;
+  resendAfter: number;
+}
 
 export interface MessageResults {
   'cloud:analyze': AnalyzeResult;
@@ -115,7 +123,10 @@ export interface MessageResults {
   'cloud:live-restore': { sessionId: string; sessionToken: string } | null;
   'cloud:live-sync': LiveSyncResult;
   'auth:login': { totpRequired: true } | { totpRequired: false; account: Account };
-  'auth:register': Account;
+  /** 注册只创建待验证申请并发送邮箱验证码；账户在 `auth:verify-email` 成功后才存在。 */
+  'auth:register': VerificationTicket;
+  'auth:verify-email': Account;
+  'auth:resend-verification': VerificationTicket;
   'auth:captcha': { captchaId: string; imageBase64: string };
   'auth:logout': void;
   'rooms:list': { id: string; name: string; status: boolean }[];

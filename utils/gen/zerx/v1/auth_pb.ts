@@ -13,7 +13,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file zerx/v1/auth.proto.
  */
 export const file_zerx_v1_auth: GenFile = /*@__PURE__*/
-  fileDesc("ChJ6ZXJ4L3YxL2F1dGgucHJvdG8SB3plcngudjEifgoMTG9naW5SZXF1ZXN0EhYKBWVtYWlsGAEgASgJQge6SARyAmABEhkKCHBhc3N3b3JkGAIgASgJQge6SARyAhAIEhIKCmNhcHRjaGFfaWQYAyABKAkSFAoMY2FwdGNoYV9jb2RlGAQgASgJEhEKCXRvdHBfY29kZRgFIAEoCSKEAQoNTG9naW5SZXNwb25zZRIUCgxhY2Nlc3NfdG9rZW4YASABKAkSFQoNcmVmcmVzaF90b2tlbhgCIAEoCRIbCgR1c2VyGAMgASgLMg0uemVyeC52MS5Vc2VyEhIKCnNlc3Npb25faWQYBCABKAkSFQoNdG90cF9yZXF1aXJlZBgFIAEoCCJbCg9SZWdpc3RlclJlcXVlc3QSFgoFZW1haWwYASABKAlCB7pIBHICYAESFQoEbmFtZRgCIAEoCUIHukgEcgIQARIZCghwYXNzd29yZBgDIAEoCUIHukgEcgIQCCJwChBSZWdpc3RlclJlc3BvbnNlEhQKDGFjY2Vzc190b2tlbhgBIAEoCRIVCg1yZWZyZXNoX3Rva2VuGAIgASgJEhsKBHVzZXIYAyABKAsyDS56ZXJ4LnYxLlVzZXISEgoKc2Vzc2lvbl9pZBgEIAEoCSIwCg5SZWZyZXNoUmVxdWVzdBIeCg1yZWZyZXNoX3Rva2VuGAEgASgJQge6SARyAhABIicKD1JlZnJlc2hSZXNwb25zZRIUCgxhY2Nlc3NfdG9rZW4YASABKAkiDwoNTG9nb3V0UmVxdWVzdCIQCg5Mb2dvdXRSZXNwb25zZSILCglNZVJlcXVlc3QiKQoKTWVSZXNwb25zZRIbCgR1c2VyGAEgASgLMg0uemVyeC52MS5Vc2VyIhMKEUdldENhcHRjaGFSZXF1ZXN0Ij4KEkdldENhcHRjaGFSZXNwb25zZRISCgpjYXB0Y2hhX2lkGAEgASgJEhQKDGltYWdlX2Jhc2U2NBgCIAEoCSJwCgdTZXNzaW9uEgoKAmlkGAEgASgJEg8KB3VzZXJfaWQYAiABKAQSCgoCaXAYAyABKAkSEgoKdXNlcl9hZ2VudBgEIAEoCRISCgpjcmVhdGVkX2F0GAUgASgJEhQKDGxhc3Rfc2Vlbl9hdBgGIAEoCSImChNMaXN0U2Vzc2lvbnNSZXF1ZXN0Eg8KB3VzZXJfaWQYASABKAQiOgoUTGlzdFNlc3Npb25zUmVzcG9uc2USIgoIc2Vzc2lvbnMYASADKAsyEC56ZXJ4LnYxLlNlc3Npb24iKwoUUmV2b2tlU2Vzc2lvblJlcXVlc3QSEwoCaWQYASABKAlCB7pIBHICEAEiFwoVUmV2b2tlU2Vzc2lvblJlc3BvbnNlIlUKFUNoYW5nZVBhc3N3b3JkUmVxdWVzdBIdCgxvbGRfcGFzc3dvcmQYASABKAlCB7pIBHICEAESHQoMbmV3X3Bhc3N3b3JkGAIgASgJQge6SARyAhAIIhgKFkNoYW5nZVBhc3N3b3JkUmVzcG9uc2UiRwoUVXBkYXRlUHJvZmlsZVJlcXVlc3QSEAoIbmlja25hbWUYASABKAkSDgoGYXZhdGFyGAIgASgJEg0KBXBob25lGAMgASgJIjUKG1JlcXVlc3RQYXNzd29yZFJlc2V0UmVxdWVzdBIWCgVlbWFpbBgBIAEoCUIHukgEcgJgASIeChxSZXF1ZXN0UGFzc3dvcmRSZXNldFJlc3BvbnNlIlQKG0NvbmZpcm1QYXNzd29yZFJlc2V0UmVxdWVzdBIWCgV0b2tlbhgBIAEoCUIHukgEcgIQARIdCgxuZXdfcGFzc3dvcmQYAiABKAlCB7pIBHICEAgiHgocQ29uZmlybVBhc3N3b3JkUmVzZXRSZXNwb25zZSISChBTZXR1cFRvdHBSZXF1ZXN0IjwKEVNldHVwVG90cFJlc3BvbnNlEg4KBnNlY3JldBgBIAEoCRIXCg9xcl9pbWFnZV9iYXNlNjQYAiABKAkiLAoTQWN0aXZhdGVUb3RwUmVxdWVzdBIVCgRjb2RlGAEgASgJQge6SARyAhAGIi4KFEFjdGl2YXRlVG90cFJlc3BvbnNlEhYKDnJlY292ZXJ5X2NvZGVzGAEgAygJIisKEkRpc2FibGVUb3RwUmVxdWVzdBIVCgRjb2RlGAEgASgJQge6SARyAhABIhUKE0Rpc2FibGVUb3RwUmVzcG9uc2UyyQgKC0F1dGhTZXJ2aWNlEjYKBUxvZ2luEhUuemVyeC52MS5Mb2dpblJlcXVlc3QaFi56ZXJ4LnYxLkxvZ2luUmVzcG9uc2USPwoIUmVnaXN0ZXISGC56ZXJ4LnYxLlJlZ2lzdGVyUmVxdWVzdBoZLnplcngudjEuUmVnaXN0ZXJSZXNwb25zZRI8CgdSZWZyZXNoEhcuemVyeC52MS5SZWZyZXNoUmVxdWVzdBoYLnplcngudjEuUmVmcmVzaFJlc3BvbnNlEjkKBkxvZ291dBIWLnplcngudjEuTG9nb3V0UmVxdWVzdBoXLnplcngudjEuTG9nb3V0UmVzcG9uc2USLQoCTWUSEi56ZXJ4LnYxLk1lUmVxdWVzdBoTLnplcngudjEuTWVSZXNwb25zZRJFCgpHZXRDYXB0Y2hhEhouemVyeC52MS5HZXRDYXB0Y2hhUmVxdWVzdBobLnplcngudjEuR2V0Q2FwdGNoYVJlc3BvbnNlEksKDExpc3RTZXNzaW9ucxIcLnplcngudjEuTGlzdFNlc3Npb25zUmVxdWVzdBodLnplcngudjEuTGlzdFNlc3Npb25zUmVzcG9uc2USTgoNUmV2b2tlU2Vzc2lvbhIdLnplcngudjEuUmV2b2tlU2Vzc2lvblJlcXVlc3QaHi56ZXJ4LnYxLlJldm9rZVNlc3Npb25SZXNwb25zZRJRCg5DaGFuZ2VQYXNzd29yZBIeLnplcngudjEuQ2hhbmdlUGFzc3dvcmRSZXF1ZXN0Gh8uemVyeC52MS5DaGFuZ2VQYXNzd29yZFJlc3BvbnNlEj0KDVVwZGF0ZVByb2ZpbGUSHS56ZXJ4LnYxLlVwZGF0ZVByb2ZpbGVSZXF1ZXN0Gg0uemVyeC52MS5Vc2VyEmMKFFJlcXVlc3RQYXNzd29yZFJlc2V0EiQuemVyeC52MS5SZXF1ZXN0UGFzc3dvcmRSZXNldFJlcXVlc3QaJS56ZXJ4LnYxLlJlcXVlc3RQYXNzd29yZFJlc2V0UmVzcG9uc2USYwoUQ29uZmlybVBhc3N3b3JkUmVzZXQSJC56ZXJ4LnYxLkNvbmZpcm1QYXNzd29yZFJlc2V0UmVxdWVzdBolLnplcngudjEuQ29uZmlybVBhc3N3b3JkUmVzZXRSZXNwb25zZRJCCglTZXR1cFRvdHASGS56ZXJ4LnYxLlNldHVwVG90cFJlcXVlc3QaGi56ZXJ4LnYxLlNldHVwVG90cFJlc3BvbnNlEksKDEFjdGl2YXRlVG90cBIcLnplcngudjEuQWN0aXZhdGVUb3RwUmVxdWVzdBodLnplcngudjEuQWN0aXZhdGVUb3RwUmVzcG9uc2USSAoLRGlzYWJsZVRvdHASGy56ZXJ4LnYxLkRpc2FibGVUb3RwUmVxdWVzdBocLnplcngudjEuRGlzYWJsZVRvdHBSZXNwb25zZUI1WjNnaXRodWIuY29tL3plcngtbGFiL2dldC10b3BpYy9nZW4vZ28vemVyeC92MTt6ZXJ4djFiBnByb3RvMw", [file_buf_validate_validate, file_zerx_v1_user]);
+  fileDesc("ChJ6ZXJ4L3YxL2F1dGgucHJvdG8SB3plcngudjEifgoMTG9naW5SZXF1ZXN0EhYKBWVtYWlsGAEgASgJQge6SARyAmABEhkKCHBhc3N3b3JkGAIgASgJQge6SARyAhAIEhIKCmNhcHRjaGFfaWQYAyABKAkSFAoMY2FwdGNoYV9jb2RlGAQgASgJEhEKCXRvdHBfY29kZRgFIAEoCSKEAQoNTG9naW5SZXNwb25zZRIUCgxhY2Nlc3NfdG9rZW4YASABKAkSFQoNcmVmcmVzaF90b2tlbhgCIAEoCRIbCgR1c2VyGAMgASgLMg0uemVyeC52MS5Vc2VyEhIKCnNlc3Npb25faWQYBCABKAkSFQoNdG90cF9yZXF1aXJlZBgFIAEoCCJbCg9SZWdpc3RlclJlcXVlc3QSFgoFZW1haWwYASABKAlCB7pIBHICYAESFQoEbmFtZRgCIAEoCUIHukgEcgIQARIZCghwYXNzd29yZBgDIAEoCUIHukgEcgIQCCI8ChBSZWdpc3RlclJlc3BvbnNlEhIKCmV4cGlyZXNfaW4YASABKAMSFAoMcmVzZW5kX2FmdGVyGAIgASgDIk0KElZlcmlmeUVtYWlsUmVxdWVzdBIWCgVlbWFpbBgBIAEoCUIHukgEcgJgARIfCgRjb2RlGAIgASgJQhG6SA5yDDIKXlswLTldezZ9JCJzChNWZXJpZnlFbWFpbFJlc3BvbnNlEhQKDGFjY2Vzc190b2tlbhgBIAEoCRIVCg1yZWZyZXNoX3Rva2VuGAIgASgJEhsKBHVzZXIYAyABKAsyDS56ZXJ4LnYxLlVzZXISEgoKc2Vzc2lvbl9pZBgEIAEoCSIzChlSZXNlbmRWZXJpZmljYXRpb25SZXF1ZXN0EhYKBWVtYWlsGAEgASgJQge6SARyAmABIkYKGlJlc2VuZFZlcmlmaWNhdGlvblJlc3BvbnNlEhIKCmV4cGlyZXNfaW4YASABKAMSFAoMcmVzZW5kX2FmdGVyGAIgASgDIjAKDlJlZnJlc2hSZXF1ZXN0Eh4KDXJlZnJlc2hfdG9rZW4YASABKAlCB7pIBHICEAEiJwoPUmVmcmVzaFJlc3BvbnNlEhQKDGFjY2Vzc190b2tlbhgBIAEoCSIPCg1Mb2dvdXRSZXF1ZXN0IhAKDkxvZ291dFJlc3BvbnNlIgsKCU1lUmVxdWVzdCIpCgpNZVJlc3BvbnNlEhsKBHVzZXIYASABKAsyDS56ZXJ4LnYxLlVzZXIiEwoRR2V0Q2FwdGNoYVJlcXVlc3QiPgoSR2V0Q2FwdGNoYVJlc3BvbnNlEhIKCmNhcHRjaGFfaWQYASABKAkSFAoMaW1hZ2VfYmFzZTY0GAIgASgJInAKB1Nlc3Npb24SCgoCaWQYASABKAkSDwoHdXNlcl9pZBgCIAEoBBIKCgJpcBgDIAEoCRISCgp1c2VyX2FnZW50GAQgASgJEhIKCmNyZWF0ZWRfYXQYBSABKAkSFAoMbGFzdF9zZWVuX2F0GAYgASgJIiYKE0xpc3RTZXNzaW9uc1JlcXVlc3QSDwoHdXNlcl9pZBgBIAEoBCI6ChRMaXN0U2Vzc2lvbnNSZXNwb25zZRIiCghzZXNzaW9ucxgBIAMoCzIQLnplcngudjEuU2Vzc2lvbiIrChRSZXZva2VTZXNzaW9uUmVxdWVzdBITCgJpZBgBIAEoCUIHukgEcgIQASIXChVSZXZva2VTZXNzaW9uUmVzcG9uc2UiVQoVQ2hhbmdlUGFzc3dvcmRSZXF1ZXN0Eh0KDG9sZF9wYXNzd29yZBgBIAEoCUIHukgEcgIQARIdCgxuZXdfcGFzc3dvcmQYAiABKAlCB7pIBHICEAgiGAoWQ2hhbmdlUGFzc3dvcmRSZXNwb25zZSJHChRVcGRhdGVQcm9maWxlUmVxdWVzdBIQCghuaWNrbmFtZRgBIAEoCRIOCgZhdmF0YXIYAiABKAkSDQoFcGhvbmUYAyABKAkiNQobUmVxdWVzdFBhc3N3b3JkUmVzZXRSZXF1ZXN0EhYKBWVtYWlsGAEgASgJQge6SARyAmABIh4KHFJlcXVlc3RQYXNzd29yZFJlc2V0UmVzcG9uc2UiVAobQ29uZmlybVBhc3N3b3JkUmVzZXRSZXF1ZXN0EhYKBXRva2VuGAEgASgJQge6SARyAhABEh0KDG5ld19wYXNzd29yZBgCIAEoCUIHukgEcgIQCCIeChxDb25maXJtUGFzc3dvcmRSZXNldFJlc3BvbnNlIhIKEFNldHVwVG90cFJlcXVlc3QiPAoRU2V0dXBUb3RwUmVzcG9uc2USDgoGc2VjcmV0GAEgASgJEhcKD3FyX2ltYWdlX2Jhc2U2NBgCIAEoCSIsChNBY3RpdmF0ZVRvdHBSZXF1ZXN0EhUKBGNvZGUYASABKAlCB7pIBHICEAYiLgoUQWN0aXZhdGVUb3RwUmVzcG9uc2USFgoOcmVjb3ZlcnlfY29kZXMYASADKAkiKwoSRGlzYWJsZVRvdHBSZXF1ZXN0EhUKBGNvZGUYASABKAlCB7pIBHICEAEiFQoTRGlzYWJsZVRvdHBSZXNwb25zZTLyCQoLQXV0aFNlcnZpY2USNgoFTG9naW4SFS56ZXJ4LnYxLkxvZ2luUmVxdWVzdBoWLnplcngudjEuTG9naW5SZXNwb25zZRI/CghSZWdpc3RlchIYLnplcngudjEuUmVnaXN0ZXJSZXF1ZXN0GhkuemVyeC52MS5SZWdpc3RlclJlc3BvbnNlEkgKC1ZlcmlmeUVtYWlsEhsuemVyeC52MS5WZXJpZnlFbWFpbFJlcXVlc3QaHC56ZXJ4LnYxLlZlcmlmeUVtYWlsUmVzcG9uc2USXQoSUmVzZW5kVmVyaWZpY2F0aW9uEiIuemVyeC52MS5SZXNlbmRWZXJpZmljYXRpb25SZXF1ZXN0GiMuemVyeC52MS5SZXNlbmRWZXJpZmljYXRpb25SZXNwb25zZRI8CgdSZWZyZXNoEhcuemVyeC52MS5SZWZyZXNoUmVxdWVzdBoYLnplcngudjEuUmVmcmVzaFJlc3BvbnNlEjkKBkxvZ291dBIWLnplcngudjEuTG9nb3V0UmVxdWVzdBoXLnplcngudjEuTG9nb3V0UmVzcG9uc2USLQoCTWUSEi56ZXJ4LnYxLk1lUmVxdWVzdBoTLnplcngudjEuTWVSZXNwb25zZRJFCgpHZXRDYXB0Y2hhEhouemVyeC52MS5HZXRDYXB0Y2hhUmVxdWVzdBobLnplcngudjEuR2V0Q2FwdGNoYVJlc3BvbnNlEksKDExpc3RTZXNzaW9ucxIcLnplcngudjEuTGlzdFNlc3Npb25zUmVxdWVzdBodLnplcngudjEuTGlzdFNlc3Npb25zUmVzcG9uc2USTgoNUmV2b2tlU2Vzc2lvbhIdLnplcngudjEuUmV2b2tlU2Vzc2lvblJlcXVlc3QaHi56ZXJ4LnYxLlJldm9rZVNlc3Npb25SZXNwb25zZRJRCg5DaGFuZ2VQYXNzd29yZBIeLnplcngudjEuQ2hhbmdlUGFzc3dvcmRSZXF1ZXN0Gh8uemVyeC52MS5DaGFuZ2VQYXNzd29yZFJlc3BvbnNlEj0KDVVwZGF0ZVByb2ZpbGUSHS56ZXJ4LnYxLlVwZGF0ZVByb2ZpbGVSZXF1ZXN0Gg0uemVyeC52MS5Vc2VyEmMKFFJlcXVlc3RQYXNzd29yZFJlc2V0EiQuemVyeC52MS5SZXF1ZXN0UGFzc3dvcmRSZXNldFJlcXVlc3QaJS56ZXJ4LnYxLlJlcXVlc3RQYXNzd29yZFJlc2V0UmVzcG9uc2USYwoUQ29uZmlybVBhc3N3b3JkUmVzZXQSJC56ZXJ4LnYxLkNvbmZpcm1QYXNzd29yZFJlc2V0UmVxdWVzdBolLnplcngudjEuQ29uZmlybVBhc3N3b3JkUmVzZXRSZXNwb25zZRJCCglTZXR1cFRvdHASGS56ZXJ4LnYxLlNldHVwVG90cFJlcXVlc3QaGi56ZXJ4LnYxLlNldHVwVG90cFJlc3BvbnNlEksKDEFjdGl2YXRlVG90cBIcLnplcngudjEuQWN0aXZhdGVUb3RwUmVxdWVzdBodLnplcngudjEuQWN0aXZhdGVUb3RwUmVzcG9uc2USSAoLRGlzYWJsZVRvdHASGy56ZXJ4LnYxLkRpc2FibGVUb3RwUmVxdWVzdBocLnplcngudjEuRGlzYWJsZVRvdHBSZXNwb25zZUI1WjNnaXRodWIuY29tL3plcngtbGFiL2dldC10b3BpYy9nZW4vZ28vemVyeC92MTt6ZXJ4djFiBnByb3RvMw", [file_buf_validate_validate, file_zerx_v1_user]);
 
 /**
  * @generated from message zerx.v1.LoginRequest
@@ -117,9 +117,59 @@ export const RegisterRequestSchema: GenMessage<RegisterRequest> = /*@__PURE__*/
   messageDesc(file_zerx_v1_auth, 2);
 
 /**
+ * RegisterResponse reports the code lifetime; tokens are only issued by VerifyEmail.
+ *
  * @generated from message zerx.v1.RegisterResponse
  */
 export type RegisterResponse = Message<"zerx.v1.RegisterResponse"> & {
+  /**
+   * Seconds until the emailed code expires.
+   *
+   * @generated from field: int64 expires_in = 1;
+   */
+  expiresIn: bigint;
+
+  /**
+   * Seconds the client must wait before ResendVerification is accepted.
+   *
+   * @generated from field: int64 resend_after = 2;
+   */
+  resendAfter: bigint;
+};
+
+/**
+ * Describes the message zerx.v1.RegisterResponse.
+ * Use `create(RegisterResponseSchema)` to create a new message.
+ */
+export const RegisterResponseSchema: GenMessage<RegisterResponse> = /*@__PURE__*/
+  messageDesc(file_zerx_v1_auth, 3);
+
+/**
+ * @generated from message zerx.v1.VerifyEmailRequest
+ */
+export type VerifyEmailRequest = Message<"zerx.v1.VerifyEmailRequest"> & {
+  /**
+   * @generated from field: string email = 1;
+   */
+  email: string;
+
+  /**
+   * @generated from field: string code = 2;
+   */
+  code: string;
+};
+
+/**
+ * Describes the message zerx.v1.VerifyEmailRequest.
+ * Use `create(VerifyEmailRequestSchema)` to create a new message.
+ */
+export const VerifyEmailRequestSchema: GenMessage<VerifyEmailRequest> = /*@__PURE__*/
+  messageDesc(file_zerx_v1_auth, 4);
+
+/**
+ * @generated from message zerx.v1.VerifyEmailResponse
+ */
+export type VerifyEmailResponse = Message<"zerx.v1.VerifyEmailResponse"> & {
   /**
    * @generated from field: string access_token = 1;
    */
@@ -142,11 +192,50 @@ export type RegisterResponse = Message<"zerx.v1.RegisterResponse"> & {
 };
 
 /**
- * Describes the message zerx.v1.RegisterResponse.
- * Use `create(RegisterResponseSchema)` to create a new message.
+ * Describes the message zerx.v1.VerifyEmailResponse.
+ * Use `create(VerifyEmailResponseSchema)` to create a new message.
  */
-export const RegisterResponseSchema: GenMessage<RegisterResponse> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_auth, 3);
+export const VerifyEmailResponseSchema: GenMessage<VerifyEmailResponse> = /*@__PURE__*/
+  messageDesc(file_zerx_v1_auth, 5);
+
+/**
+ * @generated from message zerx.v1.ResendVerificationRequest
+ */
+export type ResendVerificationRequest = Message<"zerx.v1.ResendVerificationRequest"> & {
+  /**
+   * @generated from field: string email = 1;
+   */
+  email: string;
+};
+
+/**
+ * Describes the message zerx.v1.ResendVerificationRequest.
+ * Use `create(ResendVerificationRequestSchema)` to create a new message.
+ */
+export const ResendVerificationRequestSchema: GenMessage<ResendVerificationRequest> = /*@__PURE__*/
+  messageDesc(file_zerx_v1_auth, 6);
+
+/**
+ * @generated from message zerx.v1.ResendVerificationResponse
+ */
+export type ResendVerificationResponse = Message<"zerx.v1.ResendVerificationResponse"> & {
+  /**
+   * @generated from field: int64 expires_in = 1;
+   */
+  expiresIn: bigint;
+
+  /**
+   * @generated from field: int64 resend_after = 2;
+   */
+  resendAfter: bigint;
+};
+
+/**
+ * Describes the message zerx.v1.ResendVerificationResponse.
+ * Use `create(ResendVerificationResponseSchema)` to create a new message.
+ */
+export const ResendVerificationResponseSchema: GenMessage<ResendVerificationResponse> = /*@__PURE__*/
+  messageDesc(file_zerx_v1_auth, 7);
 
 /**
  * @generated from message zerx.v1.RefreshRequest
@@ -163,7 +252,7 @@ export type RefreshRequest = Message<"zerx.v1.RefreshRequest"> & {
  * Use `create(RefreshRequestSchema)` to create a new message.
  */
 export const RefreshRequestSchema: GenMessage<RefreshRequest> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_auth, 4);
+  messageDesc(file_zerx_v1_auth, 8);
 
 /**
  * @generated from message zerx.v1.RefreshResponse
@@ -180,7 +269,7 @@ export type RefreshResponse = Message<"zerx.v1.RefreshResponse"> & {
  * Use `create(RefreshResponseSchema)` to create a new message.
  */
 export const RefreshResponseSchema: GenMessage<RefreshResponse> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_auth, 5);
+  messageDesc(file_zerx_v1_auth, 9);
 
 /**
  * @generated from message zerx.v1.LogoutRequest
@@ -193,7 +282,7 @@ export type LogoutRequest = Message<"zerx.v1.LogoutRequest"> & {
  * Use `create(LogoutRequestSchema)` to create a new message.
  */
 export const LogoutRequestSchema: GenMessage<LogoutRequest> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_auth, 6);
+  messageDesc(file_zerx_v1_auth, 10);
 
 /**
  * @generated from message zerx.v1.LogoutResponse
@@ -206,7 +295,7 @@ export type LogoutResponse = Message<"zerx.v1.LogoutResponse"> & {
  * Use `create(LogoutResponseSchema)` to create a new message.
  */
 export const LogoutResponseSchema: GenMessage<LogoutResponse> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_auth, 7);
+  messageDesc(file_zerx_v1_auth, 11);
 
 /**
  * @generated from message zerx.v1.MeRequest
@@ -219,7 +308,7 @@ export type MeRequest = Message<"zerx.v1.MeRequest"> & {
  * Use `create(MeRequestSchema)` to create a new message.
  */
 export const MeRequestSchema: GenMessage<MeRequest> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_auth, 8);
+  messageDesc(file_zerx_v1_auth, 12);
 
 /**
  * @generated from message zerx.v1.MeResponse
@@ -236,7 +325,7 @@ export type MeResponse = Message<"zerx.v1.MeResponse"> & {
  * Use `create(MeResponseSchema)` to create a new message.
  */
 export const MeResponseSchema: GenMessage<MeResponse> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_auth, 9);
+  messageDesc(file_zerx_v1_auth, 13);
 
 /**
  * @generated from message zerx.v1.GetCaptchaRequest
@@ -249,7 +338,7 @@ export type GetCaptchaRequest = Message<"zerx.v1.GetCaptchaRequest"> & {
  * Use `create(GetCaptchaRequestSchema)` to create a new message.
  */
 export const GetCaptchaRequestSchema: GenMessage<GetCaptchaRequest> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_auth, 10);
+  messageDesc(file_zerx_v1_auth, 14);
 
 /**
  * @generated from message zerx.v1.GetCaptchaResponse
@@ -273,7 +362,7 @@ export type GetCaptchaResponse = Message<"zerx.v1.GetCaptchaResponse"> & {
  * Use `create(GetCaptchaResponseSchema)` to create a new message.
  */
 export const GetCaptchaResponseSchema: GenMessage<GetCaptchaResponse> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_auth, 11);
+  messageDesc(file_zerx_v1_auth, 15);
 
 /**
  * @generated from message zerx.v1.Session
@@ -315,7 +404,7 @@ export type Session = Message<"zerx.v1.Session"> & {
  * Use `create(SessionSchema)` to create a new message.
  */
 export const SessionSchema: GenMessage<Session> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_auth, 12);
+  messageDesc(file_zerx_v1_auth, 16);
 
 /**
  * ListSessionsRequest: user_id 0 means "the caller". Non-zero requires admin.
@@ -334,7 +423,7 @@ export type ListSessionsRequest = Message<"zerx.v1.ListSessionsRequest"> & {
  * Use `create(ListSessionsRequestSchema)` to create a new message.
  */
 export const ListSessionsRequestSchema: GenMessage<ListSessionsRequest> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_auth, 13);
+  messageDesc(file_zerx_v1_auth, 17);
 
 /**
  * @generated from message zerx.v1.ListSessionsResponse
@@ -351,7 +440,7 @@ export type ListSessionsResponse = Message<"zerx.v1.ListSessionsResponse"> & {
  * Use `create(ListSessionsResponseSchema)` to create a new message.
  */
 export const ListSessionsResponseSchema: GenMessage<ListSessionsResponse> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_auth, 14);
+  messageDesc(file_zerx_v1_auth, 18);
 
 /**
  * @generated from message zerx.v1.RevokeSessionRequest
@@ -368,7 +457,7 @@ export type RevokeSessionRequest = Message<"zerx.v1.RevokeSessionRequest"> & {
  * Use `create(RevokeSessionRequestSchema)` to create a new message.
  */
 export const RevokeSessionRequestSchema: GenMessage<RevokeSessionRequest> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_auth, 15);
+  messageDesc(file_zerx_v1_auth, 19);
 
 /**
  * @generated from message zerx.v1.RevokeSessionResponse
@@ -381,7 +470,7 @@ export type RevokeSessionResponse = Message<"zerx.v1.RevokeSessionResponse"> & {
  * Use `create(RevokeSessionResponseSchema)` to create a new message.
  */
 export const RevokeSessionResponseSchema: GenMessage<RevokeSessionResponse> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_auth, 16);
+  messageDesc(file_zerx_v1_auth, 20);
 
 /**
  * @generated from message zerx.v1.ChangePasswordRequest
@@ -403,7 +492,7 @@ export type ChangePasswordRequest = Message<"zerx.v1.ChangePasswordRequest"> & {
  * Use `create(ChangePasswordRequestSchema)` to create a new message.
  */
 export const ChangePasswordRequestSchema: GenMessage<ChangePasswordRequest> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_auth, 17);
+  messageDesc(file_zerx_v1_auth, 21);
 
 /**
  * @generated from message zerx.v1.ChangePasswordResponse
@@ -416,7 +505,7 @@ export type ChangePasswordResponse = Message<"zerx.v1.ChangePasswordResponse"> &
  * Use `create(ChangePasswordResponseSchema)` to create a new message.
  */
 export const ChangePasswordResponseSchema: GenMessage<ChangePasswordResponse> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_auth, 18);
+  messageDesc(file_zerx_v1_auth, 22);
 
 /**
  * @generated from message zerx.v1.UpdateProfileRequest
@@ -443,7 +532,7 @@ export type UpdateProfileRequest = Message<"zerx.v1.UpdateProfileRequest"> & {
  * Use `create(UpdateProfileRequestSchema)` to create a new message.
  */
 export const UpdateProfileRequestSchema: GenMessage<UpdateProfileRequest> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_auth, 19);
+  messageDesc(file_zerx_v1_auth, 23);
 
 /**
  * @generated from message zerx.v1.RequestPasswordResetRequest
@@ -460,7 +549,7 @@ export type RequestPasswordResetRequest = Message<"zerx.v1.RequestPasswordResetR
  * Use `create(RequestPasswordResetRequestSchema)` to create a new message.
  */
 export const RequestPasswordResetRequestSchema: GenMessage<RequestPasswordResetRequest> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_auth, 20);
+  messageDesc(file_zerx_v1_auth, 24);
 
 /**
  * @generated from message zerx.v1.RequestPasswordResetResponse
@@ -473,7 +562,7 @@ export type RequestPasswordResetResponse = Message<"zerx.v1.RequestPasswordReset
  * Use `create(RequestPasswordResetResponseSchema)` to create a new message.
  */
 export const RequestPasswordResetResponseSchema: GenMessage<RequestPasswordResetResponse> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_auth, 21);
+  messageDesc(file_zerx_v1_auth, 25);
 
 /**
  * @generated from message zerx.v1.ConfirmPasswordResetRequest
@@ -495,7 +584,7 @@ export type ConfirmPasswordResetRequest = Message<"zerx.v1.ConfirmPasswordResetR
  * Use `create(ConfirmPasswordResetRequestSchema)` to create a new message.
  */
 export const ConfirmPasswordResetRequestSchema: GenMessage<ConfirmPasswordResetRequest> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_auth, 22);
+  messageDesc(file_zerx_v1_auth, 26);
 
 /**
  * @generated from message zerx.v1.ConfirmPasswordResetResponse
@@ -508,7 +597,7 @@ export type ConfirmPasswordResetResponse = Message<"zerx.v1.ConfirmPasswordReset
  * Use `create(ConfirmPasswordResetResponseSchema)` to create a new message.
  */
 export const ConfirmPasswordResetResponseSchema: GenMessage<ConfirmPasswordResetResponse> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_auth, 23);
+  messageDesc(file_zerx_v1_auth, 27);
 
 /**
  * @generated from message zerx.v1.SetupTotpRequest
@@ -521,7 +610,7 @@ export type SetupTotpRequest = Message<"zerx.v1.SetupTotpRequest"> & {
  * Use `create(SetupTotpRequestSchema)` to create a new message.
  */
 export const SetupTotpRequestSchema: GenMessage<SetupTotpRequest> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_auth, 24);
+  messageDesc(file_zerx_v1_auth, 28);
 
 /**
  * @generated from message zerx.v1.SetupTotpResponse
@@ -543,7 +632,7 @@ export type SetupTotpResponse = Message<"zerx.v1.SetupTotpResponse"> & {
  * Use `create(SetupTotpResponseSchema)` to create a new message.
  */
 export const SetupTotpResponseSchema: GenMessage<SetupTotpResponse> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_auth, 25);
+  messageDesc(file_zerx_v1_auth, 29);
 
 /**
  * @generated from message zerx.v1.ActivateTotpRequest
@@ -560,7 +649,7 @@ export type ActivateTotpRequest = Message<"zerx.v1.ActivateTotpRequest"> & {
  * Use `create(ActivateTotpRequestSchema)` to create a new message.
  */
 export const ActivateTotpRequestSchema: GenMessage<ActivateTotpRequest> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_auth, 26);
+  messageDesc(file_zerx_v1_auth, 30);
 
 /**
  * @generated from message zerx.v1.ActivateTotpResponse
@@ -577,7 +666,7 @@ export type ActivateTotpResponse = Message<"zerx.v1.ActivateTotpResponse"> & {
  * Use `create(ActivateTotpResponseSchema)` to create a new message.
  */
 export const ActivateTotpResponseSchema: GenMessage<ActivateTotpResponse> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_auth, 27);
+  messageDesc(file_zerx_v1_auth, 31);
 
 /**
  * @generated from message zerx.v1.DisableTotpRequest
@@ -594,7 +683,7 @@ export type DisableTotpRequest = Message<"zerx.v1.DisableTotpRequest"> & {
  * Use `create(DisableTotpRequestSchema)` to create a new message.
  */
 export const DisableTotpRequestSchema: GenMessage<DisableTotpRequest> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_auth, 28);
+  messageDesc(file_zerx_v1_auth, 32);
 
 /**
  * @generated from message zerx.v1.DisableTotpResponse
@@ -607,7 +696,7 @@ export type DisableTotpResponse = Message<"zerx.v1.DisableTotpResponse"> & {
  * Use `create(DisableTotpResponseSchema)` to create a new message.
  */
 export const DisableTotpResponseSchema: GenMessage<DisableTotpResponse> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_auth, 29);
+  messageDesc(file_zerx_v1_auth, 33);
 
 /**
  * AuthService handles authentication and session management. Login, Register,
@@ -626,7 +715,9 @@ export const AuthService: GenService<{
     output: typeof LoginResponseSchema;
   },
   /**
-   * Register creates an account. The very first registered user becomes admin.
+   * Register starts sign-up: stores a pending registration and emails a
+   * 6-digit code. No account exists until VerifyEmail succeeds; an unverified
+   * registration is purged once its code expires.
    *
    * @generated from rpc zerx.v1.AuthService.Register
    */
@@ -634,6 +725,27 @@ export const AuthService: GenService<{
     methodKind: "unary";
     input: typeof RegisterRequestSchema;
     output: typeof RegisterResponseSchema;
+  },
+  /**
+   * VerifyEmail completes sign-up with the emailed code and signs the user in
+   * (public). The very first verified user becomes admin.
+   *
+   * @generated from rpc zerx.v1.AuthService.VerifyEmail
+   */
+  verifyEmail: {
+    methodKind: "unary";
+    input: typeof VerifyEmailRequestSchema;
+    output: typeof VerifyEmailResponseSchema;
+  },
+  /**
+   * ResendVerification emails a fresh code for a pending registration (public).
+   *
+   * @generated from rpc zerx.v1.AuthService.ResendVerification
+   */
+  resendVerification: {
+    methodKind: "unary";
+    input: typeof ResendVerificationRequestSchema;
+    output: typeof ResendVerificationResponseSchema;
   },
   /**
    * @generated from rpc zerx.v1.AuthService.Refresh

@@ -3,6 +3,7 @@ import { ConnectError } from "@connectrpc/connect";
 import { useMutation, useQuery } from "@connectrpc/connect-query";
 import { useForm } from "@tanstack/react-form";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
 
@@ -18,7 +19,11 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { register } from "@/gen/zerx/v1/auth-AuthService_connectquery";
+import {
+  register,
+  resendVerification,
+  verifyEmail,
+} from "@/gen/zerx/v1/auth-AuthService_connectquery";
 import { getSiteSettings } from "@/gen/zerx/v1/site-SiteSettingsService_connectquery";
 import { auth } from "@/lib/auth";
 import { firstErrorMessage } from "@/lib/form";
@@ -33,8 +38,20 @@ function RegisterPage() {
   const { t } = useI18n();
   const router = useRouter();
   const registerMutation = useMutation(register);
+  const verifyMutation = useMutation(verifyEmail);
+  const resendMutation = useMutation(resendVerification);
   const siteQuery = useQuery(getSiteSettings, {});
   const registerOpen = siteQuery.data?.registerOpen ?? false;
+  // Email awaiting its code; null while the sign-up form is shown.
+  const [pendingEmail, setPendingEmail] = useState<string | null>(null);
+  const [code, setCode] = useState("");
+  const [resendIn, setResendIn] = useState(0);
+
+  useEffect(() => {
+    if (resendIn <= 0) return;
+    const id = window.setTimeout(() => setResendIn((s) => s - 1), 1000);
+    return () => window.clearTimeout(id);
+  }, [resendIn]);
 
   const nameSchema = z.string().min(1, t("validation.nameRequired"));
   const emailSchema = z.email(t("validation.email"));
@@ -45,14 +62,39 @@ function RegisterPage() {
     onSubmit: async ({ value }) => {
       try {
         const res = await registerMutation.mutateAsync(value);
-        auth.setTokens(res.accessToken, res.refreshToken, res.sessionId);
-        queryClient.clear();
-        router.history.push(homeFor(res.user?.roles));
+        setPendingEmail(value.email);
+        setCode("");
+        setResendIn(Number(res.resendAfter));
+        toast.success(t("register.codeSent", { email: value.email }));
       } catch (err) {
         toast.error(err instanceof ConnectError ? err.message : t("register.failed"));
       }
     },
   });
+
+  const handleVerify = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pendingEmail) return;
+    try {
+      const res = await verifyMutation.mutateAsync({ email: pendingEmail, code });
+      auth.setTokens(res.accessToken, res.refreshToken, res.sessionId);
+      queryClient.clear();
+      router.history.push(homeFor(res.user?.roles));
+    } catch (err) {
+      toast.error(err instanceof ConnectError ? err.message : t("register.verifyFailed"));
+    }
+  };
+
+  const handleResend = async () => {
+    if (!pendingEmail) return;
+    try {
+      const res = await resendMutation.mutateAsync({ email: pendingEmail });
+      setResendIn(Number(res.resendAfter));
+      toast.success(t("register.codeSent", { email: pendingEmail }));
+    } catch (err) {
+      toast.error(err instanceof ConnectError ? err.message : t("register.failed"));
+    }
+  };
 
   return (
     <div className="relative flex min-h-svh items-center justify-center bg-background p-4">
@@ -68,14 +110,68 @@ function RegisterPage() {
             <span className="text-lg font-semibold">{t("app.name")}</span>
           </div>
           <CardTitle className="text-xl">
-            {registerOpen || siteQuery.isPending ? t("register.title") : t("register.closed")}
+            {pendingEmail
+              ? t("register.verifyTitle")
+              : registerOpen || siteQuery.isPending
+                ? t("register.title")
+                : t("register.closed")}
           </CardTitle>
           <CardDescription>
-            {registerOpen || siteQuery.isPending ? t("register.subtitle") : t("register.closedHint")}
+            {pendingEmail
+              ? t("register.verifySubtitle", { email: pendingEmail })
+              : registerOpen || siteQuery.isPending
+                ? t("register.subtitle")
+                : t("register.closedHint")}
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {!siteQuery.isPending && !registerOpen ? (
+          {pendingEmail ? (
+            <form className="flex flex-col gap-4" onSubmit={handleVerify}>
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="code">{t("register.codeLabel")}</Label>
+                <Input
+                  id="code"
+                  autoFocus
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  placeholder={t("register.codePlaceholder")}
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                />
+              </div>
+              <Button
+                type="submit"
+                className="mt-1 w-full"
+                disabled={verifyMutation.isPending || code.length !== 6}
+              >
+                {verifyMutation.isPending ? t("register.verifying") : t("register.verify")}
+              </Button>
+              <div className="flex items-center justify-between text-sm">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={resendIn > 0 || resendMutation.isPending}
+                  onClick={() => void handleResend()}
+                >
+                  {resendIn > 0
+                    ? t("register.resendIn", { seconds: resendIn })
+                    : t("register.resend")}
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setPendingEmail(null);
+                    setCode("");
+                  }}
+                >
+                  {t("register.back")}
+                </Button>
+              </div>
+            </form>
+          ) : !siteQuery.isPending && !registerOpen ? (
             <p className="text-center text-sm text-muted-foreground">
               <Link to="/login" className="font-medium text-primary hover:underline">
                 {t("register.loginLink")}

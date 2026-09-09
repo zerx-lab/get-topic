@@ -10,11 +10,28 @@ import { AuthService } from "./auth_pb";
 export const login = AuthService.method.login;
 
 /**
- * Register creates an account. The very first registered user becomes admin.
+ * Register starts sign-up: stores a pending registration and emails a
+ * 6-digit code. No account exists until VerifyEmail succeeds; an unverified
+ * registration is purged once its code expires.
  *
  * @generated from rpc zerx.v1.AuthService.Register
  */
 export const register = AuthService.method.register;
+
+/**
+ * VerifyEmail completes sign-up with the emailed code and signs the user in
+ * (public). The very first verified user becomes admin.
+ *
+ * @generated from rpc zerx.v1.AuthService.VerifyEmail
+ */
+export const verifyEmail = AuthService.method.verifyEmail;
+
+/**
+ * ResendVerification emails a fresh code for a pending registration (public).
+ *
+ * @generated from rpc zerx.v1.AuthService.ResendVerification
+ */
+export const resendVerification = AuthService.method.resendVerification;
 
 /**
  * @generated from rpc zerx.v1.AuthService.Refresh

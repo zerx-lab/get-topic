@@ -3,6 +3,7 @@ import {
   Check,
   CircleAlert,
   Cloud,
+  CreditCard,
   DoorOpen,
   LogOut,
   Plus,
@@ -313,6 +314,14 @@ function LoggedInAccount({ account, blocker }: { account: Account; blocker: stri
           <Button variant="ghost" size="sm" onClick={() => void refreshWallet()} title="刷新余额">
             <RefreshCw className="size-4" />
           </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => window.open(`${account.baseUrl.replace(/\/+$/, '')}/app/wallet`, '_blank', 'noopener')}
+            title="在云端工作台购买套餐或按量充值（微信扫码）"
+          >
+            <CreditCard className="size-4" /> 在线充值
+          </Button>
           <Button variant="secondary" size="sm" onClick={() => void sendMessage({ type: 'auth:logout' })}>
             <LogOut className="size-4" /> 退出登录
           </Button>
@@ -346,8 +355,18 @@ function AuthForms({ baseUrl, blocker }: { baseUrl: string; blocker: string | nu
   const [captchaCode, setCaptchaCode] = useState('');
   const [totpRequired, setTotpRequired] = useState(false);
   const [totpCode, setTotpCode] = useState('');
+  // 注册已提交、等待邮箱验证码的邮箱；null = 显示登录 / 注册表单。
+  const [pendingEmail, setPendingEmail] = useState<string | null>(null);
+  const [verifyCode, setVerifyCode] = useState('');
+  const [resendIn, setResendIn] = useState(0);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>(null);
+
+  useEffect(() => {
+    if (resendIn <= 0) return;
+    const timer = setTimeout(() => setResendIn((s) => s - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [resendIn]);
 
   const loadCaptcha = async () => {
     try {
@@ -363,7 +382,12 @@ function AuthForms({ baseUrl, blocker }: { baseUrl: string; blocker: string | nu
     setFeedback(null);
     try {
       if (tab === 'register') {
-        await sendMessage({ type: 'auth:register', baseUrl, email: email.trim(), name: name.trim(), password });
+        const target = email.trim();
+        const ticket = await sendMessage({ type: 'auth:register', baseUrl, email: target, name: name.trim(), password });
+        setPendingEmail(target);
+        setVerifyCode('');
+        setResendIn(ticket.resendAfter);
+        setFeedback({ kind: 'ok', text: `验证码已发送至 ${target}` });
         return;
       }
       const result = await sendMessage({
@@ -381,7 +405,35 @@ function AuthForms({ baseUrl, blocker }: { baseUrl: string; blocker: string | nu
     } catch (error) {
       const text = errorText(error);
       setFeedback({ kind: 'error', text });
-      if (text.includes('验证码')) await loadCaptcha();
+      if (tab === 'login' && text.includes('验证码')) await loadCaptcha();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const verify = async () => {
+    if (!pendingEmail) return;
+    setBusy(true);
+    setFeedback(null);
+    try {
+      await sendMessage({ type: 'auth:verify-email', baseUrl, email: pendingEmail, code: verifyCode.trim() });
+    } catch (error) {
+      setFeedback({ kind: 'error', text: errorText(error) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const resend = async () => {
+    if (!pendingEmail) return;
+    setBusy(true);
+    setFeedback(null);
+    try {
+      const ticket = await sendMessage({ type: 'auth:resend-verification', baseUrl, email: pendingEmail });
+      setResendIn(ticket.resendAfter);
+      setFeedback({ kind: 'ok', text: `验证码已重新发送至 ${pendingEmail}` });
+    } catch (error) {
+      setFeedback({ kind: 'error', text: errorText(error) });
     } finally {
       setBusy(false);
     }
@@ -389,8 +441,52 @@ function AuthForms({ baseUrl, blocker }: { baseUrl: string; blocker: string | nu
 
   const disabled = !!blocker || busy;
 
+  if (pendingEmail) {
+    return (
+      <Card
+        icon={<UserRound className="size-4" />}
+        title="验证邮箱"
+        description={`验证码已发送至 ${pendingEmail}，请在 15 分钟内完成验证；未验证的注册申请会在验证码失效后自动删除。`}
+      >
+        <Field htmlFor="auth-verify-code" label="邮箱验证码" required hint="6 位数字">
+          <Input
+            id="auth-verify-code"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            value={verifyCode}
+            onChange={(e) => setVerifyCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+            disabled={disabled}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') void verify();
+            }}
+          />
+        </Field>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button onClick={verify} loading={busy} disabled={disabled || verifyCode.trim().length !== 6}>
+            完成注册
+          </Button>
+          <Button variant="secondary" onClick={resend} disabled={disabled || resendIn > 0}>
+            {resendIn > 0 ? `${resendIn} 秒后可重新发送` : '重新发送验证码'}
+          </Button>
+          <Button
+            variant="ghost"
+            disabled={busy}
+            onClick={() => {
+              setPendingEmail(null);
+              setVerifyCode('');
+              setFeedback(null);
+            }}
+          >
+            返回修改
+          </Button>
+          <FeedbackLine feedback={feedback} />
+        </div>
+      </Card>
+    );
+  }
+
   return (
-    <Card icon={<UserRound className="size-4" />} title="账户" description="登录云端账户后即可选择考场并解析页面；没有账户可直接注册。">
+    <Card icon={<UserRound className="size-4" />} title="账户" description="登录云端账户后即可选择考场并解析页面；没有账户可直接注册，注册需邮箱验证码。">
       <div className="inline-flex rounded-md border border-input bg-card p-0.5 text-xs">
         {(['login', 'register'] as const).map((key) => (
           <button
@@ -414,7 +510,7 @@ function AuthForms({ baseUrl, blocker }: { baseUrl: string; blocker: string | nu
           <Input id="auth-name" value={name} onChange={(e) => setName(e.target.value)} disabled={disabled} />
         </Field>
       )}
-      <Field htmlFor="auth-email" label="邮箱" required>
+      <Field htmlFor="auth-email" label="邮箱" required hint={tab === 'register' ? '注册验证码将发送到此邮箱' : undefined}>
         <Input
           id="auth-email"
           type="email"
@@ -478,7 +574,7 @@ function AuthForms({ baseUrl, blocker }: { baseUrl: string; blocker: string | nu
           }
           title={blocker ?? undefined}
         >
-          {tab === 'login' ? '登录' : '注册并登录'}
+          {tab === 'login' ? '登录' : '发送验证码'}
         </Button>
         {blocker ? <p className="text-xs text-muted-foreground">{blocker}</p> : <FeedbackLine feedback={feedback} />}
       </div>

@@ -12,8 +12,15 @@ option go_package = "github.com/zerx-lab/get-topic/gen/go/zerx/v1;zerxv1";
 // valid access token.
 service AuthService {
   rpc Login(LoginRequest) returns (LoginResponse);
-  // Register creates an account. The very first registered user becomes admin.
+  // Register starts sign-up: stores a pending registration and emails a
+  // 6-digit code. No account exists until VerifyEmail succeeds; an unverified
+  // registration is purged once its code expires.
   rpc Register(RegisterRequest) returns (RegisterResponse);
+  // VerifyEmail completes sign-up with the emailed code and signs the user in
+  // (public). The very first verified user becomes admin.
+  rpc VerifyEmail(VerifyEmailRequest) returns (VerifyEmailResponse);
+  // ResendVerification emails a fresh code for a pending registration (public).
+  rpc ResendVerification(ResendVerificationRequest) returns (ResendVerificationResponse);
   rpc Refresh(RefreshRequest) returns (RefreshResponse);
   // Logout revokes every session of the current user (logout everywhere).
   rpc Logout(LogoutRequest) returns (LogoutResponse);
@@ -61,11 +68,33 @@ message RegisterRequest {
   string password = 3 [(buf.validate.field).string.min_len = 8];
 }
 
+// RegisterResponse reports the code lifetime; tokens are only issued by VerifyEmail.
 message RegisterResponse {
+  // Seconds until the emailed code expires.
+  int64 expires_in = 1;
+  // Seconds the client must wait before ResendVerification is accepted.
+  int64 resend_after = 2;
+}
+
+message VerifyEmailRequest {
+  string email = 1 [(buf.validate.field).string.email = true];
+  string code = 2 [(buf.validate.field).string.pattern = "^[0-9]{6}$"];
+}
+
+message VerifyEmailResponse {
   string access_token = 1;
   string refresh_token = 2;
   User user = 3;
   string session_id = 4;
+}
+
+message ResendVerificationRequest {
+  string email = 1 [(buf.validate.field).string.email = true];
+}
+
+message ResendVerificationResponse {
+  int64 expires_in = 1;
+  int64 resend_after = 2;
 }
 
 message RefreshRequest {

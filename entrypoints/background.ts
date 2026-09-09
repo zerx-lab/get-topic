@@ -15,10 +15,12 @@ import {
   openLiveSession,
   redeemCode,
   register,
+  resendVerification,
   reportPageTemplateFailure,
   savePageTemplate,
   submitPage,
   syncLiveSession,
+  verifyEmail,
 } from '@/utils/cloud';
 import { captureTab } from '@/utils/capture';
 import { clearTabSession, readTabSession, writeTabSession } from '@/utils/live/storage';
@@ -181,15 +183,15 @@ async function handle(message: Message, sender: Browser.runtime.MessageSender): 
       if (!result.totpRequired) await accountItem.setValue(result.account);
       return result;
     }
-    case 'auth:register': {
-      const account = await register(message.baseUrl, {
-        email: message.email,
-        name: message.name,
-        password: message.password,
-      });
+    case 'auth:register':
+      return register(message.baseUrl, { email: message.email, name: message.name, password: message.password });
+    case 'auth:verify-email': {
+      const account = await verifyEmail(message.baseUrl, { email: message.email, code: message.code });
       await accountItem.setValue(account);
       return account;
     }
+    case 'auth:resend-verification':
+      return resendVerification(message.baseUrl, message.email);
     case 'auth:captcha':
       return getCaptcha(message.baseUrl);
     case 'auth:logout': {

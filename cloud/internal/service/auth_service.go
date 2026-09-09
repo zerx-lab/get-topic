@@ -30,7 +30,7 @@ type AuthService struct {
 	guard   *ratelimit.LoginGuard
 	captcha *captcha.Manager
 	cfg     config.AuthConfig
-	mailer  *mailer.Mailer
+	mailer  mailer.Sender
 	policy  *auth.Policy
 	param   *param.Cache
 	media   *media.Media
@@ -39,7 +39,7 @@ type AuthService struct {
 var _ zerxv1connect.AuthServiceHandler = (*AuthService)(nil)
 
 // NewAuthService constructs the auth handler.
-func NewAuthService(db *gorm.DB, issuer *auth.Issuer, guard *ratelimit.LoginGuard, cap *captcha.Manager, cfg config.AuthConfig, m *mailer.Mailer, policy *auth.Policy, paramCache *param.Cache, mr *media.Media) *AuthService {
+func NewAuthService(db *gorm.DB, issuer *auth.Issuer, guard *ratelimit.LoginGuard, cap *captcha.Manager, cfg config.AuthConfig, m mailer.Sender, policy *auth.Policy, paramCache *param.Cache, mr *media.Media) *AuthService {
 	return &AuthService{db: db, issuer: issuer, guard: guard, captcha: cap, cfg: cfg, mailer: m, policy: policy, param: paramCache, media: mr}
 }
 
@@ -189,81 +189,6 @@ func (s *AuthService) startSessionTx(ctx context.Context, u model.User, roles []
 	}
 
 	return sid, access, refresh, nil
-}
-
-// Register creates an account. The first user becomes admin even when
-// registration is closed. Later sign-ups require the switch (default on) and
-// receive site.register_default_role (never admin).
-func (s *AuthService) Register(ctx context.Context, req *connect.Request[zerxv1.RegisterRequest]) (*connect.Response[zerxv1.RegisterResponse], error) {
-	count, err := gorm.G[model.User](s.db).Count(ctx, "id")
-	if err != nil {
-		return nil, connect.NewError(connect.CodeInternal, err)
-	}
-	if count > 0 && !siteRegisterEnabled(s.param) {
-		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("registration is closed"))
-	}
-
-	_, err = gorm.G[model.User](s.db).Where("email = ?", req.Msg.GetEmail()).First(ctx)
-	switch {
-	case err == nil:
-		return nil, connect.NewError(connect.CodeAlreadyExists, errors.New("email already in use"))
-	case !errors.Is(err, gorm.ErrRecordNotFound):
-		return nil, connect.NewError(connect.CodeInternal, err)
-	}
-
-	if err := s.policy.Validate(req.Msg.GetPassword()); err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, err)
-	}
-	hash, err := auth.Hash(req.Msg.GetPassword())
-	if err != nil {
-		return nil, connect.NewError(connect.CodeInternal, err)
-	}
-
-	roleCode := model.RoleAdmin
-	if count > 0 {
-		roleCode = siteRegisterDefaultRole(s.param)
-		if roleCode == model.RoleAdmin {
-			roleCode = model.RoleUser
-		} else if _, rerr := gorm.G[model.Role](s.db).Where("code = ?", roleCode).First(ctx); rerr != nil {
-			if !errors.Is(rerr, gorm.ErrRecordNotFound) {
-				return nil, connect.NewError(connect.CodeInternal, rerr)
-			}
-			roleCode = model.RoleUser
-		}
-	}
-
-	u := model.User{
-		Email:        req.Msg.GetEmail(),
-		Name:         req.Msg.GetName(),
-		PasswordHash: hash,
-		Status:       true,
-	}
-	txErr := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Create(&u).Error; err != nil {
-			return err
-		}
-		return tx.Create(&model.UserRole{UserID: u.ID, RoleCode: roleCode}).Error
-	})
-	if txErr != nil {
-		return nil, connect.NewError(connect.CodeInternal, txErr)
-	}
-	_ = s.policy.RecordHistory(ctx, s.db, u.ID, hash)
-
-	roles := []string{roleCode}
-	ip, ua := clientip.Of(ctx, req), userAgent(req)
-	sid, access, refresh, err := s.startSessionTx(ctx, u, roles, ip, ua)
-	if err != nil {
-		return nil, err
-	}
-
-	s.writeLoginLog(model.LoginLog{UserID: u.ID, Email: u.Email, IP: ip, UserAgent: ua, Success: true})
-
-	return connect.NewResponse(&zerxv1.RegisterResponse{
-		AccessToken:  access,
-		RefreshToken: refresh,
-		User:         toProtoUser(u, roles, false, s.media),
-		SessionId:    sid,
-	}), nil
 }
 
 // Refresh validates the refresh token, checks the session is still live, and

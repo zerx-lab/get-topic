@@ -234,12 +234,13 @@ func (x *RegisterRequest) GetPassword() string {
 	return ""
 }
 
+// RegisterResponse reports the code lifetime; tokens are only issued by VerifyEmail.
 type RegisterResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	AccessToken   string                 `protobuf:"bytes,1,opt,name=access_token,json=accessToken,proto3" json:"access_token,omitempty"`
-	RefreshToken  string                 `protobuf:"bytes,2,opt,name=refresh_token,json=refreshToken,proto3" json:"refresh_token,omitempty"`
-	User          *User                  `protobuf:"bytes,3,opt,name=user,proto3" json:"user,omitempty"`
-	SessionId     string                 `protobuf:"bytes,4,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Seconds until the emailed code expires.
+	ExpiresIn int64 `protobuf:"varint,1,opt,name=expires_in,json=expiresIn,proto3" json:"expires_in,omitempty"`
+	// Seconds the client must wait before ResendVerification is accepted.
+	ResendAfter   int64 `protobuf:"varint,2,opt,name=resend_after,json=resendAfter,proto3" json:"resend_after,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -274,32 +275,234 @@ func (*RegisterResponse) Descriptor() ([]byte, []int) {
 	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{3}
 }
 
-func (x *RegisterResponse) GetAccessToken() string {
+func (x *RegisterResponse) GetExpiresIn() int64 {
+	if x != nil {
+		return x.ExpiresIn
+	}
+	return 0
+}
+
+func (x *RegisterResponse) GetResendAfter() int64 {
+	if x != nil {
+		return x.ResendAfter
+	}
+	return 0
+}
+
+type VerifyEmailRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Email         string                 `protobuf:"bytes,1,opt,name=email,proto3" json:"email,omitempty"`
+	Code          string                 `protobuf:"bytes,2,opt,name=code,proto3" json:"code,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *VerifyEmailRequest) Reset() {
+	*x = VerifyEmailRequest{}
+	mi := &file_zerx_v1_auth_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VerifyEmailRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VerifyEmailRequest) ProtoMessage() {}
+
+func (x *VerifyEmailRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_zerx_v1_auth_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use VerifyEmailRequest.ProtoReflect.Descriptor instead.
+func (*VerifyEmailRequest) Descriptor() ([]byte, []int) {
+	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *VerifyEmailRequest) GetEmail() string {
+	if x != nil {
+		return x.Email
+	}
+	return ""
+}
+
+func (x *VerifyEmailRequest) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+type VerifyEmailResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AccessToken   string                 `protobuf:"bytes,1,opt,name=access_token,json=accessToken,proto3" json:"access_token,omitempty"`
+	RefreshToken  string                 `protobuf:"bytes,2,opt,name=refresh_token,json=refreshToken,proto3" json:"refresh_token,omitempty"`
+	User          *User                  `protobuf:"bytes,3,opt,name=user,proto3" json:"user,omitempty"`
+	SessionId     string                 `protobuf:"bytes,4,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *VerifyEmailResponse) Reset() {
+	*x = VerifyEmailResponse{}
+	mi := &file_zerx_v1_auth_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VerifyEmailResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VerifyEmailResponse) ProtoMessage() {}
+
+func (x *VerifyEmailResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_zerx_v1_auth_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use VerifyEmailResponse.ProtoReflect.Descriptor instead.
+func (*VerifyEmailResponse) Descriptor() ([]byte, []int) {
+	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *VerifyEmailResponse) GetAccessToken() string {
 	if x != nil {
 		return x.AccessToken
 	}
 	return ""
 }
 
-func (x *RegisterResponse) GetRefreshToken() string {
+func (x *VerifyEmailResponse) GetRefreshToken() string {
 	if x != nil {
 		return x.RefreshToken
 	}
 	return ""
 }
 
-func (x *RegisterResponse) GetUser() *User {
+func (x *VerifyEmailResponse) GetUser() *User {
 	if x != nil {
 		return x.User
 	}
 	return nil
 }
 
-func (x *RegisterResponse) GetSessionId() string {
+func (x *VerifyEmailResponse) GetSessionId() string {
 	if x != nil {
 		return x.SessionId
 	}
 	return ""
+}
+
+type ResendVerificationRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Email         string                 `protobuf:"bytes,1,opt,name=email,proto3" json:"email,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResendVerificationRequest) Reset() {
+	*x = ResendVerificationRequest{}
+	mi := &file_zerx_v1_auth_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResendVerificationRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResendVerificationRequest) ProtoMessage() {}
+
+func (x *ResendVerificationRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_zerx_v1_auth_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResendVerificationRequest.ProtoReflect.Descriptor instead.
+func (*ResendVerificationRequest) Descriptor() ([]byte, []int) {
+	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *ResendVerificationRequest) GetEmail() string {
+	if x != nil {
+		return x.Email
+	}
+	return ""
+}
+
+type ResendVerificationResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ExpiresIn     int64                  `protobuf:"varint,1,opt,name=expires_in,json=expiresIn,proto3" json:"expires_in,omitempty"`
+	ResendAfter   int64                  `protobuf:"varint,2,opt,name=resend_after,json=resendAfter,proto3" json:"resend_after,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResendVerificationResponse) Reset() {
+	*x = ResendVerificationResponse{}
+	mi := &file_zerx_v1_auth_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResendVerificationResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResendVerificationResponse) ProtoMessage() {}
+
+func (x *ResendVerificationResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_zerx_v1_auth_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResendVerificationResponse.ProtoReflect.Descriptor instead.
+func (*ResendVerificationResponse) Descriptor() ([]byte, []int) {
+	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *ResendVerificationResponse) GetExpiresIn() int64 {
+	if x != nil {
+		return x.ExpiresIn
+	}
+	return 0
+}
+
+func (x *ResendVerificationResponse) GetResendAfter() int64 {
+	if x != nil {
+		return x.ResendAfter
+	}
+	return 0
 }
 
 type RefreshRequest struct {
@@ -311,7 +514,7 @@ type RefreshRequest struct {
 
 func (x *RefreshRequest) Reset() {
 	*x = RefreshRequest{}
-	mi := &file_zerx_v1_auth_proto_msgTypes[4]
+	mi := &file_zerx_v1_auth_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -323,7 +526,7 @@ func (x *RefreshRequest) String() string {
 func (*RefreshRequest) ProtoMessage() {}
 
 func (x *RefreshRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_auth_proto_msgTypes[4]
+	mi := &file_zerx_v1_auth_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -336,7 +539,7 @@ func (x *RefreshRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RefreshRequest.ProtoReflect.Descriptor instead.
 func (*RefreshRequest) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{4}
+	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *RefreshRequest) GetRefreshToken() string {
@@ -355,7 +558,7 @@ type RefreshResponse struct {
 
 func (x *RefreshResponse) Reset() {
 	*x = RefreshResponse{}
-	mi := &file_zerx_v1_auth_proto_msgTypes[5]
+	mi := &file_zerx_v1_auth_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -367,7 +570,7 @@ func (x *RefreshResponse) String() string {
 func (*RefreshResponse) ProtoMessage() {}
 
 func (x *RefreshResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_auth_proto_msgTypes[5]
+	mi := &file_zerx_v1_auth_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -380,7 +583,7 @@ func (x *RefreshResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RefreshResponse.ProtoReflect.Descriptor instead.
 func (*RefreshResponse) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{5}
+	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *RefreshResponse) GetAccessToken() string {
@@ -398,7 +601,7 @@ type LogoutRequest struct {
 
 func (x *LogoutRequest) Reset() {
 	*x = LogoutRequest{}
-	mi := &file_zerx_v1_auth_proto_msgTypes[6]
+	mi := &file_zerx_v1_auth_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -410,7 +613,7 @@ func (x *LogoutRequest) String() string {
 func (*LogoutRequest) ProtoMessage() {}
 
 func (x *LogoutRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_auth_proto_msgTypes[6]
+	mi := &file_zerx_v1_auth_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -423,7 +626,7 @@ func (x *LogoutRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LogoutRequest.ProtoReflect.Descriptor instead.
 func (*LogoutRequest) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{6}
+	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{10}
 }
 
 type LogoutResponse struct {
@@ -434,7 +637,7 @@ type LogoutResponse struct {
 
 func (x *LogoutResponse) Reset() {
 	*x = LogoutResponse{}
-	mi := &file_zerx_v1_auth_proto_msgTypes[7]
+	mi := &file_zerx_v1_auth_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -446,7 +649,7 @@ func (x *LogoutResponse) String() string {
 func (*LogoutResponse) ProtoMessage() {}
 
 func (x *LogoutResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_auth_proto_msgTypes[7]
+	mi := &file_zerx_v1_auth_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -459,7 +662,7 @@ func (x *LogoutResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LogoutResponse.ProtoReflect.Descriptor instead.
 func (*LogoutResponse) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{7}
+	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{11}
 }
 
 type MeRequest struct {
@@ -470,7 +673,7 @@ type MeRequest struct {
 
 func (x *MeRequest) Reset() {
 	*x = MeRequest{}
-	mi := &file_zerx_v1_auth_proto_msgTypes[8]
+	mi := &file_zerx_v1_auth_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -482,7 +685,7 @@ func (x *MeRequest) String() string {
 func (*MeRequest) ProtoMessage() {}
 
 func (x *MeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_auth_proto_msgTypes[8]
+	mi := &file_zerx_v1_auth_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -495,7 +698,7 @@ func (x *MeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MeRequest.ProtoReflect.Descriptor instead.
 func (*MeRequest) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{8}
+	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{12}
 }
 
 type MeResponse struct {
@@ -507,7 +710,7 @@ type MeResponse struct {
 
 func (x *MeResponse) Reset() {
 	*x = MeResponse{}
-	mi := &file_zerx_v1_auth_proto_msgTypes[9]
+	mi := &file_zerx_v1_auth_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -519,7 +722,7 @@ func (x *MeResponse) String() string {
 func (*MeResponse) ProtoMessage() {}
 
 func (x *MeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_auth_proto_msgTypes[9]
+	mi := &file_zerx_v1_auth_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -532,7 +735,7 @@ func (x *MeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MeResponse.ProtoReflect.Descriptor instead.
 func (*MeResponse) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{9}
+	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *MeResponse) GetUser() *User {
@@ -550,7 +753,7 @@ type GetCaptchaRequest struct {
 
 func (x *GetCaptchaRequest) Reset() {
 	*x = GetCaptchaRequest{}
-	mi := &file_zerx_v1_auth_proto_msgTypes[10]
+	mi := &file_zerx_v1_auth_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -562,7 +765,7 @@ func (x *GetCaptchaRequest) String() string {
 func (*GetCaptchaRequest) ProtoMessage() {}
 
 func (x *GetCaptchaRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_auth_proto_msgTypes[10]
+	mi := &file_zerx_v1_auth_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -575,7 +778,7 @@ func (x *GetCaptchaRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCaptchaRequest.ProtoReflect.Descriptor instead.
 func (*GetCaptchaRequest) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{10}
+	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{14}
 }
 
 type GetCaptchaResponse struct {
@@ -589,7 +792,7 @@ type GetCaptchaResponse struct {
 
 func (x *GetCaptchaResponse) Reset() {
 	*x = GetCaptchaResponse{}
-	mi := &file_zerx_v1_auth_proto_msgTypes[11]
+	mi := &file_zerx_v1_auth_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -601,7 +804,7 @@ func (x *GetCaptchaResponse) String() string {
 func (*GetCaptchaResponse) ProtoMessage() {}
 
 func (x *GetCaptchaResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_auth_proto_msgTypes[11]
+	mi := &file_zerx_v1_auth_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -614,7 +817,7 @@ func (x *GetCaptchaResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCaptchaResponse.ProtoReflect.Descriptor instead.
 func (*GetCaptchaResponse) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{11}
+	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *GetCaptchaResponse) GetCaptchaId() string {
@@ -645,7 +848,7 @@ type Session struct {
 
 func (x *Session) Reset() {
 	*x = Session{}
-	mi := &file_zerx_v1_auth_proto_msgTypes[12]
+	mi := &file_zerx_v1_auth_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -657,7 +860,7 @@ func (x *Session) String() string {
 func (*Session) ProtoMessage() {}
 
 func (x *Session) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_auth_proto_msgTypes[12]
+	mi := &file_zerx_v1_auth_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -670,7 +873,7 @@ func (x *Session) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Session.ProtoReflect.Descriptor instead.
 func (*Session) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{12}
+	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *Session) GetId() string {
@@ -725,7 +928,7 @@ type ListSessionsRequest struct {
 
 func (x *ListSessionsRequest) Reset() {
 	*x = ListSessionsRequest{}
-	mi := &file_zerx_v1_auth_proto_msgTypes[13]
+	mi := &file_zerx_v1_auth_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -737,7 +940,7 @@ func (x *ListSessionsRequest) String() string {
 func (*ListSessionsRequest) ProtoMessage() {}
 
 func (x *ListSessionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_auth_proto_msgTypes[13]
+	mi := &file_zerx_v1_auth_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -750,7 +953,7 @@ func (x *ListSessionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSessionsRequest.ProtoReflect.Descriptor instead.
 func (*ListSessionsRequest) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{13}
+	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *ListSessionsRequest) GetUserId() uint64 {
@@ -769,7 +972,7 @@ type ListSessionsResponse struct {
 
 func (x *ListSessionsResponse) Reset() {
 	*x = ListSessionsResponse{}
-	mi := &file_zerx_v1_auth_proto_msgTypes[14]
+	mi := &file_zerx_v1_auth_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -781,7 +984,7 @@ func (x *ListSessionsResponse) String() string {
 func (*ListSessionsResponse) ProtoMessage() {}
 
 func (x *ListSessionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_auth_proto_msgTypes[14]
+	mi := &file_zerx_v1_auth_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -794,7 +997,7 @@ func (x *ListSessionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSessionsResponse.ProtoReflect.Descriptor instead.
 func (*ListSessionsResponse) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{14}
+	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *ListSessionsResponse) GetSessions() []*Session {
@@ -813,7 +1016,7 @@ type RevokeSessionRequest struct {
 
 func (x *RevokeSessionRequest) Reset() {
 	*x = RevokeSessionRequest{}
-	mi := &file_zerx_v1_auth_proto_msgTypes[15]
+	mi := &file_zerx_v1_auth_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -825,7 +1028,7 @@ func (x *RevokeSessionRequest) String() string {
 func (*RevokeSessionRequest) ProtoMessage() {}
 
 func (x *RevokeSessionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_auth_proto_msgTypes[15]
+	mi := &file_zerx_v1_auth_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -838,7 +1041,7 @@ func (x *RevokeSessionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevokeSessionRequest.ProtoReflect.Descriptor instead.
 func (*RevokeSessionRequest) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{15}
+	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *RevokeSessionRequest) GetId() string {
@@ -856,7 +1059,7 @@ type RevokeSessionResponse struct {
 
 func (x *RevokeSessionResponse) Reset() {
 	*x = RevokeSessionResponse{}
-	mi := &file_zerx_v1_auth_proto_msgTypes[16]
+	mi := &file_zerx_v1_auth_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -868,7 +1071,7 @@ func (x *RevokeSessionResponse) String() string {
 func (*RevokeSessionResponse) ProtoMessage() {}
 
 func (x *RevokeSessionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_auth_proto_msgTypes[16]
+	mi := &file_zerx_v1_auth_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -881,7 +1084,7 @@ func (x *RevokeSessionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevokeSessionResponse.ProtoReflect.Descriptor instead.
 func (*RevokeSessionResponse) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{16}
+	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{20}
 }
 
 type ChangePasswordRequest struct {
@@ -894,7 +1097,7 @@ type ChangePasswordRequest struct {
 
 func (x *ChangePasswordRequest) Reset() {
 	*x = ChangePasswordRequest{}
-	mi := &file_zerx_v1_auth_proto_msgTypes[17]
+	mi := &file_zerx_v1_auth_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -906,7 +1109,7 @@ func (x *ChangePasswordRequest) String() string {
 func (*ChangePasswordRequest) ProtoMessage() {}
 
 func (x *ChangePasswordRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_auth_proto_msgTypes[17]
+	mi := &file_zerx_v1_auth_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -919,7 +1122,7 @@ func (x *ChangePasswordRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChangePasswordRequest.ProtoReflect.Descriptor instead.
 func (*ChangePasswordRequest) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{17}
+	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *ChangePasswordRequest) GetOldPassword() string {
@@ -944,7 +1147,7 @@ type ChangePasswordResponse struct {
 
 func (x *ChangePasswordResponse) Reset() {
 	*x = ChangePasswordResponse{}
-	mi := &file_zerx_v1_auth_proto_msgTypes[18]
+	mi := &file_zerx_v1_auth_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -956,7 +1159,7 @@ func (x *ChangePasswordResponse) String() string {
 func (*ChangePasswordResponse) ProtoMessage() {}
 
 func (x *ChangePasswordResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_auth_proto_msgTypes[18]
+	mi := &file_zerx_v1_auth_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -969,7 +1172,7 @@ func (x *ChangePasswordResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChangePasswordResponse.ProtoReflect.Descriptor instead.
 func (*ChangePasswordResponse) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{18}
+	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{22}
 }
 
 type UpdateProfileRequest struct {
@@ -983,7 +1186,7 @@ type UpdateProfileRequest struct {
 
 func (x *UpdateProfileRequest) Reset() {
 	*x = UpdateProfileRequest{}
-	mi := &file_zerx_v1_auth_proto_msgTypes[19]
+	mi := &file_zerx_v1_auth_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -995,7 +1198,7 @@ func (x *UpdateProfileRequest) String() string {
 func (*UpdateProfileRequest) ProtoMessage() {}
 
 func (x *UpdateProfileRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_auth_proto_msgTypes[19]
+	mi := &file_zerx_v1_auth_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1008,7 +1211,7 @@ func (x *UpdateProfileRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateProfileRequest.ProtoReflect.Descriptor instead.
 func (*UpdateProfileRequest) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{19}
+	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *UpdateProfileRequest) GetNickname() string {
@@ -1041,7 +1244,7 @@ type RequestPasswordResetRequest struct {
 
 func (x *RequestPasswordResetRequest) Reset() {
 	*x = RequestPasswordResetRequest{}
-	mi := &file_zerx_v1_auth_proto_msgTypes[20]
+	mi := &file_zerx_v1_auth_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1053,7 +1256,7 @@ func (x *RequestPasswordResetRequest) String() string {
 func (*RequestPasswordResetRequest) ProtoMessage() {}
 
 func (x *RequestPasswordResetRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_auth_proto_msgTypes[20]
+	mi := &file_zerx_v1_auth_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1066,7 +1269,7 @@ func (x *RequestPasswordResetRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RequestPasswordResetRequest.ProtoReflect.Descriptor instead.
 func (*RequestPasswordResetRequest) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{20}
+	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *RequestPasswordResetRequest) GetEmail() string {
@@ -1084,7 +1287,7 @@ type RequestPasswordResetResponse struct {
 
 func (x *RequestPasswordResetResponse) Reset() {
 	*x = RequestPasswordResetResponse{}
-	mi := &file_zerx_v1_auth_proto_msgTypes[21]
+	mi := &file_zerx_v1_auth_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1096,7 +1299,7 @@ func (x *RequestPasswordResetResponse) String() string {
 func (*RequestPasswordResetResponse) ProtoMessage() {}
 
 func (x *RequestPasswordResetResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_auth_proto_msgTypes[21]
+	mi := &file_zerx_v1_auth_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1109,7 +1312,7 @@ func (x *RequestPasswordResetResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RequestPasswordResetResponse.ProtoReflect.Descriptor instead.
 func (*RequestPasswordResetResponse) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{21}
+	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{25}
 }
 
 type ConfirmPasswordResetRequest struct {
@@ -1122,7 +1325,7 @@ type ConfirmPasswordResetRequest struct {
 
 func (x *ConfirmPasswordResetRequest) Reset() {
 	*x = ConfirmPasswordResetRequest{}
-	mi := &file_zerx_v1_auth_proto_msgTypes[22]
+	mi := &file_zerx_v1_auth_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1134,7 +1337,7 @@ func (x *ConfirmPasswordResetRequest) String() string {
 func (*ConfirmPasswordResetRequest) ProtoMessage() {}
 
 func (x *ConfirmPasswordResetRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_auth_proto_msgTypes[22]
+	mi := &file_zerx_v1_auth_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1147,7 +1350,7 @@ func (x *ConfirmPasswordResetRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConfirmPasswordResetRequest.ProtoReflect.Descriptor instead.
 func (*ConfirmPasswordResetRequest) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{22}
+	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *ConfirmPasswordResetRequest) GetToken() string {
@@ -1172,7 +1375,7 @@ type ConfirmPasswordResetResponse struct {
 
 func (x *ConfirmPasswordResetResponse) Reset() {
 	*x = ConfirmPasswordResetResponse{}
-	mi := &file_zerx_v1_auth_proto_msgTypes[23]
+	mi := &file_zerx_v1_auth_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1184,7 +1387,7 @@ func (x *ConfirmPasswordResetResponse) String() string {
 func (*ConfirmPasswordResetResponse) ProtoMessage() {}
 
 func (x *ConfirmPasswordResetResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_auth_proto_msgTypes[23]
+	mi := &file_zerx_v1_auth_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1197,7 +1400,7 @@ func (x *ConfirmPasswordResetResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConfirmPasswordResetResponse.ProtoReflect.Descriptor instead.
 func (*ConfirmPasswordResetResponse) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{23}
+	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{27}
 }
 
 type SetupTotpRequest struct {
@@ -1208,7 +1411,7 @@ type SetupTotpRequest struct {
 
 func (x *SetupTotpRequest) Reset() {
 	*x = SetupTotpRequest{}
-	mi := &file_zerx_v1_auth_proto_msgTypes[24]
+	mi := &file_zerx_v1_auth_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1220,7 +1423,7 @@ func (x *SetupTotpRequest) String() string {
 func (*SetupTotpRequest) ProtoMessage() {}
 
 func (x *SetupTotpRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_auth_proto_msgTypes[24]
+	mi := &file_zerx_v1_auth_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1233,7 +1436,7 @@ func (x *SetupTotpRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetupTotpRequest.ProtoReflect.Descriptor instead.
 func (*SetupTotpRequest) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{24}
+	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{28}
 }
 
 type SetupTotpResponse struct {
@@ -1246,7 +1449,7 @@ type SetupTotpResponse struct {
 
 func (x *SetupTotpResponse) Reset() {
 	*x = SetupTotpResponse{}
-	mi := &file_zerx_v1_auth_proto_msgTypes[25]
+	mi := &file_zerx_v1_auth_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1258,7 +1461,7 @@ func (x *SetupTotpResponse) String() string {
 func (*SetupTotpResponse) ProtoMessage() {}
 
 func (x *SetupTotpResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_auth_proto_msgTypes[25]
+	mi := &file_zerx_v1_auth_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1271,7 +1474,7 @@ func (x *SetupTotpResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetupTotpResponse.ProtoReflect.Descriptor instead.
 func (*SetupTotpResponse) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{25}
+	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *SetupTotpResponse) GetSecret() string {
@@ -1297,7 +1500,7 @@ type ActivateTotpRequest struct {
 
 func (x *ActivateTotpRequest) Reset() {
 	*x = ActivateTotpRequest{}
-	mi := &file_zerx_v1_auth_proto_msgTypes[26]
+	mi := &file_zerx_v1_auth_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1309,7 +1512,7 @@ func (x *ActivateTotpRequest) String() string {
 func (*ActivateTotpRequest) ProtoMessage() {}
 
 func (x *ActivateTotpRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_auth_proto_msgTypes[26]
+	mi := &file_zerx_v1_auth_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1322,7 +1525,7 @@ func (x *ActivateTotpRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ActivateTotpRequest.ProtoReflect.Descriptor instead.
 func (*ActivateTotpRequest) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{26}
+	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *ActivateTotpRequest) GetCode() string {
@@ -1341,7 +1544,7 @@ type ActivateTotpResponse struct {
 
 func (x *ActivateTotpResponse) Reset() {
 	*x = ActivateTotpResponse{}
-	mi := &file_zerx_v1_auth_proto_msgTypes[27]
+	mi := &file_zerx_v1_auth_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1353,7 +1556,7 @@ func (x *ActivateTotpResponse) String() string {
 func (*ActivateTotpResponse) ProtoMessage() {}
 
 func (x *ActivateTotpResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_auth_proto_msgTypes[27]
+	mi := &file_zerx_v1_auth_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1366,7 +1569,7 @@ func (x *ActivateTotpResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ActivateTotpResponse.ProtoReflect.Descriptor instead.
 func (*ActivateTotpResponse) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{27}
+	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *ActivateTotpResponse) GetRecoveryCodes() []string {
@@ -1385,7 +1588,7 @@ type DisableTotpRequest struct {
 
 func (x *DisableTotpRequest) Reset() {
 	*x = DisableTotpRequest{}
-	mi := &file_zerx_v1_auth_proto_msgTypes[28]
+	mi := &file_zerx_v1_auth_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1397,7 +1600,7 @@ func (x *DisableTotpRequest) String() string {
 func (*DisableTotpRequest) ProtoMessage() {}
 
 func (x *DisableTotpRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_auth_proto_msgTypes[28]
+	mi := &file_zerx_v1_auth_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1410,7 +1613,7 @@ func (x *DisableTotpRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DisableTotpRequest.ProtoReflect.Descriptor instead.
 func (*DisableTotpRequest) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{28}
+	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *DisableTotpRequest) GetCode() string {
@@ -1428,7 +1631,7 @@ type DisableTotpResponse struct {
 
 func (x *DisableTotpResponse) Reset() {
 	*x = DisableTotpResponse{}
-	mi := &file_zerx_v1_auth_proto_msgTypes[29]
+	mi := &file_zerx_v1_auth_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1440,7 +1643,7 @@ func (x *DisableTotpResponse) String() string {
 func (*DisableTotpResponse) ProtoMessage() {}
 
 func (x *DisableTotpResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_auth_proto_msgTypes[29]
+	mi := &file_zerx_v1_auth_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1453,7 +1656,7 @@ func (x *DisableTotpResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DisableTotpResponse.ProtoReflect.Descriptor instead.
 func (*DisableTotpResponse) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{29}
+	return file_zerx_v1_auth_proto_rawDescGZIP(), []int{33}
 }
 
 var File_zerx_v1_auth_proto protoreflect.FileDescriptor
@@ -1478,13 +1681,27 @@ const file_zerx_v1_auth_proto_rawDesc = "" +
 	"\x0fRegisterRequest\x12\x1d\n" +
 	"\x05email\x18\x01 \x01(\tB\a\xbaH\x04r\x02`\x01R\x05email\x12\x1b\n" +
 	"\x04name\x18\x02 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x04name\x12#\n" +
-	"\bpassword\x18\x03 \x01(\tB\a\xbaH\x04r\x02\x10\bR\bpassword\"\x9c\x01\n" +
-	"\x10RegisterResponse\x12!\n" +
+	"\bpassword\x18\x03 \x01(\tB\a\xbaH\x04r\x02\x10\bR\bpassword\"T\n" +
+	"\x10RegisterResponse\x12\x1d\n" +
+	"\n" +
+	"expires_in\x18\x01 \x01(\x03R\texpiresIn\x12!\n" +
+	"\fresend_after\x18\x02 \x01(\x03R\vresendAfter\"Z\n" +
+	"\x12VerifyEmailRequest\x12\x1d\n" +
+	"\x05email\x18\x01 \x01(\tB\a\xbaH\x04r\x02`\x01R\x05email\x12%\n" +
+	"\x04code\x18\x02 \x01(\tB\x11\xbaH\x0er\f2\n" +
+	"^[0-9]{6}$R\x04code\"\x9f\x01\n" +
+	"\x13VerifyEmailResponse\x12!\n" +
 	"\faccess_token\x18\x01 \x01(\tR\vaccessToken\x12#\n" +
 	"\rrefresh_token\x18\x02 \x01(\tR\frefreshToken\x12!\n" +
 	"\x04user\x18\x03 \x01(\v2\r.zerx.v1.UserR\x04user\x12\x1d\n" +
 	"\n" +
-	"session_id\x18\x04 \x01(\tR\tsessionId\">\n" +
+	"session_id\x18\x04 \x01(\tR\tsessionId\":\n" +
+	"\x19ResendVerificationRequest\x12\x1d\n" +
+	"\x05email\x18\x01 \x01(\tB\a\xbaH\x04r\x02`\x01R\x05email\"^\n" +
+	"\x1aResendVerificationResponse\x12\x1d\n" +
+	"\n" +
+	"expires_in\x18\x01 \x01(\x03R\texpiresIn\x12!\n" +
+	"\fresend_after\x18\x02 \x01(\x03R\vresendAfter\">\n" +
 	"\x0eRefreshRequest\x12,\n" +
 	"\rrefresh_token\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\frefreshToken\"4\n" +
 	"\x0fRefreshResponse\x12!\n" +
@@ -1542,10 +1759,12 @@ const file_zerx_v1_auth_proto_rawDesc = "" +
 	"\x0erecovery_codes\x18\x01 \x03(\tR\rrecoveryCodes\"1\n" +
 	"\x12DisableTotpRequest\x12\x1b\n" +
 	"\x04code\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x04code\"\x15\n" +
-	"\x13DisableTotpResponse2\xc9\b\n" +
+	"\x13DisableTotpResponse2\xf2\t\n" +
 	"\vAuthService\x126\n" +
 	"\x05Login\x12\x15.zerx.v1.LoginRequest\x1a\x16.zerx.v1.LoginResponse\x12?\n" +
-	"\bRegister\x12\x18.zerx.v1.RegisterRequest\x1a\x19.zerx.v1.RegisterResponse\x12<\n" +
+	"\bRegister\x12\x18.zerx.v1.RegisterRequest\x1a\x19.zerx.v1.RegisterResponse\x12H\n" +
+	"\vVerifyEmail\x12\x1b.zerx.v1.VerifyEmailRequest\x1a\x1c.zerx.v1.VerifyEmailResponse\x12]\n" +
+	"\x12ResendVerification\x12\".zerx.v1.ResendVerificationRequest\x1a#.zerx.v1.ResendVerificationResponse\x12<\n" +
 	"\aRefresh\x12\x17.zerx.v1.RefreshRequest\x1a\x18.zerx.v1.RefreshResponse\x129\n" +
 	"\x06Logout\x12\x16.zerx.v1.LogoutRequest\x1a\x17.zerx.v1.LogoutResponse\x12-\n" +
 	"\x02Me\x12\x12.zerx.v1.MeRequest\x1a\x13.zerx.v1.MeResponse\x12E\n" +
@@ -1573,77 +1792,85 @@ func file_zerx_v1_auth_proto_rawDescGZIP() []byte {
 	return file_zerx_v1_auth_proto_rawDescData
 }
 
-var file_zerx_v1_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 30)
+var file_zerx_v1_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 34)
 var file_zerx_v1_auth_proto_goTypes = []any{
 	(*LoginRequest)(nil),                 // 0: zerx.v1.LoginRequest
 	(*LoginResponse)(nil),                // 1: zerx.v1.LoginResponse
 	(*RegisterRequest)(nil),              // 2: zerx.v1.RegisterRequest
 	(*RegisterResponse)(nil),             // 3: zerx.v1.RegisterResponse
-	(*RefreshRequest)(nil),               // 4: zerx.v1.RefreshRequest
-	(*RefreshResponse)(nil),              // 5: zerx.v1.RefreshResponse
-	(*LogoutRequest)(nil),                // 6: zerx.v1.LogoutRequest
-	(*LogoutResponse)(nil),               // 7: zerx.v1.LogoutResponse
-	(*MeRequest)(nil),                    // 8: zerx.v1.MeRequest
-	(*MeResponse)(nil),                   // 9: zerx.v1.MeResponse
-	(*GetCaptchaRequest)(nil),            // 10: zerx.v1.GetCaptchaRequest
-	(*GetCaptchaResponse)(nil),           // 11: zerx.v1.GetCaptchaResponse
-	(*Session)(nil),                      // 12: zerx.v1.Session
-	(*ListSessionsRequest)(nil),          // 13: zerx.v1.ListSessionsRequest
-	(*ListSessionsResponse)(nil),         // 14: zerx.v1.ListSessionsResponse
-	(*RevokeSessionRequest)(nil),         // 15: zerx.v1.RevokeSessionRequest
-	(*RevokeSessionResponse)(nil),        // 16: zerx.v1.RevokeSessionResponse
-	(*ChangePasswordRequest)(nil),        // 17: zerx.v1.ChangePasswordRequest
-	(*ChangePasswordResponse)(nil),       // 18: zerx.v1.ChangePasswordResponse
-	(*UpdateProfileRequest)(nil),         // 19: zerx.v1.UpdateProfileRequest
-	(*RequestPasswordResetRequest)(nil),  // 20: zerx.v1.RequestPasswordResetRequest
-	(*RequestPasswordResetResponse)(nil), // 21: zerx.v1.RequestPasswordResetResponse
-	(*ConfirmPasswordResetRequest)(nil),  // 22: zerx.v1.ConfirmPasswordResetRequest
-	(*ConfirmPasswordResetResponse)(nil), // 23: zerx.v1.ConfirmPasswordResetResponse
-	(*SetupTotpRequest)(nil),             // 24: zerx.v1.SetupTotpRequest
-	(*SetupTotpResponse)(nil),            // 25: zerx.v1.SetupTotpResponse
-	(*ActivateTotpRequest)(nil),          // 26: zerx.v1.ActivateTotpRequest
-	(*ActivateTotpResponse)(nil),         // 27: zerx.v1.ActivateTotpResponse
-	(*DisableTotpRequest)(nil),           // 28: zerx.v1.DisableTotpRequest
-	(*DisableTotpResponse)(nil),          // 29: zerx.v1.DisableTotpResponse
-	(*User)(nil),                         // 30: zerx.v1.User
+	(*VerifyEmailRequest)(nil),           // 4: zerx.v1.VerifyEmailRequest
+	(*VerifyEmailResponse)(nil),          // 5: zerx.v1.VerifyEmailResponse
+	(*ResendVerificationRequest)(nil),    // 6: zerx.v1.ResendVerificationRequest
+	(*ResendVerificationResponse)(nil),   // 7: zerx.v1.ResendVerificationResponse
+	(*RefreshRequest)(nil),               // 8: zerx.v1.RefreshRequest
+	(*RefreshResponse)(nil),              // 9: zerx.v1.RefreshResponse
+	(*LogoutRequest)(nil),                // 10: zerx.v1.LogoutRequest
+	(*LogoutResponse)(nil),               // 11: zerx.v1.LogoutResponse
+	(*MeRequest)(nil),                    // 12: zerx.v1.MeRequest
+	(*MeResponse)(nil),                   // 13: zerx.v1.MeResponse
+	(*GetCaptchaRequest)(nil),            // 14: zerx.v1.GetCaptchaRequest
+	(*GetCaptchaResponse)(nil),           // 15: zerx.v1.GetCaptchaResponse
+	(*Session)(nil),                      // 16: zerx.v1.Session
+	(*ListSessionsRequest)(nil),          // 17: zerx.v1.ListSessionsRequest
+	(*ListSessionsResponse)(nil),         // 18: zerx.v1.ListSessionsResponse
+	(*RevokeSessionRequest)(nil),         // 19: zerx.v1.RevokeSessionRequest
+	(*RevokeSessionResponse)(nil),        // 20: zerx.v1.RevokeSessionResponse
+	(*ChangePasswordRequest)(nil),        // 21: zerx.v1.ChangePasswordRequest
+	(*ChangePasswordResponse)(nil),       // 22: zerx.v1.ChangePasswordResponse
+	(*UpdateProfileRequest)(nil),         // 23: zerx.v1.UpdateProfileRequest
+	(*RequestPasswordResetRequest)(nil),  // 24: zerx.v1.RequestPasswordResetRequest
+	(*RequestPasswordResetResponse)(nil), // 25: zerx.v1.RequestPasswordResetResponse
+	(*ConfirmPasswordResetRequest)(nil),  // 26: zerx.v1.ConfirmPasswordResetRequest
+	(*ConfirmPasswordResetResponse)(nil), // 27: zerx.v1.ConfirmPasswordResetResponse
+	(*SetupTotpRequest)(nil),             // 28: zerx.v1.SetupTotpRequest
+	(*SetupTotpResponse)(nil),            // 29: zerx.v1.SetupTotpResponse
+	(*ActivateTotpRequest)(nil),          // 30: zerx.v1.ActivateTotpRequest
+	(*ActivateTotpResponse)(nil),         // 31: zerx.v1.ActivateTotpResponse
+	(*DisableTotpRequest)(nil),           // 32: zerx.v1.DisableTotpRequest
+	(*DisableTotpResponse)(nil),          // 33: zerx.v1.DisableTotpResponse
+	(*User)(nil),                         // 34: zerx.v1.User
 }
 var file_zerx_v1_auth_proto_depIdxs = []int32{
-	30, // 0: zerx.v1.LoginResponse.user:type_name -> zerx.v1.User
-	30, // 1: zerx.v1.RegisterResponse.user:type_name -> zerx.v1.User
-	30, // 2: zerx.v1.MeResponse.user:type_name -> zerx.v1.User
-	12, // 3: zerx.v1.ListSessionsResponse.sessions:type_name -> zerx.v1.Session
+	34, // 0: zerx.v1.LoginResponse.user:type_name -> zerx.v1.User
+	34, // 1: zerx.v1.VerifyEmailResponse.user:type_name -> zerx.v1.User
+	34, // 2: zerx.v1.MeResponse.user:type_name -> zerx.v1.User
+	16, // 3: zerx.v1.ListSessionsResponse.sessions:type_name -> zerx.v1.Session
 	0,  // 4: zerx.v1.AuthService.Login:input_type -> zerx.v1.LoginRequest
 	2,  // 5: zerx.v1.AuthService.Register:input_type -> zerx.v1.RegisterRequest
-	4,  // 6: zerx.v1.AuthService.Refresh:input_type -> zerx.v1.RefreshRequest
-	6,  // 7: zerx.v1.AuthService.Logout:input_type -> zerx.v1.LogoutRequest
-	8,  // 8: zerx.v1.AuthService.Me:input_type -> zerx.v1.MeRequest
-	10, // 9: zerx.v1.AuthService.GetCaptcha:input_type -> zerx.v1.GetCaptchaRequest
-	13, // 10: zerx.v1.AuthService.ListSessions:input_type -> zerx.v1.ListSessionsRequest
-	15, // 11: zerx.v1.AuthService.RevokeSession:input_type -> zerx.v1.RevokeSessionRequest
-	17, // 12: zerx.v1.AuthService.ChangePassword:input_type -> zerx.v1.ChangePasswordRequest
-	19, // 13: zerx.v1.AuthService.UpdateProfile:input_type -> zerx.v1.UpdateProfileRequest
-	20, // 14: zerx.v1.AuthService.RequestPasswordReset:input_type -> zerx.v1.RequestPasswordResetRequest
-	22, // 15: zerx.v1.AuthService.ConfirmPasswordReset:input_type -> zerx.v1.ConfirmPasswordResetRequest
-	24, // 16: zerx.v1.AuthService.SetupTotp:input_type -> zerx.v1.SetupTotpRequest
-	26, // 17: zerx.v1.AuthService.ActivateTotp:input_type -> zerx.v1.ActivateTotpRequest
-	28, // 18: zerx.v1.AuthService.DisableTotp:input_type -> zerx.v1.DisableTotpRequest
-	1,  // 19: zerx.v1.AuthService.Login:output_type -> zerx.v1.LoginResponse
-	3,  // 20: zerx.v1.AuthService.Register:output_type -> zerx.v1.RegisterResponse
-	5,  // 21: zerx.v1.AuthService.Refresh:output_type -> zerx.v1.RefreshResponse
-	7,  // 22: zerx.v1.AuthService.Logout:output_type -> zerx.v1.LogoutResponse
-	9,  // 23: zerx.v1.AuthService.Me:output_type -> zerx.v1.MeResponse
-	11, // 24: zerx.v1.AuthService.GetCaptcha:output_type -> zerx.v1.GetCaptchaResponse
-	14, // 25: zerx.v1.AuthService.ListSessions:output_type -> zerx.v1.ListSessionsResponse
-	16, // 26: zerx.v1.AuthService.RevokeSession:output_type -> zerx.v1.RevokeSessionResponse
-	18, // 27: zerx.v1.AuthService.ChangePassword:output_type -> zerx.v1.ChangePasswordResponse
-	30, // 28: zerx.v1.AuthService.UpdateProfile:output_type -> zerx.v1.User
-	21, // 29: zerx.v1.AuthService.RequestPasswordReset:output_type -> zerx.v1.RequestPasswordResetResponse
-	23, // 30: zerx.v1.AuthService.ConfirmPasswordReset:output_type -> zerx.v1.ConfirmPasswordResetResponse
-	25, // 31: zerx.v1.AuthService.SetupTotp:output_type -> zerx.v1.SetupTotpResponse
-	27, // 32: zerx.v1.AuthService.ActivateTotp:output_type -> zerx.v1.ActivateTotpResponse
-	29, // 33: zerx.v1.AuthService.DisableTotp:output_type -> zerx.v1.DisableTotpResponse
-	19, // [19:34] is the sub-list for method output_type
-	4,  // [4:19] is the sub-list for method input_type
+	4,  // 6: zerx.v1.AuthService.VerifyEmail:input_type -> zerx.v1.VerifyEmailRequest
+	6,  // 7: zerx.v1.AuthService.ResendVerification:input_type -> zerx.v1.ResendVerificationRequest
+	8,  // 8: zerx.v1.AuthService.Refresh:input_type -> zerx.v1.RefreshRequest
+	10, // 9: zerx.v1.AuthService.Logout:input_type -> zerx.v1.LogoutRequest
+	12, // 10: zerx.v1.AuthService.Me:input_type -> zerx.v1.MeRequest
+	14, // 11: zerx.v1.AuthService.GetCaptcha:input_type -> zerx.v1.GetCaptchaRequest
+	17, // 12: zerx.v1.AuthService.ListSessions:input_type -> zerx.v1.ListSessionsRequest
+	19, // 13: zerx.v1.AuthService.RevokeSession:input_type -> zerx.v1.RevokeSessionRequest
+	21, // 14: zerx.v1.AuthService.ChangePassword:input_type -> zerx.v1.ChangePasswordRequest
+	23, // 15: zerx.v1.AuthService.UpdateProfile:input_type -> zerx.v1.UpdateProfileRequest
+	24, // 16: zerx.v1.AuthService.RequestPasswordReset:input_type -> zerx.v1.RequestPasswordResetRequest
+	26, // 17: zerx.v1.AuthService.ConfirmPasswordReset:input_type -> zerx.v1.ConfirmPasswordResetRequest
+	28, // 18: zerx.v1.AuthService.SetupTotp:input_type -> zerx.v1.SetupTotpRequest
+	30, // 19: zerx.v1.AuthService.ActivateTotp:input_type -> zerx.v1.ActivateTotpRequest
+	32, // 20: zerx.v1.AuthService.DisableTotp:input_type -> zerx.v1.DisableTotpRequest
+	1,  // 21: zerx.v1.AuthService.Login:output_type -> zerx.v1.LoginResponse
+	3,  // 22: zerx.v1.AuthService.Register:output_type -> zerx.v1.RegisterResponse
+	5,  // 23: zerx.v1.AuthService.VerifyEmail:output_type -> zerx.v1.VerifyEmailResponse
+	7,  // 24: zerx.v1.AuthService.ResendVerification:output_type -> zerx.v1.ResendVerificationResponse
+	9,  // 25: zerx.v1.AuthService.Refresh:output_type -> zerx.v1.RefreshResponse
+	11, // 26: zerx.v1.AuthService.Logout:output_type -> zerx.v1.LogoutResponse
+	13, // 27: zerx.v1.AuthService.Me:output_type -> zerx.v1.MeResponse
+	15, // 28: zerx.v1.AuthService.GetCaptcha:output_type -> zerx.v1.GetCaptchaResponse
+	18, // 29: zerx.v1.AuthService.ListSessions:output_type -> zerx.v1.ListSessionsResponse
+	20, // 30: zerx.v1.AuthService.RevokeSession:output_type -> zerx.v1.RevokeSessionResponse
+	22, // 31: zerx.v1.AuthService.ChangePassword:output_type -> zerx.v1.ChangePasswordResponse
+	34, // 32: zerx.v1.AuthService.UpdateProfile:output_type -> zerx.v1.User
+	25, // 33: zerx.v1.AuthService.RequestPasswordReset:output_type -> zerx.v1.RequestPasswordResetResponse
+	27, // 34: zerx.v1.AuthService.ConfirmPasswordReset:output_type -> zerx.v1.ConfirmPasswordResetResponse
+	29, // 35: zerx.v1.AuthService.SetupTotp:output_type -> zerx.v1.SetupTotpResponse
+	31, // 36: zerx.v1.AuthService.ActivateTotp:output_type -> zerx.v1.ActivateTotpResponse
+	33, // 37: zerx.v1.AuthService.DisableTotp:output_type -> zerx.v1.DisableTotpResponse
+	21, // [21:38] is the sub-list for method output_type
+	4,  // [4:21] is the sub-list for method input_type
 	4,  // [4:4] is the sub-list for extension type_name
 	4,  // [4:4] is the sub-list for extension extendee
 	0,  // [0:4] is the sub-list for field type_name
@@ -1661,7 +1888,7 @@ func file_zerx_v1_auth_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_zerx_v1_auth_proto_rawDesc), len(file_zerx_v1_auth_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   30,
+			NumMessages:   34,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

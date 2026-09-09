@@ -26,7 +26,7 @@ import {
   SyncLiveSessionRequestSchema,
 } from './gen/zerx/v1/live_pb';
 import { PageTemplateService } from './gen/zerx/v1/template_pb';
-import type { AnalyzeResult, LiveAnswerDto, LiveAnswerStateDto, LiveNavDto } from './messages';
+import type { AnalyzeResult, LiveAnswerDto, LiveAnswerStateDto, LiveNavDto, VerificationTicket } from './messages';
 import type { PageSnapshot } from './page-snapshot';
 import type { Screenshot } from './screenshot';
 import type { CloudConfig } from './settings';
@@ -180,10 +180,29 @@ export function login(baseUrl: string, params: LoginParams): Promise<LoginResult
   });
 }
 
-export function register(baseUrl: string, params: { email: string; name: string; password: string }): Promise<Account> {
+function toTicket(res: { expiresIn: bigint; resendAfter: bigint }): VerificationTicket {
+  return { expiresIn: Number(res.expiresIn), resendAfter: Number(res.resendAfter) };
+}
+
+/** 提交注册申请并向邮箱发送验证码；账户在 `verifyEmail` 成功后才创建。 */
+export function register(baseUrl: string, params: { email: string; name: string; password: string }): Promise<VerificationTicket> {
   return call(async () => {
     const client = createClient(AuthService, createTransport(baseUrl));
-    return toAccount(baseUrl, await client.register(params));
+    return toTicket(await client.register(params));
+  });
+}
+
+export function verifyEmail(baseUrl: string, params: { email: string; code: string }): Promise<Account> {
+  return call(async () => {
+    const client = createClient(AuthService, createTransport(baseUrl));
+    return toAccount(baseUrl, await client.verifyEmail(params));
+  });
+}
+
+export function resendVerification(baseUrl: string, email: string): Promise<VerificationTicket> {
+  return call(async () => {
+    const client = createClient(AuthService, createTransport(baseUrl));
+    return toTicket(await client.resendVerification({ email }));
   });
 }
 
