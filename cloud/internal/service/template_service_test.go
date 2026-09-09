@@ -2,7 +2,6 @@ package service
 
 import (
 	"context"
-	"strings"
 	"testing"
 
 	"connectrpc.com/connect"
@@ -83,8 +82,8 @@ func TestSubmitPageStoresAndChargesWithoutAI(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ledger: %v", err)
 	}
-	if len(ledger) != 1 || ledger[0].AmountCents != -20 || !strings.Contains(ledger[0].Note, "模板") {
-		t.Fatalf("ledger = %+v, want one -20 entry noted as 模板", ledger)
+	if len(ledger) != 1 || ledger[0].AmountCents != -20 {
+		t.Fatalf("ledger = %+v, want one -20 entry", ledger)
 	}
 	detail, err := env.question.GetQuestion(ctx, connect.NewRequest(&zerxv1.GetQuestionRequest{Id: resp.Msg.GetQuestionIds()[0]}))
 	if err != nil {

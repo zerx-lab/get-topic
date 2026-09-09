@@ -222,9 +222,6 @@ func (s *QuestionService) storeAndCharge(ctx context.Context, userID uint64, roo
 		}
 		charge = int64(len(questions)) * price
 		note := fmt.Sprintf("%d 题 × %d 分", len(questions), price)
-		if templateID != nil {
-			note += "(模板)"
-		}
 		entry, err := credit(tx, model.BalanceTransaction{
 			UserID:      userID,
 			AmountCents: -charge,
