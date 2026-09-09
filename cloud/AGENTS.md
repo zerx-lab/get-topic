@@ -20,12 +20,12 @@
 .
 ├── Taskfile.yml + taskfiles/{backend,frontend,proto,db,deps,docker}.yml  # 一键化
 ├── buf.yaml / buf.gen.yaml(Go)/ buf.gen.web.yaml(TS)/ buf.gen.plugin.yaml(插件 TS → ../utils/gen)/ buf.lock
-├── proto/zerx/v1/{common,auth,user,role,menu,api,dict,param,file,log,exam,live}.proto  # 唯一契约来源;exam = 考场/题目、live = 实时答题会话(插件契约)
+├── proto/zerx/v1/{common,auth,user,role,menu,api,dict,param,file,log,exam,live,billing,template,payment}.proto  # 唯一契约来源;exam = 考场/题目、live = 实时答题会话(插件契约)、billing = 余额/兑换码、payment = 在线支付/套餐
 ├── gen/go/zerx/v1/                             # 生成(提交):*.pb.go + zerxv1connect/*.connect.go
 ├── cmd/server/main.go                          # 入口:config→db→migrate→seed→serve(h2c)
 ├── internal/
 │   ├── config/      # 12-factor 类型化配置(caarlos0/env + godotenv)+ Validate(prod 密钥强度等)
-│   ├── database/    # Open(多数据源 + 连接池)/ Migrate(gormigrate 0001-0013)/ Seed / gen.go
+│   ├── database/    # Open(多数据源 + 连接池)/ Migrate(gormigrate 0001-0016)/ Seed / gen.go
 │   ├── model/       # GORM 模型 + querier.go(GORM CLI 输入接口)
 │   ├── query/       # GORM CLI 生成(提交):Query[T] + 字段助手
 │   ├── auth/        # bcrypt / JWT(jti=会话)/ ctx claims / 认证拦截器 / Casbin 接口鉴权拦截器 / 密码策略
@@ -38,7 +38,8 @@
 │   ├── audit/       # handler → 操作日志拦截器的 ctx 传递(Record/WithHolder)
 │   ├── storage/     # 对象存储抽象:local(磁盘)/ s3(minio-go)
 │   ├── media/       # blob 可见性 + 签名 URL 解析(ResolveFile/Avatar/Logo)
-│   ├── mailer/      # SMTP 出站邮件(未启用时仅记日志)
+│   ├── mailer/      # SMTP 出站邮件(Sender 接口;注册邮箱验证码 + 密码重置;未启用时仅记日志)
+│   ├── pay/         # ops 支付网关客户端(HMAC Sign/Verify + CreateOrder/QueryOrder);回调 handler 在 server/pay_notify.go(POST /api/pay/notify,bare HTTP 绕过拦截器链)
 │   ├── jobs/        # cron 调度器 + handler 注册表 + DB 分布式锁
 │   ├── plugin/      # 编译期插件接口 / 注册 / ValidateAll / 运行时启停状态 / installer(zip 安装)
 │   ├── plugins/     # all.go:编译进二进制的插件清单(脚手架自动改写)
@@ -112,7 +113,7 @@
 
 常驻三条不变量:
 - **生产必设 `JWT_SECRET`**:缺失则启动失败(`os.Exit(1)`)。
-- **无默认账号**:不 seed 管理员;首次在 `/register` 注册即管理员。公开注册默认开启,可在网站设置关闭;新用户默认角色可配(禁 admin)。
+- **无默认账号**:不 seed 管理员;首个**完成邮箱验证**的注册者即管理员(注册须凭 SMTP 发出的验证码,未验证的申请在验证码失效后被整行删除,见 `skill://zerx-security`)。公开注册默认开启,可在网站设置关闭;新用户默认角色可配(禁 admin)。
 - **纯 Go / CGO-free**:构建 `CGO_ENABLED=0`;新增依赖须纯 Go。
 
 JWT/会话/刷新/验证码/防爆破/审计/上传/存储/进程内状态/IP 来源等机制详见 `skill://zerx-security`;role-as-code 局限见 `skill://zerx-authz`。

@@ -8,7 +8,13 @@ description: "gettopic 认证与安全机制(JWT/会话/刷新/验证码/防爆�
 
 ## JWT 与启动
 - **生产必设 `JWT_SECRET`**:缺失则启动失败(`os.Exit(1)`);`APP_ENV=prod` 时 `config.Validate` 还拒绝 `.env.example` 占位值与 <32 字节密钥(dev 不限,测试可用 `"test"`)。
-- **无默认账号**:不 seed 管理员;`/register`(public)首个注册者为 `admin`。公开注册默认开启(`site.register_enabled` 缺省/空=开,仅 `"false"` 关闭);关闭后用户数>0 再注册 → `CodeFailedPrecondition`。新用户角色取 `site.register_default_role`(缺省 `user`,禁 `admin`)。邮箱唯一(冲突 → `CodeAlreadyExists`)。开关入口:`SiteSettingsService.UpdateSiteSettings`(后台「网站设置」)。
+- **无默认账号**:不 seed 管理员;首个**完成邮箱验证**的注册者为 `admin`(角色在 `VerifyEmail` 时决定,未验证的申请不占名额)。公开注册默认开启(`site.register_enabled` 缺省/空=开,仅 `"false"` 关闭);关闭后用户数>0 再注册 → `CodeFailedPrecondition`(`Register` 与 `VerifyEmail` 都检查)。新用户角色取 `site.register_default_role`(缺省 `user`,禁 `admin`)。邮箱唯一(冲突 → `CodeAlreadyExists`)。开关入口:`SiteSettingsService.UpdateSiteSettings`(后台「网站设置」)。
+
+## 注册邮箱验证(`internal/service/registration.go`)
+- 三个 public RPC:`Register(email,name,password)` → 只写 `model.PendingRegistration`(`pending_registrations`:email 唯一、`password_hash`、`code_hash = sha256(email+"\n"+code)`、`attempts`、`sent_at`、`expires_at`),经 `mailer.Send` 发 6 位数字码(`registrationCodeTTL` 15m;发信失败删行并返 `CodeUnavailable`),响应 `expires_in`/`resend_after`(秒);`VerifyEmail(email, code)` 校验后**同一事务**创建 `User` + `UserRole` 并删 pending,再 `startSessionTx` 直接登录(响应与 `Login` 同形);`ResendVerification(email)` 冷却 `registrationResendCooldown` 60s(`CodeResourceExhausted`),过期/不存在 → `CodeNotFound`。
+- 防护:错码 `attempts+1`,达 `registrationMaxAttempts`(5)整行删除须重新注册;pending 未过期时同邮箱再 `Register`:密码相同 = 重发(冷却内直接返回剩余秒数),密码不同 → `CodeAlreadyExists`(防止劫持他人进行中的注册);已过期的 pending 由新注册直接替换。
+- **未验证账户不存在于 `users`**:登录返回 `invalid credentials`;job `registration_cleanup`(seed 默认 `*/30 * * * *`)删除 `expires_at < now` 的 pending 行,系统不残留未激活账户。
+- `mailer.Sender` 接口(`internal/mailer`):`*Mailer` 为 SMTP 实现;测试用 `captureMailer` 从正文抓验证码(`auth_service_test.go`)。`SMTP_ENABLED=false` 时验证码只写日志——生产必须配置 `SMTP_*`,否则无人能完成注册。
 - token 时效:access **15m**、refresh **168h**。`Claims{ UserID uint64, Roles []string, TokenType string }`(多角色);`Issuer.IssueAccess(userID uint64, roles []string)`、`IssueRefresh / ParseAccess / ParseRefresh`(`internal/auth/jwt.go`)。
 - h2c(明文 HTTP/2)仅供 `grpcurl` 等工具;浏览器 SPA 走 HTTP/1.1,不依赖 h2c;`SERVER_H2C_ENABLED=false` 可关(端口裸露无 TLS 终止时)。
 - `http.Server`:`ReadHeaderTimeout 10s` 固定,`IdleTimeout`/`WriteTimeout`/优雅关闭取 `SERVER_IDLE_TIMEOUT`(2m)/`SERVER_WRITE_TIMEOUT`(5m,须覆盖上传与导出)/`SERVER_SHUTDOWN_TIMEOUT`(15s)。RPC 请求体上限 `SERVER_MAX_REQUEST_BYTES`(4 MiB,`connect.WithReadMaxBytes`),插件上传单独 25 MiB。
@@ -27,7 +33,7 @@ description: "gettopic 认证与安全机制(JWT/会话/刷新/验证码/防爆�
 
 ## 密码重置(邮件,`internal/mailer`)
 - public RPC `AuthService.RequestPasswordReset` → 生成 `password_reset_tokens` 行,经 `mailer.Send(ctx, to, subject, htmlBody)` 发链接;`ConfirmPasswordReset` 校验 token + `policy` 设新密码。
-- `NewMailer(cfg.SMTP, logger)`;`SMTP_ENABLED=false` 时邮件仅记日志(开发不阻塞流程)。
+- `NewMailer(cfg.SMTP, logger)`(实现 `mailer.Sender`);`SMTP_ENABLED=false` 时邮件仅记日志(开发不阻塞流程)。
 
 ## TOTP 二次验证(2FA)
 - selfServe RPC `SetupTotp`(出 secret/二维码)→ `ActivateTotp`(验码启用,落 `user_totp` + `totp_recovery_codes`,`User.TotpEnabled=true`)→ `DisableTotp`;管理员 `UserService.DisableUserTotp`。
@@ -69,7 +75,7 @@ description: "gettopic 认证与安全机制(JWT/会话/刷新/验证码/防爆�
 - `/readyz`:DB ping(2s 超时)就绪探针;`/healthz`:存活探针(恒 200)。
 
 ## 定时任务(`internal/jobs`)
-- `jobs.New(db, registry, logger)` + `Start()` 调度 enabled 任务;`main.go` 装配并 `defer Shutdown()`。`NewRegistry(db)` 绑内置 handler(如 `log_cleanup`);`ValidCron` 校验 5 段标准 cron。`JobService` 管 `scheduled_jobs` / `job_executions`、`RunNow`。
+- `jobs.New(db, registry, logger)` + `Start()` 调度 enabled 任务;`main.go` 装配并 `defer Shutdown()`。`NewRegistry(db)` 绑内置 handler(`log_cleanup` / `session_cleanup` / `auth_state_cleanup` / `payment_order_cleanup` / `registration_cleanup`);`ValidCron` 校验 5 段标准 cron。`JobService` 管 `scheduled_jobs` / `job_executions`、`RunNow`。
 
 ## 配置(`internal/config/config.go`)
 - `Config{ Server, DB, JWT, Auth, Storage, Password, SMTP, RateLimit, Plugin, Log, Env }`。
