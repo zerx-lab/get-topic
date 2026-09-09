@@ -1,15 +1,6 @@
 import { useQuery } from "@connectrpc/connect-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import {
-  ArrowRightIcon,
-  CheckIcon,
-  CopyIcon,
-  DoorOpenIcon,
-  FileTextIcon,
-  TriangleAlertIcon,
-  WalletIcon,
-} from "lucide-react";
-import { useState } from "react";
+import { ArrowRightIcon, DoorOpenIcon, FileTextIcon, TriangleAlertIcon, WalletIcon } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -18,7 +9,6 @@ import { me } from "@/gen/zerx/v1/auth-AuthService_connectquery";
 import { getMyWallet } from "@/gen/zerx/v1/billing-BillingService_connectquery";
 import { listExamRooms } from "@/gen/zerx/v1/exam-ExamRoomService_connectquery";
 import { listQuestions } from "@/gen/zerx/v1/exam-QuestionService_connectquery";
-import { copyText } from "@/lib/clipboard";
 import { useI18n } from "@/lib/i18n";
 import { formatCents } from "@/lib/money";
 
@@ -127,28 +117,12 @@ function StatCard({
 
 function QuickStart() {
   const { t } = useI18n();
-  const [copied, setCopied] = useState(false);
-  const origin = typeof window !== "undefined" ? window.location.origin : "";
-
-  const handleCopy = async () => {
-    const ok = await copyText(origin);
-    setCopied(ok);
-    if (ok) setTimeout(() => setCopied(false), 2000);
-  };
 
   return (
     <Card className="p-6">
       <h2 className="mb-4 text-lg font-semibold">{t("app.overview.quickStartTitle")}</h2>
       <ol className="flex flex-col gap-4">
-        <QuickStartStep index={1} title={t("app.overview.step1Title")} desc={t("app.overview.step1Desc")}>
-          <div className="flex flex-wrap items-center gap-2">
-            <code className="rounded-md border bg-muted px-2 py-1 text-sm">{origin}</code>
-            <Button type="button" variant="outline" size="sm" onClick={() => void handleCopy()}>
-              {copied ? <CheckIcon className="size-4" /> : <CopyIcon className="size-4" />}
-              {t("app.overview.copySiteUrl")}
-            </Button>
-          </div>
-        </QuickStartStep>
+        <QuickStartStep index={1} title={t("app.overview.step1Title")} desc={t("app.overview.step1Desc")} />
         <QuickStartStep index={2} title={t("app.overview.step2Title")} desc={t("app.overview.step2Desc")}>
           <Button asChild type="button" variant="outline" size="sm">
             <Link to="/app/rooms">

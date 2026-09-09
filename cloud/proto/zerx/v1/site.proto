@@ -7,7 +7,8 @@ import "buf/validate/validate.proto";
 option go_package = "github.com/zerx-lab/get-topic/gen/go/zerx/v1;zerxv1";
 
 // SiteSettingsService manages site-wide presentation settings (name, logo,
-// access domain), stored as fixed-key system parameters.
+// access domain, downloadable plugin package), stored as fixed-key system
+// parameters.
 service SiteSettingsService {
   rpc GetSiteSettings(GetSiteSettingsRequest) returns (SiteSettings);
   rpc UpdateSiteSettings(UpdateSiteSettingsRequest) returns (SiteSettings);
@@ -25,6 +26,23 @@ message SiteSettings {
   string register_default_role = 6 [(buf.validate.field).string.max_len = 64];
   // Computed, public: per-question analysis price in cents (billing.question_price_cents, default 10).
   int64 question_price_cents = 7;
+  // Computed, public: the latest uploaded browser plugin package. Unset
+  // (no package uploaded) when absent.
+  PluginRelease plugin = 8;
+}
+
+// PluginRelease describes the downloadable browser plugin package. The blob
+// is an uploaded zip (File record); download_url is the stable public
+// endpoint that streams it with the original file name.
+message PluginRelease {
+  // Storage key of the uploaded zip; echoed back in UpdateSiteSettings.plugin_key.
+  string key = 1;
+  string version = 2;
+  string file_name = 3;
+  int64 size = 4;
+  string download_url = 5;
+  // uploaded_at is RFC3339 formatted.
+  string uploaded_at = 6;
 }
 
 message GetSiteSettingsRequest {}
@@ -35,4 +53,7 @@ message UpdateSiteSettingsRequest {
   string domain = 3 [(buf.validate.field).string.max_len = 256];
   bool register_enabled = 4;
   string register_default_role = 5 [(buf.validate.field).string.max_len = 64];
+  // Storage key of an uploaded zip (from /api/upload). Empty clears the package.
+  string plugin_key = 6 [(buf.validate.field).string.max_len = 512];
+  string plugin_version = 7 [(buf.validate.field).string.max_len = 64];
 }

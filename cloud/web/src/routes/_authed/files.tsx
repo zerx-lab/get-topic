@@ -42,6 +42,7 @@ import {
   deleteFile,
   listFiles,
 } from "@/gen/zerx/v1/file-FileService_connectquery";
+import { formatBytes } from "@/lib/bytes";
 import { useI18n } from "@/lib/i18n";
 import { usePermissions } from "@/lib/permissions";
 import { authedFetch } from "@/lib/transport";
@@ -77,14 +78,6 @@ async function downloadFile(file: ZerxFile): Promise<void> {
   a.click();
   a.remove();
   URL.revokeObjectURL(objectUrl);
-}
-
-function formatSize(bytes: bigint): string {
-  const n = Number(bytes);
-  if (n >= 1024 * 1024 * 1024) return (n / (1024 * 1024 * 1024)).toFixed(1) + " GB";
-  if (n >= 1024 * 1024) return (n / (1024 * 1024)).toFixed(1) + " MB";
-  if (n >= 1024) return (n / 1024).toFixed(1) + " KB";
-  return n + " B";
 }
 
 function isImage(ct: string): boolean {
@@ -369,7 +362,7 @@ function UploadDialog({
                     {f.name}
                   </span>
                   <span className="shrink-0 text-xs text-muted-foreground">
-                    {formatSize(BigInt(f.size))}
+                    {formatBytes(BigInt(f.size))}
                   </span>
                   {!uploading ? (
                     <button
@@ -493,7 +486,7 @@ function ListView({
           files.map((f) => (
             <TableRow key={String(f.id)}>
               <TableCell className="max-w-xs truncate font-medium">{f.name}</TableCell>
-              <TableCell className="text-muted-foreground">{formatSize(f.size)}</TableCell>
+              <TableCell className="text-muted-foreground">{formatBytes(f.size)}</TableCell>
               <TableCell className="font-mono text-xs text-muted-foreground">{f.contentType}</TableCell>
               <TableCell><VisibilityBadge value={f.visibility} t={t} /></TableCell>
               <TableCell className="text-muted-foreground">
@@ -621,7 +614,7 @@ function PreviewDialog({ file, onClose }: { file: ZerxFile | null; onClose: () =
       <DialogContent className="max-h-[85vh] overflow-hidden sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle className="truncate">{file?.name}</DialogTitle>
-          <DialogDescription>{file ? formatSize(file.size) : ""}</DialogDescription>
+          <DialogDescription>{file ? formatBytes(file.size) : ""}</DialogDescription>
         </DialogHeader>
         <div className="overflow-auto">
           {file && isImage(file.contentType) && (

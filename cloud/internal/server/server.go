@@ -263,6 +263,7 @@ func New(cfg *config.Config, db *gorm.DB, logger *slog.Logger, scheduler *jobs.S
 	root.HandleFunc("/api/import/users", importUsersHandler(issuer, enforcer, selfServe, db, policy))
 	root.HandleFunc("/api/upload", uploadHandler(issuer, store, mediaResolver, db))
 	root.HandleFunc("/api/pay/notify", payNotifyHandler(cfg.Pay.AppSecret, db, logger))
+	root.HandleFunc(service.PluginDownloadPath, pluginDownloadHandler(mediaResolver, db, paramCache))
 	root.Handle("/api/", http.StripPrefix("/api", api))
 	if cfg.Storage.Driver == "local" {
 		prefix := cfg.Storage.LocalBaseURL

@@ -11,7 +11,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file zerx/v1/site.proto.
  */
 export const file_zerx_v1_site: GenFile = /*@__PURE__*/
-  fileDesc("ChJ6ZXJ4L3YxL3NpdGUucHJvdG8SB3plcngudjEisQEKDFNpdGVTZXR0aW5ncxIMCgRuYW1lGAEgASgJEgwKBGxvZ28YAiABKAkSDgoGZG9tYWluGAMgASgJEhgKEHJlZ2lzdGVyX2VuYWJsZWQYBCABKAgSFQoNcmVnaXN0ZXJfb3BlbhgFIAEoCBImChVyZWdpc3Rlcl9kZWZhdWx0X3JvbGUYBiABKAlCB7pIBHICGEASHAoUcXVlc3Rpb25fcHJpY2VfY2VudHMYByABKAMiGAoWR2V0U2l0ZVNldHRpbmdzUmVxdWVzdCKnAQoZVXBkYXRlU2l0ZVNldHRpbmdzUmVxdWVzdBIWCgRuYW1lGAEgASgJQgi6SAVyAxiAARIWCgRsb2dvGAIgASgJQgi6SAVyAxiABBIYCgZkb21haW4YAyABKAlCCLpIBXIDGIACEhgKEHJlZ2lzdGVyX2VuYWJsZWQYBCABKAgSJgoVcmVnaXN0ZXJfZGVmYXVsdF9yb2xlGAUgASgJQge6SARyAhhAMrEBChNTaXRlU2V0dGluZ3NTZXJ2aWNlEkkKD0dldFNpdGVTZXR0aW5ncxIfLnplcngudjEuR2V0U2l0ZVNldHRpbmdzUmVxdWVzdBoVLnplcngudjEuU2l0ZVNldHRpbmdzEk8KElVwZGF0ZVNpdGVTZXR0aW5ncxIiLnplcngudjEuVXBkYXRlU2l0ZVNldHRpbmdzUmVxdWVzdBoVLnplcngudjEuU2l0ZVNldHRpbmdzQjVaM2dpdGh1Yi5jb20vemVyeC1sYWIvZ2V0LXRvcGljL2dlbi9nby96ZXJ4L3YxO3plcnh2MWIGcHJvdG8z", [file_buf_validate_validate]);
+  fileDesc("ChJ6ZXJ4L3YxL3NpdGUucHJvdG8SB3plcngudjEi2QEKDFNpdGVTZXR0aW5ncxIMCgRuYW1lGAEgASgJEgwKBGxvZ28YAiABKAkSDgoGZG9tYWluGAMgASgJEhgKEHJlZ2lzdGVyX2VuYWJsZWQYBCABKAgSFQoNcmVnaXN0ZXJfb3BlbhgFIAEoCBImChVyZWdpc3Rlcl9kZWZhdWx0X3JvbGUYBiABKAlCB7pIBHICGEASHAoUcXVlc3Rpb25fcHJpY2VfY2VudHMYByABKAMSJgoGcGx1Z2luGAggASgLMhYuemVyeC52MS5QbHVnaW5SZWxlYXNlInkKDVBsdWdpblJlbGVhc2USCwoDa2V5GAEgASgJEg8KB3ZlcnNpb24YAiABKAkSEQoJZmlsZV9uYW1lGAMgASgJEgwKBHNpemUYBCABKAMSFAoMZG93bmxvYWRfdXJsGAUgASgJEhMKC3VwbG9hZGVkX2F0GAYgASgJIhgKFkdldFNpdGVTZXR0aW5nc1JlcXVlc3Qi5gEKGVVwZGF0ZVNpdGVTZXR0aW5nc1JlcXVlc3QSFgoEbmFtZRgBIAEoCUIIukgFcgMYgAESFgoEbG9nbxgCIAEoCUIIukgFcgMYgAQSGAoGZG9tYWluGAMgASgJQgi6SAVyAxiAAhIYChByZWdpc3Rlcl9lbmFibGVkGAQgASgIEiYKFXJlZ2lzdGVyX2RlZmF1bHRfcm9sZRgFIAEoCUIHukgEcgIYQBIcCgpwbHVnaW5fa2V5GAYgASgJQgi6SAVyAxiABBIfCg5wbHVnaW5fdmVyc2lvbhgHIAEoCUIHukgEcgIYQDKxAQoTU2l0ZVNldHRpbmdzU2VydmljZRJJCg9HZXRTaXRlU2V0dGluZ3MSHy56ZXJ4LnYxLkdldFNpdGVTZXR0aW5nc1JlcXVlc3QaFS56ZXJ4LnYxLlNpdGVTZXR0aW5ncxJPChJVcGRhdGVTaXRlU2V0dGluZ3MSIi56ZXJ4LnYxLlVwZGF0ZVNpdGVTZXR0aW5nc1JlcXVlc3QaFS56ZXJ4LnYxLlNpdGVTZXR0aW5nc0I1WjNnaXRodWIuY29tL3plcngtbGFiL2dldC10b3BpYy9nZW4vZ28vemVyeC92MTt6ZXJ4djFiBnByb3RvMw", [file_buf_validate_validate]);
 
 /**
  * @generated from message zerx.v1.SiteSettings
@@ -59,6 +59,14 @@ export type SiteSettings = Message<"zerx.v1.SiteSettings"> & {
    * @generated from field: int64 question_price_cents = 7;
    */
   questionPriceCents: bigint;
+
+  /**
+   * Computed, public: the latest uploaded browser plugin package. Unset
+   * (no package uploaded) when absent.
+   *
+   * @generated from field: zerx.v1.PluginRelease plugin = 8;
+   */
+  plugin?: PluginRelease | undefined;
 };
 
 /**
@@ -67,6 +75,56 @@ export type SiteSettings = Message<"zerx.v1.SiteSettings"> & {
  */
 export const SiteSettingsSchema: GenMessage<SiteSettings> = /*@__PURE__*/
   messageDesc(file_zerx_v1_site, 0);
+
+/**
+ * PluginRelease describes the downloadable browser plugin package. The blob
+ * is an uploaded zip (File record); download_url is the stable public
+ * endpoint that streams it with the original file name.
+ *
+ * @generated from message zerx.v1.PluginRelease
+ */
+export type PluginRelease = Message<"zerx.v1.PluginRelease"> & {
+  /**
+   * Storage key of the uploaded zip; echoed back in UpdateSiteSettings.plugin_key.
+   *
+   * @generated from field: string key = 1;
+   */
+  key: string;
+
+  /**
+   * @generated from field: string version = 2;
+   */
+  version: string;
+
+  /**
+   * @generated from field: string file_name = 3;
+   */
+  fileName: string;
+
+  /**
+   * @generated from field: int64 size = 4;
+   */
+  size: bigint;
+
+  /**
+   * @generated from field: string download_url = 5;
+   */
+  downloadUrl: string;
+
+  /**
+   * uploaded_at is RFC3339 formatted.
+   *
+   * @generated from field: string uploaded_at = 6;
+   */
+  uploadedAt: string;
+};
+
+/**
+ * Describes the message zerx.v1.PluginRelease.
+ * Use `create(PluginReleaseSchema)` to create a new message.
+ */
+export const PluginReleaseSchema: GenMessage<PluginRelease> = /*@__PURE__*/
+  messageDesc(file_zerx_v1_site, 1);
 
 /**
  * @generated from message zerx.v1.GetSiteSettingsRequest
@@ -79,7 +137,7 @@ export type GetSiteSettingsRequest = Message<"zerx.v1.GetSiteSettingsRequest"> &
  * Use `create(GetSiteSettingsRequestSchema)` to create a new message.
  */
 export const GetSiteSettingsRequestSchema: GenMessage<GetSiteSettingsRequest> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_site, 1);
+  messageDesc(file_zerx_v1_site, 2);
 
 /**
  * @generated from message zerx.v1.UpdateSiteSettingsRequest
@@ -109,6 +167,18 @@ export type UpdateSiteSettingsRequest = Message<"zerx.v1.UpdateSiteSettingsReque
    * @generated from field: string register_default_role = 5;
    */
   registerDefaultRole: string;
+
+  /**
+   * Storage key of an uploaded zip (from /api/upload). Empty clears the package.
+   *
+   * @generated from field: string plugin_key = 6;
+   */
+  pluginKey: string;
+
+  /**
+   * @generated from field: string plugin_version = 7;
+   */
+  pluginVersion: string;
 };
 
 /**
@@ -116,11 +186,12 @@ export type UpdateSiteSettingsRequest = Message<"zerx.v1.UpdateSiteSettingsReque
  * Use `create(UpdateSiteSettingsRequestSchema)` to create a new message.
  */
 export const UpdateSiteSettingsRequestSchema: GenMessage<UpdateSiteSettingsRequest> = /*@__PURE__*/
-  messageDesc(file_zerx_v1_site, 2);
+  messageDesc(file_zerx_v1_site, 3);
 
 /**
  * SiteSettingsService manages site-wide presentation settings (name, logo,
- * access domain), stored as fixed-key system parameters.
+ * access domain, downloadable plugin package), stored as fixed-key system
+ * parameters.
  *
  * @generated from service zerx.v1.SiteSettingsService
  */

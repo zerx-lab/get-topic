@@ -1,16 +1,21 @@
+import { useQuery } from "@connectrpc/connect-query";
 import { Link } from "@tanstack/react-router";
-import { PuzzleIcon, SparklesIcon } from "lucide-react";
+import { DownloadIcon, PuzzleIcon, SparklesIcon } from "lucide-react";
 
 import { BrowserMockup } from "@/components/landing/browser-mockup";
 import { Button } from "@/components/ui/button";
+import { getSiteSettings } from "@/gen/zerx/v1/site-SiteSettingsService_connectquery";
 import { auth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 
 // LandingHero is the above-the-fold value proposition: headline, subhead,
 // two CTAs, and a pure-CSS illustration of the core "click to sync" loop.
+// The secondary CTA downloads the admin-published plugin zip directly when
+// one exists, otherwise it scrolls to the install guide.
 export function LandingHero() {
   const { t } = useI18n();
   const isAuthed = auth.isAuthenticated();
+  const plugin = useQuery(getSiteSettings, {}).data?.plugin;
 
   return (
     <section className="relative overflow-hidden">
@@ -43,10 +48,17 @@ export function LandingHero() {
               <Link to={isAuthed ? "/app" : "/register"}>{t("landing.hero.ctaPrimary")}</Link>
             </Button>
             <Button size="lg" variant="outline" asChild>
-              <a href="#install">
-                <PuzzleIcon />
-                {t("landing.hero.ctaSecondary")}
-              </a>
+              {plugin ? (
+                <a href={plugin.downloadUrl} download>
+                  <DownloadIcon />
+                  {t("landing.hero.ctaDownload")}
+                </a>
+              ) : (
+                <a href="#install">
+                  <PuzzleIcon />
+                  {t("landing.hero.ctaSecondary")}
+                </a>
+              )}
             </Button>
           </div>
         </div>

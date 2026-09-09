@@ -35,8 +35,11 @@ type SiteSettings struct {
 	RegisterDefaultRole string `protobuf:"bytes,6,opt,name=register_default_role,json=registerDefaultRole,proto3" json:"register_default_role,omitempty"`
 	// Computed, public: per-question analysis price in cents (billing.question_price_cents, default 10).
 	QuestionPriceCents int64 `protobuf:"varint,7,opt,name=question_price_cents,json=questionPriceCents,proto3" json:"question_price_cents,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	// Computed, public: the latest uploaded browser plugin package. Unset
+	// (no package uploaded) when absent.
+	Plugin        *PluginRelease `protobuf:"bytes,8,opt,name=plugin,proto3" json:"plugin,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SiteSettings) Reset() {
@@ -118,6 +121,102 @@ func (x *SiteSettings) GetQuestionPriceCents() int64 {
 	return 0
 }
 
+func (x *SiteSettings) GetPlugin() *PluginRelease {
+	if x != nil {
+		return x.Plugin
+	}
+	return nil
+}
+
+// PluginRelease describes the downloadable browser plugin package. The blob
+// is an uploaded zip (File record); download_url is the stable public
+// endpoint that streams it with the original file name.
+type PluginRelease struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Storage key of the uploaded zip; echoed back in UpdateSiteSettings.plugin_key.
+	Key         string `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
+	Version     string `protobuf:"bytes,2,opt,name=version,proto3" json:"version,omitempty"`
+	FileName    string `protobuf:"bytes,3,opt,name=file_name,json=fileName,proto3" json:"file_name,omitempty"`
+	Size        int64  `protobuf:"varint,4,opt,name=size,proto3" json:"size,omitempty"`
+	DownloadUrl string `protobuf:"bytes,5,opt,name=download_url,json=downloadUrl,proto3" json:"download_url,omitempty"`
+	// uploaded_at is RFC3339 formatted.
+	UploadedAt    string `protobuf:"bytes,6,opt,name=uploaded_at,json=uploadedAt,proto3" json:"uploaded_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PluginRelease) Reset() {
+	*x = PluginRelease{}
+	mi := &file_zerx_v1_site_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PluginRelease) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PluginRelease) ProtoMessage() {}
+
+func (x *PluginRelease) ProtoReflect() protoreflect.Message {
+	mi := &file_zerx_v1_site_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PluginRelease.ProtoReflect.Descriptor instead.
+func (*PluginRelease) Descriptor() ([]byte, []int) {
+	return file_zerx_v1_site_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *PluginRelease) GetKey() string {
+	if x != nil {
+		return x.Key
+	}
+	return ""
+}
+
+func (x *PluginRelease) GetVersion() string {
+	if x != nil {
+		return x.Version
+	}
+	return ""
+}
+
+func (x *PluginRelease) GetFileName() string {
+	if x != nil {
+		return x.FileName
+	}
+	return ""
+}
+
+func (x *PluginRelease) GetSize() int64 {
+	if x != nil {
+		return x.Size
+	}
+	return 0
+}
+
+func (x *PluginRelease) GetDownloadUrl() string {
+	if x != nil {
+		return x.DownloadUrl
+	}
+	return ""
+}
+
+func (x *PluginRelease) GetUploadedAt() string {
+	if x != nil {
+		return x.UploadedAt
+	}
+	return ""
+}
+
 type GetSiteSettingsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -126,7 +225,7 @@ type GetSiteSettingsRequest struct {
 
 func (x *GetSiteSettingsRequest) Reset() {
 	*x = GetSiteSettingsRequest{}
-	mi := &file_zerx_v1_site_proto_msgTypes[1]
+	mi := &file_zerx_v1_site_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -138,7 +237,7 @@ func (x *GetSiteSettingsRequest) String() string {
 func (*GetSiteSettingsRequest) ProtoMessage() {}
 
 func (x *GetSiteSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_site_proto_msgTypes[1]
+	mi := &file_zerx_v1_site_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -151,7 +250,7 @@ func (x *GetSiteSettingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSiteSettingsRequest.ProtoReflect.Descriptor instead.
 func (*GetSiteSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_site_proto_rawDescGZIP(), []int{1}
+	return file_zerx_v1_site_proto_rawDescGZIP(), []int{2}
 }
 
 type UpdateSiteSettingsRequest struct {
@@ -161,13 +260,16 @@ type UpdateSiteSettingsRequest struct {
 	Domain              string                 `protobuf:"bytes,3,opt,name=domain,proto3" json:"domain,omitempty"`
 	RegisterEnabled     bool                   `protobuf:"varint,4,opt,name=register_enabled,json=registerEnabled,proto3" json:"register_enabled,omitempty"`
 	RegisterDefaultRole string                 `protobuf:"bytes,5,opt,name=register_default_role,json=registerDefaultRole,proto3" json:"register_default_role,omitempty"`
-	unknownFields       protoimpl.UnknownFields
-	sizeCache           protoimpl.SizeCache
+	// Storage key of an uploaded zip (from /api/upload). Empty clears the package.
+	PluginKey     string `protobuf:"bytes,6,opt,name=plugin_key,json=pluginKey,proto3" json:"plugin_key,omitempty"`
+	PluginVersion string `protobuf:"bytes,7,opt,name=plugin_version,json=pluginVersion,proto3" json:"plugin_version,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *UpdateSiteSettingsRequest) Reset() {
 	*x = UpdateSiteSettingsRequest{}
-	mi := &file_zerx_v1_site_proto_msgTypes[2]
+	mi := &file_zerx_v1_site_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -179,7 +281,7 @@ func (x *UpdateSiteSettingsRequest) String() string {
 func (*UpdateSiteSettingsRequest) ProtoMessage() {}
 
 func (x *UpdateSiteSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zerx_v1_site_proto_msgTypes[2]
+	mi := &file_zerx_v1_site_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -192,7 +294,7 @@ func (x *UpdateSiteSettingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateSiteSettingsRequest.ProtoReflect.Descriptor instead.
 func (*UpdateSiteSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_zerx_v1_site_proto_rawDescGZIP(), []int{2}
+	return file_zerx_v1_site_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *UpdateSiteSettingsRequest) GetName() string {
@@ -230,11 +332,25 @@ func (x *UpdateSiteSettingsRequest) GetRegisterDefaultRole() string {
 	return ""
 }
 
+func (x *UpdateSiteSettingsRequest) GetPluginKey() string {
+	if x != nil {
+		return x.PluginKey
+	}
+	return ""
+}
+
+func (x *UpdateSiteSettingsRequest) GetPluginVersion() string {
+	if x != nil {
+		return x.PluginVersion
+	}
+	return ""
+}
+
 var File_zerx_v1_site_proto protoreflect.FileDescriptor
 
 const file_zerx_v1_site_proto_rawDesc = "" +
 	"\n" +
-	"\x12zerx/v1/site.proto\x12\azerx.v1\x1a\x1bbuf/validate/validate.proto\"\x8d\x02\n" +
+	"\x12zerx/v1/site.proto\x12\azerx.v1\x1a\x1bbuf/validate/validate.proto\"\xbd\x02\n" +
 	"\fSiteSettings\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
 	"\x04logo\x18\x02 \x01(\tR\x04logo\x12\x16\n" +
@@ -242,14 +358,26 @@ const file_zerx_v1_site_proto_rawDesc = "" +
 	"\x10register_enabled\x18\x04 \x01(\bR\x0fregisterEnabled\x12#\n" +
 	"\rregister_open\x18\x05 \x01(\bR\fregisterOpen\x12;\n" +
 	"\x15register_default_role\x18\x06 \x01(\tB\a\xbaH\x04r\x02\x18@R\x13registerDefaultRole\x120\n" +
-	"\x14question_price_cents\x18\a \x01(\x03R\x12questionPriceCents\"\x18\n" +
-	"\x16GetSiteSettingsRequest\"\xe1\x01\n" +
+	"\x14question_price_cents\x18\a \x01(\x03R\x12questionPriceCents\x12.\n" +
+	"\x06plugin\x18\b \x01(\v2\x16.zerx.v1.PluginReleaseR\x06plugin\"\xb0\x01\n" +
+	"\rPluginRelease\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x18\n" +
+	"\aversion\x18\x02 \x01(\tR\aversion\x12\x1b\n" +
+	"\tfile_name\x18\x03 \x01(\tR\bfileName\x12\x12\n" +
+	"\x04size\x18\x04 \x01(\x03R\x04size\x12!\n" +
+	"\fdownload_url\x18\x05 \x01(\tR\vdownloadUrl\x12\x1f\n" +
+	"\vuploaded_at\x18\x06 \x01(\tR\n" +
+	"uploadedAt\"\x18\n" +
+	"\x16GetSiteSettingsRequest\"\xba\x02\n" +
 	"\x19UpdateSiteSettingsRequest\x12\x1c\n" +
 	"\x04name\x18\x01 \x01(\tB\b\xbaH\x05r\x03\x18\x80\x01R\x04name\x12\x1c\n" +
 	"\x04logo\x18\x02 \x01(\tB\b\xbaH\x05r\x03\x18\x80\x04R\x04logo\x12 \n" +
 	"\x06domain\x18\x03 \x01(\tB\b\xbaH\x05r\x03\x18\x80\x02R\x06domain\x12)\n" +
 	"\x10register_enabled\x18\x04 \x01(\bR\x0fregisterEnabled\x12;\n" +
-	"\x15register_default_role\x18\x05 \x01(\tB\a\xbaH\x04r\x02\x18@R\x13registerDefaultRole2\xb1\x01\n" +
+	"\x15register_default_role\x18\x05 \x01(\tB\a\xbaH\x04r\x02\x18@R\x13registerDefaultRole\x12'\n" +
+	"\n" +
+	"plugin_key\x18\x06 \x01(\tB\b\xbaH\x05r\x03\x18\x80\x04R\tpluginKey\x12.\n" +
+	"\x0eplugin_version\x18\a \x01(\tB\a\xbaH\x04r\x02\x18@R\rpluginVersion2\xb1\x01\n" +
 	"\x13SiteSettingsService\x12I\n" +
 	"\x0fGetSiteSettings\x12\x1f.zerx.v1.GetSiteSettingsRequest\x1a\x15.zerx.v1.SiteSettings\x12O\n" +
 	"\x12UpdateSiteSettings\x12\".zerx.v1.UpdateSiteSettingsRequest\x1a\x15.zerx.v1.SiteSettingsB5Z3github.com/zerx-lab/get-topic/gen/go/zerx/v1;zerxv1b\x06proto3"
@@ -266,22 +394,24 @@ func file_zerx_v1_site_proto_rawDescGZIP() []byte {
 	return file_zerx_v1_site_proto_rawDescData
 }
 
-var file_zerx_v1_site_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
+var file_zerx_v1_site_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_zerx_v1_site_proto_goTypes = []any{
 	(*SiteSettings)(nil),              // 0: zerx.v1.SiteSettings
-	(*GetSiteSettingsRequest)(nil),    // 1: zerx.v1.GetSiteSettingsRequest
-	(*UpdateSiteSettingsRequest)(nil), // 2: zerx.v1.UpdateSiteSettingsRequest
+	(*PluginRelease)(nil),             // 1: zerx.v1.PluginRelease
+	(*GetSiteSettingsRequest)(nil),    // 2: zerx.v1.GetSiteSettingsRequest
+	(*UpdateSiteSettingsRequest)(nil), // 3: zerx.v1.UpdateSiteSettingsRequest
 }
 var file_zerx_v1_site_proto_depIdxs = []int32{
-	1, // 0: zerx.v1.SiteSettingsService.GetSiteSettings:input_type -> zerx.v1.GetSiteSettingsRequest
-	2, // 1: zerx.v1.SiteSettingsService.UpdateSiteSettings:input_type -> zerx.v1.UpdateSiteSettingsRequest
-	0, // 2: zerx.v1.SiteSettingsService.GetSiteSettings:output_type -> zerx.v1.SiteSettings
-	0, // 3: zerx.v1.SiteSettingsService.UpdateSiteSettings:output_type -> zerx.v1.SiteSettings
-	2, // [2:4] is the sub-list for method output_type
-	0, // [0:2] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	1, // 0: zerx.v1.SiteSettings.plugin:type_name -> zerx.v1.PluginRelease
+	2, // 1: zerx.v1.SiteSettingsService.GetSiteSettings:input_type -> zerx.v1.GetSiteSettingsRequest
+	3, // 2: zerx.v1.SiteSettingsService.UpdateSiteSettings:input_type -> zerx.v1.UpdateSiteSettingsRequest
+	0, // 3: zerx.v1.SiteSettingsService.GetSiteSettings:output_type -> zerx.v1.SiteSettings
+	0, // 4: zerx.v1.SiteSettingsService.UpdateSiteSettings:output_type -> zerx.v1.SiteSettings
+	3, // [3:5] is the sub-list for method output_type
+	1, // [1:3] is the sub-list for method input_type
+	1, // [1:1] is the sub-list for extension type_name
+	1, // [1:1] is the sub-list for extension extendee
+	0, // [0:1] is the sub-list for field type_name
 }
 
 func init() { file_zerx_v1_site_proto_init() }
@@ -295,7 +425,7 @@ func file_zerx_v1_site_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_zerx_v1_site_proto_rawDesc), len(file_zerx_v1_site_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   3,
+			NumMessages:   4,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
