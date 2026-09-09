@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"regexp"
 	"strings"
 
 	"google.golang.org/protobuf/types/known/structpb"
@@ -69,10 +70,15 @@ func UserMessage(url, title, html string, truncated bool) string {
 // ErrBadOutput marks model output that cannot be turned into a PageAnalysis.
 var ErrBadOutput = errors.New("bad model output")
 
-// ExtractJSONObject strips an optional Markdown fence and returns the text
-// between the first '{' and the last '}'.
+// thinkBlock matches inline chain-of-thought some backends (vLLM without a
+// reasoning parser, Kimi) leave in content; its braces would derail the
+// first-'{' / last-'}' scan below.
+var thinkBlock = regexp.MustCompile(`(?s)<think>.*?</think>`)
+
+// ExtractJSONObject strips inline <think> blocks and an optional Markdown
+// fence, then returns the text between the first '{' and the last '}'.
 func ExtractJSONObject(text string) (string, error) {
-	s := strings.TrimSpace(text)
+	s := strings.TrimSpace(thinkBlock.ReplaceAllString(text, ""))
 	if strings.HasPrefix(s, "```") {
 		s = strings.TrimPrefix(s, "```")
 		if lower := strings.ToLower(s); strings.HasPrefix(lower, "json") {

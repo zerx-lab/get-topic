@@ -3,9 +3,11 @@
 package config
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -107,6 +109,9 @@ func (c *Config) Validate() error {
 	if c.Env == "prod" && (c.AI.BaseURL == "" || c.AI.APIKey == "" || c.AI.Model == "") {
 		return errors.New("AI_BASE_URL, AI_API_KEY, AI_MODEL are required in prod")
 	}
+	if err := c.AI.validateReasoning(); err != nil {
+		return err
+	}
 	if c.Pay.Timeout <= 0 {
 		return errors.New("PAY_TIMEOUT must be > 0")
 	}
@@ -123,6 +128,45 @@ const (
 	AIFormatAnthropic  = "anthropic"
 )
 
+// Reasoning levels accepted by AI_REASONING. Empty leaves the request body
+// untouched (vendor default).
+const (
+	AIReasoningOff    = "off"
+	AIReasoningOn     = "on"
+	AIReasoningLow    = "low"
+	AIReasoningMedium = "medium"
+	AIReasoningHigh   = "high"
+)
+
+// Request dialects: each vendor spells the thinking switch differently and
+// some reject foreign spellings, so exactly one dialect's fields are sent.
+const (
+	AIDialectAuto       = "auto"
+	AIDialectOpenAI     = "openai"
+	AIDialectQwen       = "qwen"
+	AIDialectDeepSeek   = "deepseek"
+	AIDialectKimi       = "kimi"
+	AIDialectZhipu      = "zhipu"
+	AIDialectVolcengine = "volcengine"
+	AIDialectOpenRouter = "openrouter"
+	AIDialectVLLM       = "vllm"
+	AIDialectOllama     = "ollama"
+)
+
+// dialectHosts maps a BaseURL host suffix to its dialect for AI_DIALECT=auto.
+var dialectHosts = [...]struct{ suffix, dialect string }{
+	{"aliyuncs.com", AIDialectQwen},
+	{"dashscope.com", AIDialectQwen},
+	{"api.deepseek.com", AIDialectDeepSeek},
+	{"moonshot.cn", AIDialectKimi},
+	{"moonshot.ai", AIDialectKimi},
+	{"bigmodel.cn", AIDialectZhipu},
+	{"z.ai", AIDialectZhipu},
+	{"volces.com", AIDialectVolcengine},
+	{"openrouter.ai", AIDialectOpenRouter},
+	{"api.openai.com", AIDialectOpenAI},
+}
+
 // AIConfig 是云端统一的模型调用配置;插件不再持有任何 AI 凭据。dev 允许
 // BaseURL/APIKey/Model 为空(AnalyzePage 运行时报 FailedPrecondition),prod 必填。
 type AIConfig struct {
@@ -132,6 +176,69 @@ type AIConfig struct {
 	Model     string        `env:"AI_MODEL"`
 	MaxTokens int           `env:"AI_MAX_TOKENS" envDefault:"8192"`
 	Timeout   time.Duration `env:"AI_TIMEOUT" envDefault:"90s"`
+	// Reasoning is the vendor-neutral thinking switch: ""|off|on|low|medium|high.
+	Reasoning string `env:"AI_REASONING" envDefault:"off"`
+	// Dialect picks the field spelling for Reasoning (auto = by BaseURL host).
+	Dialect string `env:"AI_DIALECT" envDefault:"auto"`
+	// ExtraBody is a JSON object merged into every request body last, for
+	// vendor fields the dialect table does not know.
+	ExtraBody string `env:"AI_EXTRA_BODY"`
+}
+
+// ResolveDialect returns the effective dialect ("" when auto cannot tell and
+// the caller should not emit any reasoning field).
+func (c AIConfig) ResolveDialect() string {
+	if c.Dialect != "" && c.Dialect != AIDialectAuto {
+		return c.Dialect
+	}
+	u, err := url.Parse(c.BaseURL)
+	if err != nil {
+		return ""
+	}
+	host := strings.ToLower(u.Hostname())
+	for _, h := range dialectHosts {
+		if host == h.suffix || strings.HasSuffix(host, "."+h.suffix) {
+			return h.dialect
+		}
+	}
+
+	return ""
+}
+
+// ExtraBodyFields parses ExtraBody; empty yields nil.
+func (c AIConfig) ExtraBodyFields() (map[string]any, error) {
+	if strings.TrimSpace(c.ExtraBody) == "" {
+		return nil, nil
+	}
+	var m map[string]any
+	if err := json.Unmarshal([]byte(c.ExtraBody), &m); err != nil || m == nil {
+		return nil, errors.New("AI_EXTRA_BODY must be a JSON object")
+	}
+
+	return m, nil
+}
+
+func (c AIConfig) validateReasoning() error {
+	switch c.Reasoning {
+	case "", AIReasoningOff, AIReasoningOn, AIReasoningLow, AIReasoningMedium, AIReasoningHigh:
+	default:
+		return fmt.Errorf("AI_REASONING %q: want off|on|low|medium|high", c.Reasoning)
+	}
+	switch c.Dialect {
+	case "", AIDialectAuto, AIDialectOpenAI, AIDialectQwen, AIDialectDeepSeek, AIDialectKimi, AIDialectZhipu,
+		AIDialectVolcengine, AIDialectOpenRouter, AIDialectVLLM, AIDialectOllama:
+	default:
+		return fmt.Errorf("AI_DIALECT %q: want auto|openai|qwen|deepseek|kimi|zhipu|volcengine|openrouter|vllm|ollama", c.Dialect)
+	}
+	if _, err := c.ExtraBodyFields(); err != nil {
+		return err
+	}
+	// Anthropic has one spelling; the dialect table only matters for openai-chat.
+	if c.Format == AIFormatOpenAIChat && c.Reasoning != "" && c.BaseURL != "" && c.ResolveDialect() == "" {
+		return fmt.Errorf("AI_DIALECT=auto cannot identify %q; set AI_DIALECT explicitly, or AI_REASONING= (empty) and use AI_EXTRA_BODY", c.BaseURL)
+	}
+
+	return nil
 }
 
 // PayConfig configures the outbound client to the ops payment gateway

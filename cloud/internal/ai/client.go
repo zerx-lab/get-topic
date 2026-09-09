@@ -11,6 +11,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
+	"maps"
 	"net/http"
 	"strings"
 
@@ -50,14 +52,26 @@ const anthropicJSONHint = "\n\n你必须只输出一个合法的 JSON 对象，�
 // maxErrorBody caps how much of an error response we read for the message.
 const maxErrorBody = 64 << 10
 
-// New returns a Client backed by net/http for cfg.
+// New returns a Client backed by net/http for cfg. cfg must have passed
+// config.Validate (ExtraBody is parsed once here).
 func New(cfg config.AIConfig) Client {
-	return &httpClient{cfg: cfg, http: &http.Client{Timeout: cfg.Timeout}}
+	extra, _ := cfg.ExtraBodyFields()
+	dialect := ""
+	if cfg.Format == config.AIFormatOpenAIChat {
+		dialect = cfg.ResolveDialect()
+	}
+	if cfg.Reasoning == config.AIReasoningOff && thinkingOnlyModel.MatchString(cfg.Model) {
+		slog.Warn("AI_REASONING=off has no effect on a thinking-only model", "model", cfg.Model)
+	}
+
+	return &httpClient{cfg: cfg, dialect: dialect, extra: extra, http: &http.Client{Timeout: cfg.Timeout}}
 }
 
 type httpClient struct {
-	cfg  config.AIConfig
-	http *http.Client
+	cfg     config.AIConfig
+	dialect string
+	extra   map[string]any
+	http    *http.Client
 }
 
 // Complete mirrors the plugin's former utils/ai providers field-for-field.
@@ -67,7 +81,7 @@ func (c *httpClient) Complete(ctx context.Context, system, user string) (string,
 	}
 	var (
 		path    string
-		payload any
+		payload map[string]any
 		headers = map[string]string{"content-type": "application/json"}
 	)
 	switch c.cfg.Format {
@@ -82,6 +96,11 @@ func (c *httpClient) Complete(ctx context.Context, system, user string) (string,
 			"system":      system + anthropicJSONHint,
 			"messages":    []map[string]string{{"role": "user", "content": user}},
 		}
+		if t := anthropicThinking(c.cfg.Reasoning, c.cfg.MaxTokens); t != nil {
+			// Extended thinking requires temperature 1.
+			payload["thinking"] = t
+			payload["temperature"] = 1
+		}
 	default:
 		path = "/chat/completions"
 		headers["authorization"] = "Bearer " + c.cfg.APIKey
@@ -95,7 +114,9 @@ func (c *httpClient) Complete(ctx context.Context, system, user string) (string,
 				{"role": "user", "content": user},
 			},
 		}
+		maps.Copy(payload, reasoningFields(c.dialect, c.cfg.Reasoning, c.cfg.Model))
 	}
+	maps.Copy(payload, c.extra)
 	body, err := json.Marshal(payload)
 	if err != nil {
 		return "", err
@@ -160,19 +181,33 @@ func upstreamMessage(res *http.Response) string {
 func parseOpenAIChat(raw []byte) (string, error) {
 	var out struct {
 		Choices []struct {
-			Message struct {
+			FinishReason string `json:"finish_reason"`
+			Message      struct {
 				Content *string `json:"content"`
 			} `json:"message"`
 		} `json:"choices"`
+		Usage struct {
+			CompletionTokens int `json:"completion_tokens"`
+			Details          struct {
+				ReasoningTokens int `json:"reasoning_tokens"`
+			} `json:"completion_tokens_details"`
+		} `json:"usage"`
 	}
 	if err := json.Unmarshal(raw, &out); err != nil {
 		return "", &Error{Message: "响应格式不符合 Chat Completions API"}
 	}
-	if len(out.Choices) == 0 || out.Choices[0].Message.Content == nil || *out.Choices[0].Message.Content == "" {
+	if len(out.Choices) == 0 {
 		return "", &Error{Message: "响应中没有文本内容"}
 	}
+	ch := out.Choices[0]
+	if ch.Message.Content == nil || *ch.Message.Content == "" {
+		// Thinking that exhausts max_tokens yields an empty answer; surface the
+		// budget so the log says "raise AI_MAX_TOKENS / turn off AI_REASONING".
+		return "", &Error{Message: fmt.Sprintf("响应中没有文本内容 (finish_reason=%s, completion_tokens=%d, reasoning_tokens=%d)",
+			ch.FinishReason, out.Usage.CompletionTokens, out.Usage.Details.ReasoningTokens)}
+	}
 
-	return *out.Choices[0].Message.Content, nil
+	return *ch.Message.Content, nil
 }
 
 func parseAnthropic(raw []byte) (string, error) {

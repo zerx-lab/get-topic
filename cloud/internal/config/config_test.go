@@ -35,6 +35,38 @@ func TestValidateAI(t *testing.T) {
 	}
 }
 
+func TestValidateAIReasoning(t *testing.T) {
+	c := validProd()
+	c.AI.Reasoning = "off" // api.example.com is not in the dialect table
+	if err := c.Validate(); err == nil || !strings.Contains(err.Error(), "AI_DIALECT=auto") {
+		t.Fatalf("unidentifiable host with AI_REASONING must fail at boot, got %v", err)
+	}
+	c.AI.Dialect = AIDialectQwen
+	if err := c.Validate(); err != nil {
+		t.Fatalf("explicit dialect: %v", err)
+	}
+	c.AI.Dialect = "gemini"
+	if err := c.Validate(); err == nil {
+		t.Fatal("unknown AI_DIALECT accepted")
+	}
+	c = validProd()
+	c.AI.Reasoning = "max"
+	if err := c.Validate(); err == nil {
+		t.Fatal("unknown AI_REASONING accepted")
+	}
+	c = validProd()
+	c.AI.ExtraBody = `[1]`
+	if err := c.Validate(); err == nil {
+		t.Fatal("non-object AI_EXTRA_BODY accepted")
+	}
+	c = validProd()
+	c.AI.Format = AIFormatAnthropic
+	c.AI.Reasoning = "high"
+	if err := c.Validate(); err != nil {
+		t.Fatalf("anthropic ignores dialect: %v", err)
+	}
+}
+
 func TestValidateProdRejectsWeakSecret(t *testing.T) {
 	c := validProd()
 	c.JWT.Secret = devJWTSecret
