@@ -25,6 +25,7 @@ service PaymentService {
   rpc UpdatePlan(UpdatePlanRequest) returns (Plan);
   rpc DeletePlan(DeletePlanRequest) returns (DeletePlanResponse);
   rpc ListPaymentOrders(ListPaymentOrdersRequest) returns (ListPaymentOrdersResponse);
+  rpc CleanupPaymentOrders(CleanupPaymentOrdersRequest) returns (CleanupPaymentOrdersResponse);
 }
 
 message Plan {
@@ -178,4 +179,12 @@ message ListPaymentOrdersRequest {
 message ListPaymentOrdersResponse {
   repeated PaymentOrder orders = 1;
   int64 total = 2;
+}
+
+message CleanupPaymentOrdersRequest {}
+
+// CleanupPaymentOrdersResponse:deleted_count 为本次清理删除的订单数(即所有
+// status != paid 的订单,含 pending 与历史遗留的非终态数据)。
+message CleanupPaymentOrdersResponse {
+  int64 deleted_count = 1;
 }

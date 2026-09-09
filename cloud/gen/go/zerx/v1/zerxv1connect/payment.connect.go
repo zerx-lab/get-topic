@@ -60,6 +60,9 @@ const (
 	// PaymentServiceListPaymentOrdersProcedure is the fully-qualified name of the PaymentService's
 	// ListPaymentOrders RPC.
 	PaymentServiceListPaymentOrdersProcedure = "/zerx.v1.PaymentService/ListPaymentOrders"
+	// PaymentServiceCleanupPaymentOrdersProcedure is the fully-qualified name of the PaymentService's
+	// CleanupPaymentOrders RPC.
+	PaymentServiceCleanupPaymentOrdersProcedure = "/zerx.v1.PaymentService/CleanupPaymentOrders"
 )
 
 // PaymentServiceClient is a client for the zerx.v1.PaymentService service.
@@ -73,6 +76,7 @@ type PaymentServiceClient interface {
 	UpdatePlan(context.Context, *connect.Request[v1.UpdatePlanRequest]) (*connect.Response[v1.Plan], error)
 	DeletePlan(context.Context, *connect.Request[v1.DeletePlanRequest]) (*connect.Response[v1.DeletePlanResponse], error)
 	ListPaymentOrders(context.Context, *connect.Request[v1.ListPaymentOrdersRequest]) (*connect.Response[v1.ListPaymentOrdersResponse], error)
+	CleanupPaymentOrders(context.Context, *connect.Request[v1.CleanupPaymentOrdersRequest]) (*connect.Response[v1.CleanupPaymentOrdersResponse], error)
 }
 
 // NewPaymentServiceClient constructs a client for the zerx.v1.PaymentService service. By default,
@@ -140,20 +144,27 @@ func NewPaymentServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(paymentServiceMethods.ByName("ListPaymentOrders")),
 			connect.WithClientOptions(opts...),
 		),
+		cleanupPaymentOrders: connect.NewClient[v1.CleanupPaymentOrdersRequest, v1.CleanupPaymentOrdersResponse](
+			httpClient,
+			baseURL+PaymentServiceCleanupPaymentOrdersProcedure,
+			connect.WithSchema(paymentServiceMethods.ByName("CleanupPaymentOrders")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // paymentServiceClient implements PaymentServiceClient.
 type paymentServiceClient struct {
-	getPricing         *connect.Client[v1.GetPricingRequest, v1.GetPricingResponse]
-	createPaymentOrder *connect.Client[v1.CreatePaymentOrderRequest, v1.PaymentOrder]
-	getPaymentOrder    *connect.Client[v1.GetPaymentOrderRequest, v1.PaymentOrder]
-	updatePricing      *connect.Client[v1.UpdatePricingRequest, v1.GetPricingResponse]
-	listPlans          *connect.Client[v1.ListPlansRequest, v1.ListPlansResponse]
-	createPlan         *connect.Client[v1.CreatePlanRequest, v1.Plan]
-	updatePlan         *connect.Client[v1.UpdatePlanRequest, v1.Plan]
-	deletePlan         *connect.Client[v1.DeletePlanRequest, v1.DeletePlanResponse]
-	listPaymentOrders  *connect.Client[v1.ListPaymentOrdersRequest, v1.ListPaymentOrdersResponse]
+	getPricing           *connect.Client[v1.GetPricingRequest, v1.GetPricingResponse]
+	createPaymentOrder   *connect.Client[v1.CreatePaymentOrderRequest, v1.PaymentOrder]
+	getPaymentOrder      *connect.Client[v1.GetPaymentOrderRequest, v1.PaymentOrder]
+	updatePricing        *connect.Client[v1.UpdatePricingRequest, v1.GetPricingResponse]
+	listPlans            *connect.Client[v1.ListPlansRequest, v1.ListPlansResponse]
+	createPlan           *connect.Client[v1.CreatePlanRequest, v1.Plan]
+	updatePlan           *connect.Client[v1.UpdatePlanRequest, v1.Plan]
+	deletePlan           *connect.Client[v1.DeletePlanRequest, v1.DeletePlanResponse]
+	listPaymentOrders    *connect.Client[v1.ListPaymentOrdersRequest, v1.ListPaymentOrdersResponse]
+	cleanupPaymentOrders *connect.Client[v1.CleanupPaymentOrdersRequest, v1.CleanupPaymentOrdersResponse]
 }
 
 // GetPricing calls zerx.v1.PaymentService.GetPricing.
@@ -201,6 +212,11 @@ func (c *paymentServiceClient) ListPaymentOrders(ctx context.Context, req *conne
 	return c.listPaymentOrders.CallUnary(ctx, req)
 }
 
+// CleanupPaymentOrders calls zerx.v1.PaymentService.CleanupPaymentOrders.
+func (c *paymentServiceClient) CleanupPaymentOrders(ctx context.Context, req *connect.Request[v1.CleanupPaymentOrdersRequest]) (*connect.Response[v1.CleanupPaymentOrdersResponse], error) {
+	return c.cleanupPaymentOrders.CallUnary(ctx, req)
+}
+
 // PaymentServiceHandler is an implementation of the zerx.v1.PaymentService service.
 type PaymentServiceHandler interface {
 	GetPricing(context.Context, *connect.Request[v1.GetPricingRequest]) (*connect.Response[v1.GetPricingResponse], error)
@@ -212,6 +228,7 @@ type PaymentServiceHandler interface {
 	UpdatePlan(context.Context, *connect.Request[v1.UpdatePlanRequest]) (*connect.Response[v1.Plan], error)
 	DeletePlan(context.Context, *connect.Request[v1.DeletePlanRequest]) (*connect.Response[v1.DeletePlanResponse], error)
 	ListPaymentOrders(context.Context, *connect.Request[v1.ListPaymentOrdersRequest]) (*connect.Response[v1.ListPaymentOrdersResponse], error)
+	CleanupPaymentOrders(context.Context, *connect.Request[v1.CleanupPaymentOrdersRequest]) (*connect.Response[v1.CleanupPaymentOrdersResponse], error)
 }
 
 // NewPaymentServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -275,6 +292,12 @@ func NewPaymentServiceHandler(svc PaymentServiceHandler, opts ...connect.Handler
 		connect.WithSchema(paymentServiceMethods.ByName("ListPaymentOrders")),
 		connect.WithHandlerOptions(opts...),
 	)
+	paymentServiceCleanupPaymentOrdersHandler := connect.NewUnaryHandler(
+		PaymentServiceCleanupPaymentOrdersProcedure,
+		svc.CleanupPaymentOrders,
+		connect.WithSchema(paymentServiceMethods.ByName("CleanupPaymentOrders")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/zerx.v1.PaymentService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case PaymentServiceGetPricingProcedure:
@@ -295,6 +318,8 @@ func NewPaymentServiceHandler(svc PaymentServiceHandler, opts ...connect.Handler
 			paymentServiceDeletePlanHandler.ServeHTTP(w, r)
 		case PaymentServiceListPaymentOrdersProcedure:
 			paymentServiceListPaymentOrdersHandler.ServeHTTP(w, r)
+		case PaymentServiceCleanupPaymentOrdersProcedure:
+			paymentServiceCleanupPaymentOrdersHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -338,4 +363,8 @@ func (UnimplementedPaymentServiceHandler) DeletePlan(context.Context, *connect.R
 
 func (UnimplementedPaymentServiceHandler) ListPaymentOrders(context.Context, *connect.Request[v1.ListPaymentOrdersRequest]) (*connect.Response[v1.ListPaymentOrdersResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zerx.v1.PaymentService.ListPaymentOrders is not implemented"))
+}
+
+func (UnimplementedPaymentServiceHandler) CleanupPaymentOrders(context.Context, *connect.Request[v1.CleanupPaymentOrdersRequest]) (*connect.Response[v1.CleanupPaymentOrdersResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zerx.v1.PaymentService.CleanupPaymentOrders is not implemented"))
 }

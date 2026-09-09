@@ -460,6 +460,20 @@ func (s *PaymentService) ListPaymentOrders(ctx context.Context, req *connect.Req
 	return connect.NewResponse(&zerxv1.ListPaymentOrdersResponse{Orders: out, Total: total}), nil
 }
 
+// CleanupPaymentOrders deletes every order not in the paid state (pending, or
+// any other non-terminal status left over from earlier runs). Paid orders are
+// the billing ledger's source of truth and are never touched.
+func (s *PaymentService) CleanupPaymentOrders(ctx context.Context, _ *connect.Request[zerxv1.CleanupPaymentOrdersRequest]) (*connect.Response[zerxv1.CleanupPaymentOrdersResponse], error) {
+	res, err := gorm.G[model.PaymentOrder](s.db).Where("status <> ?", model.PaymentStatusPaid).Delete(ctx)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+
+	audit.Record(ctx, auditJSON(map[string]any{"deleted_count": res}))
+
+	return connect.NewResponse(&zerxv1.CleanupPaymentOrdersResponse{DeletedCount: int64(res)}), nil
+}
+
 // MarkPaymentOrderPaid transitions a pending order to paid and credits the
 // buyer's wallet, exactly once. The pending -> paid transition is a single
 // conditional UPDATE (status='pending' guard); RowsAffected==0 means the

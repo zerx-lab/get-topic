@@ -1,4 +1,6 @@
-import { useQuery } from "@connectrpc/connect-query";
+import { ConnectError } from "@connectrpc/connect";
+import { createConnectQueryKey, useMutation, useQuery } from "@connectrpc/connect-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   createColumnHelper,
@@ -6,13 +8,24 @@ import {
   tableFeatures,
   useTable,
 } from "@tanstack/react-table";
-import { SearchIcon } from "lucide-react";
+import { SearchIcon, Trash2Icon } from "lucide-react";
 import { type FormEvent, useMemo, useState } from "react";
+import { toast } from "sonner";
 
+import { Can } from "@/components/can";
 import { Pagination } from "@/components/pagination";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -30,7 +43,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { PaymentOrder } from "@/gen/zerx/v1/payment_pb";
-import { listPaymentOrders } from "@/gen/zerx/v1/payment-PaymentService_connectquery";
+import {
+  cleanupPaymentOrders,
+  listPaymentOrders,
+} from "@/gen/zerx/v1/payment-PaymentService_connectquery";
 import { useI18n } from "@/lib/i18n";
 import { formatCents } from "@/lib/money";
 
@@ -40,6 +56,50 @@ const PAGE_SIZE = 10;
 const ALL_STATUS = "_all";
 const STATUS_KINDS = ["pending", "paid"] as const;
 
+function CleanupOrdersDialog() {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const queryClient = useQueryClient();
+  const mutation = useMutation(cleanupPaymentOrders);
+
+  const handleCleanup = async () => {
+    try {
+      const res = await mutation.mutateAsync({});
+      toast.success(t("paymentOrders.cleanupToast", { count: Number(res.deletedCount) }));
+      await queryClient.invalidateQueries({
+        queryKey: createConnectQueryKey({ schema: listPaymentOrders, cardinality: "finite" }),
+      });
+      setOpen(false);
+    } catch (err) {
+      toast.error(err instanceof ConnectError ? err.message : t("register.failed"));
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant="outline" size="sm" className="gap-1.5">
+          <Trash2Icon className="size-4" />
+          {t("paymentOrders.cleanup")}
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{t("paymentOrders.cleanupConfirmTitle")}</DialogTitle>
+          <DialogDescription>{t("paymentOrders.cleanupConfirmDesc")}</DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setOpen(false)}>
+            {t("common.cancel")}
+          </Button>
+          <Button variant="destructive" disabled={mutation.isPending} onClick={() => void handleCleanup()}>
+            {t("common.delete")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
 const features = tableFeatures({});
 const columnHelper = createColumnHelper<typeof features, PaymentOrder>();
 
@@ -175,6 +235,12 @@ function PaymentOrdersPage() {
               ))}
             </SelectContent>
           </Select>
+
+          <Can code="paymentOrder:cleanup">
+            <div className="ml-auto">
+              <CleanupOrdersDialog />
+            </div>
+          </Can>
         </div>
 
         <Table>

@@ -48,3 +48,8 @@ export const deletePlan = PaymentService.method.deletePlan;
  * @generated from rpc zerx.v1.PaymentService.ListPaymentOrders
  */
 export const listPaymentOrders = PaymentService.method.listPaymentOrders;
+
+/**
+ * @generated from rpc zerx.v1.PaymentService.CleanupPaymentOrders
+ */
+export const cleanupPaymentOrders = PaymentService.method.cleanupPaymentOrders;

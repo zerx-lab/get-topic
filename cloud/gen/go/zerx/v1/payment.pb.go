@@ -1043,6 +1043,88 @@ func (x *ListPaymentOrdersResponse) GetTotal() int64 {
 	return 0
 }
 
+type CleanupPaymentOrdersRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CleanupPaymentOrdersRequest) Reset() {
+	*x = CleanupPaymentOrdersRequest{}
+	mi := &file_zerx_v1_payment_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CleanupPaymentOrdersRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CleanupPaymentOrdersRequest) ProtoMessage() {}
+
+func (x *CleanupPaymentOrdersRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_zerx_v1_payment_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CleanupPaymentOrdersRequest.ProtoReflect.Descriptor instead.
+func (*CleanupPaymentOrdersRequest) Descriptor() ([]byte, []int) {
+	return file_zerx_v1_payment_proto_rawDescGZIP(), []int{15}
+}
+
+// CleanupPaymentOrdersResponse:deleted_count 为本次清理删除的订单数(即所有
+// status != paid 的订单,含 pending 与历史遗留的非终态数据)。
+type CleanupPaymentOrdersResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	DeletedCount  int64                  `protobuf:"varint,1,opt,name=deleted_count,json=deletedCount,proto3" json:"deleted_count,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CleanupPaymentOrdersResponse) Reset() {
+	*x = CleanupPaymentOrdersResponse{}
+	mi := &file_zerx_v1_payment_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CleanupPaymentOrdersResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CleanupPaymentOrdersResponse) ProtoMessage() {}
+
+func (x *CleanupPaymentOrdersResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_zerx_v1_payment_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CleanupPaymentOrdersResponse.ProtoReflect.Descriptor instead.
+func (*CleanupPaymentOrdersResponse) Descriptor() ([]byte, []int) {
+	return file_zerx_v1_payment_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *CleanupPaymentOrdersResponse) GetDeletedCount() int64 {
+	if x != nil {
+		return x.DeletedCount
+	}
+	return 0
+}
+
 var File_zerx_v1_payment_proto protoreflect.FileDescriptor
 
 const file_zerx_v1_payment_proto_rawDesc = "" +
@@ -1134,7 +1216,10 @@ const file_zerx_v1_payment_proto_rawDesc = "" +
 	"\x06status\x18\x03 \x01(\tB\x16\xbaH\x13r\x11R\x00R\apendingR\x04paidR\x06status\"`\n" +
 	"\x19ListPaymentOrdersResponse\x12-\n" +
 	"\x06orders\x18\x01 \x03(\v2\x15.zerx.v1.PaymentOrderR\x06orders\x12\x14\n" +
-	"\x05total\x18\x02 \x01(\x03R\x05total2\x99\x05\n" +
+	"\x05total\x18\x02 \x01(\x03R\x05total\"\x1d\n" +
+	"\x1bCleanupPaymentOrdersRequest\"C\n" +
+	"\x1cCleanupPaymentOrdersResponse\x12#\n" +
+	"\rdeleted_count\x18\x01 \x01(\x03R\fdeletedCount2\xfe\x05\n" +
 	"\x0ePaymentService\x12E\n" +
 	"\n" +
 	"GetPricing\x12\x1a.zerx.v1.GetPricingRequest\x1a\x1b.zerx.v1.GetPricingResponse\x12O\n" +
@@ -1148,7 +1233,8 @@ const file_zerx_v1_payment_proto_rawDesc = "" +
 	"UpdatePlan\x12\x1a.zerx.v1.UpdatePlanRequest\x1a\r.zerx.v1.Plan\x12E\n" +
 	"\n" +
 	"DeletePlan\x12\x1a.zerx.v1.DeletePlanRequest\x1a\x1b.zerx.v1.DeletePlanResponse\x12Z\n" +
-	"\x11ListPaymentOrders\x12!.zerx.v1.ListPaymentOrdersRequest\x1a\".zerx.v1.ListPaymentOrdersResponseB5Z3github.com/zerx-lab/get-topic/gen/go/zerx/v1;zerxv1b\x06proto3"
+	"\x11ListPaymentOrders\x12!.zerx.v1.ListPaymentOrdersRequest\x1a\".zerx.v1.ListPaymentOrdersResponse\x12c\n" +
+	"\x14CleanupPaymentOrders\x12$.zerx.v1.CleanupPaymentOrdersRequest\x1a%.zerx.v1.CleanupPaymentOrdersResponseB5Z3github.com/zerx-lab/get-topic/gen/go/zerx/v1;zerxv1b\x06proto3"
 
 var (
 	file_zerx_v1_payment_proto_rawDescOnce sync.Once
@@ -1162,29 +1248,31 @@ func file_zerx_v1_payment_proto_rawDescGZIP() []byte {
 	return file_zerx_v1_payment_proto_rawDescData
 }
 
-var file_zerx_v1_payment_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
+var file_zerx_v1_payment_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
 var file_zerx_v1_payment_proto_goTypes = []any{
-	(*Plan)(nil),                      // 0: zerx.v1.Plan
-	(*GetPricingRequest)(nil),         // 1: zerx.v1.GetPricingRequest
-	(*GetPricingResponse)(nil),        // 2: zerx.v1.GetPricingResponse
-	(*UpdatePricingRequest)(nil),      // 3: zerx.v1.UpdatePricingRequest
-	(*ListPlansRequest)(nil),          // 4: zerx.v1.ListPlansRequest
-	(*ListPlansResponse)(nil),         // 5: zerx.v1.ListPlansResponse
-	(*CreatePlanRequest)(nil),         // 6: zerx.v1.CreatePlanRequest
-	(*UpdatePlanRequest)(nil),         // 7: zerx.v1.UpdatePlanRequest
-	(*DeletePlanRequest)(nil),         // 8: zerx.v1.DeletePlanRequest
-	(*DeletePlanResponse)(nil),        // 9: zerx.v1.DeletePlanResponse
-	(*CreatePaymentOrderRequest)(nil), // 10: zerx.v1.CreatePaymentOrderRequest
-	(*GetPaymentOrderRequest)(nil),    // 11: zerx.v1.GetPaymentOrderRequest
-	(*PaymentOrder)(nil),              // 12: zerx.v1.PaymentOrder
-	(*ListPaymentOrdersRequest)(nil),  // 13: zerx.v1.ListPaymentOrdersRequest
-	(*ListPaymentOrdersResponse)(nil), // 14: zerx.v1.ListPaymentOrdersResponse
-	(*PageRequest)(nil),               // 15: zerx.v1.PageRequest
+	(*Plan)(nil),                         // 0: zerx.v1.Plan
+	(*GetPricingRequest)(nil),            // 1: zerx.v1.GetPricingRequest
+	(*GetPricingResponse)(nil),           // 2: zerx.v1.GetPricingResponse
+	(*UpdatePricingRequest)(nil),         // 3: zerx.v1.UpdatePricingRequest
+	(*ListPlansRequest)(nil),             // 4: zerx.v1.ListPlansRequest
+	(*ListPlansResponse)(nil),            // 5: zerx.v1.ListPlansResponse
+	(*CreatePlanRequest)(nil),            // 6: zerx.v1.CreatePlanRequest
+	(*UpdatePlanRequest)(nil),            // 7: zerx.v1.UpdatePlanRequest
+	(*DeletePlanRequest)(nil),            // 8: zerx.v1.DeletePlanRequest
+	(*DeletePlanResponse)(nil),           // 9: zerx.v1.DeletePlanResponse
+	(*CreatePaymentOrderRequest)(nil),    // 10: zerx.v1.CreatePaymentOrderRequest
+	(*GetPaymentOrderRequest)(nil),       // 11: zerx.v1.GetPaymentOrderRequest
+	(*PaymentOrder)(nil),                 // 12: zerx.v1.PaymentOrder
+	(*ListPaymentOrdersRequest)(nil),     // 13: zerx.v1.ListPaymentOrdersRequest
+	(*ListPaymentOrdersResponse)(nil),    // 14: zerx.v1.ListPaymentOrdersResponse
+	(*CleanupPaymentOrdersRequest)(nil),  // 15: zerx.v1.CleanupPaymentOrdersRequest
+	(*CleanupPaymentOrdersResponse)(nil), // 16: zerx.v1.CleanupPaymentOrdersResponse
+	(*PageRequest)(nil),                  // 17: zerx.v1.PageRequest
 }
 var file_zerx_v1_payment_proto_depIdxs = []int32{
 	0,  // 0: zerx.v1.GetPricingResponse.plans:type_name -> zerx.v1.Plan
 	0,  // 1: zerx.v1.ListPlansResponse.plans:type_name -> zerx.v1.Plan
-	15, // 2: zerx.v1.ListPaymentOrdersRequest.page:type_name -> zerx.v1.PageRequest
+	17, // 2: zerx.v1.ListPaymentOrdersRequest.page:type_name -> zerx.v1.PageRequest
 	12, // 3: zerx.v1.ListPaymentOrdersResponse.orders:type_name -> zerx.v1.PaymentOrder
 	1,  // 4: zerx.v1.PaymentService.GetPricing:input_type -> zerx.v1.GetPricingRequest
 	10, // 5: zerx.v1.PaymentService.CreatePaymentOrder:input_type -> zerx.v1.CreatePaymentOrderRequest
@@ -1195,17 +1283,19 @@ var file_zerx_v1_payment_proto_depIdxs = []int32{
 	7,  // 10: zerx.v1.PaymentService.UpdatePlan:input_type -> zerx.v1.UpdatePlanRequest
 	8,  // 11: zerx.v1.PaymentService.DeletePlan:input_type -> zerx.v1.DeletePlanRequest
 	13, // 12: zerx.v1.PaymentService.ListPaymentOrders:input_type -> zerx.v1.ListPaymentOrdersRequest
-	2,  // 13: zerx.v1.PaymentService.GetPricing:output_type -> zerx.v1.GetPricingResponse
-	12, // 14: zerx.v1.PaymentService.CreatePaymentOrder:output_type -> zerx.v1.PaymentOrder
-	12, // 15: zerx.v1.PaymentService.GetPaymentOrder:output_type -> zerx.v1.PaymentOrder
-	2,  // 16: zerx.v1.PaymentService.UpdatePricing:output_type -> zerx.v1.GetPricingResponse
-	5,  // 17: zerx.v1.PaymentService.ListPlans:output_type -> zerx.v1.ListPlansResponse
-	0,  // 18: zerx.v1.PaymentService.CreatePlan:output_type -> zerx.v1.Plan
-	0,  // 19: zerx.v1.PaymentService.UpdatePlan:output_type -> zerx.v1.Plan
-	9,  // 20: zerx.v1.PaymentService.DeletePlan:output_type -> zerx.v1.DeletePlanResponse
-	14, // 21: zerx.v1.PaymentService.ListPaymentOrders:output_type -> zerx.v1.ListPaymentOrdersResponse
-	13, // [13:22] is the sub-list for method output_type
-	4,  // [4:13] is the sub-list for method input_type
+	15, // 13: zerx.v1.PaymentService.CleanupPaymentOrders:input_type -> zerx.v1.CleanupPaymentOrdersRequest
+	2,  // 14: zerx.v1.PaymentService.GetPricing:output_type -> zerx.v1.GetPricingResponse
+	12, // 15: zerx.v1.PaymentService.CreatePaymentOrder:output_type -> zerx.v1.PaymentOrder
+	12, // 16: zerx.v1.PaymentService.GetPaymentOrder:output_type -> zerx.v1.PaymentOrder
+	2,  // 17: zerx.v1.PaymentService.UpdatePricing:output_type -> zerx.v1.GetPricingResponse
+	5,  // 18: zerx.v1.PaymentService.ListPlans:output_type -> zerx.v1.ListPlansResponse
+	0,  // 19: zerx.v1.PaymentService.CreatePlan:output_type -> zerx.v1.Plan
+	0,  // 20: zerx.v1.PaymentService.UpdatePlan:output_type -> zerx.v1.Plan
+	9,  // 21: zerx.v1.PaymentService.DeletePlan:output_type -> zerx.v1.DeletePlanResponse
+	14, // 22: zerx.v1.PaymentService.ListPaymentOrders:output_type -> zerx.v1.ListPaymentOrdersResponse
+	16, // 23: zerx.v1.PaymentService.CleanupPaymentOrders:output_type -> zerx.v1.CleanupPaymentOrdersResponse
+	14, // [14:24] is the sub-list for method output_type
+	4,  // [4:14] is the sub-list for method input_type
 	4,  // [4:4] is the sub-list for extension type_name
 	4,  // [4:4] is the sub-list for extension extendee
 	0,  // [0:4] is the sub-list for field type_name
@@ -1223,7 +1313,7 @@ func file_zerx_v1_payment_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_zerx_v1_payment_proto_rawDesc), len(file_zerx_v1_payment_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   15,
+			NumMessages:   17,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

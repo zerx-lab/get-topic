@@ -206,3 +206,37 @@ func TestPaymentGetOrderNotYours(t *testing.T) {
 		t.Fatalf("GetPaymentOrder owner = %v, want success", err)
 	}
 }
+func TestPaymentCleanupOrdersDeletesOnlyNonPaid(t *testing.T) {
+	svc, db := newPaymentTestEnv(t)
+	_, uid := userCtx(t, db, "cleanup@x.com", model.RoleUser)
+
+	paid := model.PaymentOrder{
+		UserID: uid, BizOrderNo: "GTPAID1", Subject: "已支付",
+		AmountCents: 1000, CreditCents: 1000, Status: model.PaymentStatusPaid,
+	}
+	pending := model.PaymentOrder{
+		UserID: uid, BizOrderNo: "GTPEND1", Subject: "待支付",
+		AmountCents: 500, CreditCents: 500, Status: model.PaymentStatusPending,
+	}
+	for _, o := range []*model.PaymentOrder{&paid, &pending} {
+		if err := gorm.G[model.PaymentOrder](db).Create(context.Background(), o); err != nil {
+			t.Fatalf("create order: %v", err)
+		}
+	}
+
+	res, err := svc.CleanupPaymentOrders(context.Background(), connect.NewRequest(&zerxv1.CleanupPaymentOrdersRequest{}))
+	if err != nil {
+		t.Fatalf("CleanupPaymentOrders: %v", err)
+	}
+	if res.Msg.GetDeletedCount() != 1 {
+		t.Fatalf("deleted_count = %d, want 1", res.Msg.GetDeletedCount())
+	}
+
+	remaining, err := gorm.G[model.PaymentOrder](db).Find(context.Background())
+	if err != nil {
+		t.Fatalf("list remaining: %v", err)
+	}
+	if len(remaining) != 1 || remaining[0].ID != paid.ID {
+		t.Fatalf("remaining = %+v, want only the paid order", remaining)
+	}
+}
