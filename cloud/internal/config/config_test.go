@@ -37,9 +37,9 @@ func TestValidateAI(t *testing.T) {
 
 func TestValidateAIReasoning(t *testing.T) {
 	c := validProd()
-	c.AI.Reasoning = "off" // api.example.com is not in the dialect table
-	if err := c.Validate(); err == nil || !strings.Contains(err.Error(), "AI_DIALECT=auto") {
-		t.Fatalf("unidentifiable host with AI_REASONING must fail at boot, got %v", err)
+	c.AI.Reasoning = "off" // api.example.com is not in the dialect table: auto → generic
+	if err := c.Validate(); err != nil {
+		t.Fatalf("custom gateway host must boot: %v", err)
 	}
 	c.AI.Dialect = AIDialectQwen
 	if err := c.Validate(); err != nil {

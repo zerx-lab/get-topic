@@ -151,6 +151,11 @@ const (
 	AIDialectOpenRouter = "openrouter"
 	AIDialectVLLM       = "vllm"
 	AIDialectOllama     = "ollama"
+	// AIDialectGeneric is any OpenAI-compatible gateway (one-api/new-api/self
+	// hosted proxy). It is what auto resolves to for hosts not in dialectHosts:
+	// off sends nothing (the gateway default stands), other levels send the
+	// OpenAI-standard reasoning_effort, which such gateways translate.
+	AIDialectGeneric = "generic"
 )
 
 // dialectHosts maps a BaseURL host suffix to its dialect for AI_DIALECT=auto.
@@ -185,15 +190,15 @@ type AIConfig struct {
 	ExtraBody string `env:"AI_EXTRA_BODY"`
 }
 
-// ResolveDialect returns the effective dialect ("" when auto cannot tell and
-// the caller should not emit any reasoning field).
+// ResolveDialect returns the effective dialect; auto falls back to
+// AIDialectGeneric when the BaseURL host is not a known vendor.
 func (c AIConfig) ResolveDialect() string {
 	if c.Dialect != "" && c.Dialect != AIDialectAuto {
 		return c.Dialect
 	}
 	u, err := url.Parse(c.BaseURL)
 	if err != nil {
-		return ""
+		return AIDialectGeneric
 	}
 	host := strings.ToLower(u.Hostname())
 	for _, h := range dialectHosts {
@@ -202,7 +207,7 @@ func (c AIConfig) ResolveDialect() string {
 		}
 	}
 
-	return ""
+	return AIDialectGeneric
 }
 
 // ExtraBodyFields parses ExtraBody; empty yields nil.
@@ -226,16 +231,12 @@ func (c AIConfig) validateReasoning() error {
 	}
 	switch c.Dialect {
 	case "", AIDialectAuto, AIDialectOpenAI, AIDialectQwen, AIDialectDeepSeek, AIDialectKimi, AIDialectZhipu,
-		AIDialectVolcengine, AIDialectOpenRouter, AIDialectVLLM, AIDialectOllama:
+		AIDialectVolcengine, AIDialectOpenRouter, AIDialectVLLM, AIDialectOllama, AIDialectGeneric:
 	default:
-		return fmt.Errorf("AI_DIALECT %q: want auto|openai|qwen|deepseek|kimi|zhipu|volcengine|openrouter|vllm|ollama", c.Dialect)
+		return fmt.Errorf("AI_DIALECT %q: want auto|openai|qwen|deepseek|kimi|zhipu|volcengine|openrouter|vllm|ollama|generic", c.Dialect)
 	}
 	if _, err := c.ExtraBodyFields(); err != nil {
 		return err
-	}
-	// Anthropic has one spelling; the dialect table only matters for openai-chat.
-	if c.Format == AIFormatOpenAIChat && c.Reasoning != "" && c.BaseURL != "" && c.ResolveDialect() == "" {
-		return fmt.Errorf("AI_DIALECT=auto cannot identify %q; set AI_DIALECT explicitly, or AI_REASONING= (empty) and use AI_EXTRA_BODY", c.BaseURL)
 	}
 
 	return nil

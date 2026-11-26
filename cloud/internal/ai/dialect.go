@@ -23,9 +23,9 @@ func effort(reasoning string) string {
 // reasoningFields returns the vendor-specific body keys that express
 // reasoning under dialect. Exactly one spelling is emitted: several vendors
 // (Kimi) reject a request carrying a foreign vendor's key alongside their own.
-// Empty reasoning or unknown dialect emits nothing.
+// Empty reasoning emits nothing.
 func reasoningFields(dialect, reasoning, model string) map[string]any {
-	if reasoning == "" || dialect == "" {
+	if reasoning == "" {
 		return nil
 	}
 	off := reasoning == config.AIReasoningOff
@@ -66,6 +66,12 @@ func reasoningFields(dialect, reasoning, model string) map[string]any {
 		return map[string]any{"chat_template_kwargs": map[string]bool{"enable_thinking": !off}}
 	case config.AIDialectOllama:
 		return map[string]any{"think": !off}
+	case config.AIDialectGeneric:
+		// Unknown gateway: never force a switch it may reject; only opt in.
+		if off {
+			return nil
+		}
+		return map[string]any{"reasoning_effort": effort(reasoning)}
 	}
 
 	return nil

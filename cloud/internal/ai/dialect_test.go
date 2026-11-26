@@ -35,6 +35,8 @@ func TestReasoningFieldsPerDialect(t *testing.T) {
 		{config.AIDialectVLLM, "off", "x", `"chat_template_kwargs":{"enable_thinking":false}`, nil},
 		{config.AIDialectOllama, "off", "x", `"think":false`, nil},
 		{config.AIDialectQwen, "", "x", ``, []string{"enable_thinking", "thinking", "reasoning_effort"}},
+		{config.AIDialectGeneric, "off", "x", ``, []string{"reasoning_effort", "thinking", "enable_thinking"}},
+		{config.AIDialectGeneric, "high", "x", `"reasoning_effort":"high"`, []string{"thinking"}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.dialect+"/"+tc.reasoning+"/"+tc.model, func(t *testing.T) {
@@ -79,7 +81,8 @@ func TestAutoDialectFromHost(t *testing.T) {
 		"https://api.deepseek.com":                                     config.AIDialectDeepSeek,
 		"https://api.moonshot.cn/v1":                                   config.AIDialectKimi,
 		"https://openrouter.ai/api/v1":                                 config.AIDialectOpenRouter,
-		"http://localhost:8000/v1":                                     "",
+		"http://localhost:8000/v1":                                     config.AIDialectGeneric,
+		"https://ai.zerx.dev/v1":                                       config.AIDialectGeneric,
 	}
 	for base, want := range cases {
 		if got := (config.AIConfig{Dialect: config.AIDialectAuto, BaseURL: base}).ResolveDialect(); got != want {
